@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { handleSideQuestion } from '../src/AgentConsoleSideQuestion';
+import { handleSideQuestion } from '../src/SideQuestion';
 
 interface CapturedOverlay {
     title: string;

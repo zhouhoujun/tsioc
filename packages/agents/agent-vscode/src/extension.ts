@@ -1,10 +1,10 @@
-import { AgentConsolePanel } from './AgentConsolePanel';
+import { AgentPanel } from './AgentPanel';
 import { ExtensionContextLike, VsCodeHost } from './host';
 
-let activePanel: AgentConsolePanel | null = null;
+let activePanel: AgentPanel | null = null;
 
-export function activateWithHost(context: ExtensionContextLike, vscode: VsCodeHost): AgentConsolePanel {
-    const panel = new AgentConsolePanel(vscode, context);
+export function activateWithHost(context: ExtensionContextLike, vscode: VsCodeHost): AgentPanel {
+    const panel = new AgentPanel(vscode, context);
     activePanel = panel;
     context.subscriptions.push(
         vscode.commands.registerCommand('tsdiAgent.openConsole', () => panel.open()),

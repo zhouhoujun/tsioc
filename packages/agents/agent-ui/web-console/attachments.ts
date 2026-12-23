@@ -1,19 +1,19 @@
 import { AfterViewInit, Attribute, Component, ElementRef, EventEmitter, NoReactive, OnDestroy, ViewChild, unwrapReactive } from '@tsdi/components';
 import {
     AGENT_CONSOLE_IMAGE_MIME_TYPES,
-    formatAgentUiNotice,
-    resolveAgentConsoleAttachmentType,
-    supportedAgentConsoleAttachmentFormats,
-    type AgentConsoleAttachmentType,
-    type AgentConsolePendingAttachment,
-    type AgentConsoleSessionState
+    formatUiNotice,
+    resolveAttachmentType,
+    supportedAttachmentFormats,
+    type AttachmentType,
+    type PendingAttachment,
+    type AgentSessionState
 } from '@tsdi/agent-ui';
 
 /** Per-file ceiling before base64 inflation; keeps one RPC payload sane. */
 export const AGENT_WEB_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
 
 /** Fall back to the browser MIME when the name has no known extension. */
-function typeFromMime(mime: string): AgentConsoleAttachmentType | undefined {
+function typeFromMime(mime: string): AttachmentType | undefined {
     const normalized = String(mime || '').trim().toLowerCase();
     if (!normalized) {
         return undefined;
@@ -46,11 +46,11 @@ function dragCarriesFiles(event: Event): boolean {
     template: `<input #picker type="file" class="agent-web-attachment-picker" multiple hidden aria-hidden="true"
         [attr.accept]="accept" @change="onPickerChange($event)" />`
 })
-export class AgentWebAttachmentIntakeComponent implements AfterViewInit, OnDestroy {
+export class WebAttachmentIntakeComponent implements AfterViewInit, OnDestroy {
     @Attribute() @NoReactive() document?: Document;
     /** Element that accepts drops; defaults to the enclosing console mount. */
     @Attribute() @NoReactive() mount?: HTMLElement | null;
-    @Attribute() state?: AgentConsoleSessionState;
+    @Attribute() state?: AgentSessionState;
     @Attribute() notifyAction = new EventEmitter<string>();
 
     @ViewChild('picker', ElementRef) @NoReactive() private picker?: ElementRef;
@@ -62,7 +62,7 @@ export class AgentWebAttachmentIntakeComponent implements AfterViewInit, OnDestr
     constructor(private readonly elementRef: ElementRef) {}
 
     get accept(): string {
-        return supportedAgentConsoleAttachmentFormats()
+        return supportedAttachmentFormats()
             .split(', ')
             .filter(Boolean)
             .map(extension => `.${extension}`)
@@ -163,14 +163,14 @@ export class AgentWebAttachmentIntakeComponent implements AfterViewInit, OnDestr
     }
 
     protected async ingest(files: File[]): Promise<void> {
-        const accepted: AgentConsolePendingAttachment[] = [];
+        const accepted: PendingAttachment[] = [];
         for (const file of files) {
             const name = String(file?.name || '').trim() || 'attachment';
-            const type = resolveAgentConsoleAttachmentType(name) ?? typeFromMime(file?.type || '');
+            const type = resolveAttachmentType(name) ?? typeFromMime(file?.type || '');
             if (!type) {
                 this.report('unsupportedAttachmentFormat', {
                     targetPath: name,
-                    formats: supportedAgentConsoleAttachmentFormats()
+                    formats: supportedAttachmentFormats()
                 });
                 continue;
             }
@@ -205,13 +205,13 @@ export class AgentWebAttachmentIntakeComponent implements AfterViewInit, OnDestr
 
     protected report(key: string, params?: Record<string, any>): void {
         const state = this.state;
-        const message = state ? formatAgentUiNotice(state.translator, key, params) : '';
+        const message = state ? formatUiNotice(state.translator, key, params) : '';
         if (message) {
             this.notifyAction.emit(message);
         }
     }
 
-    protected mergeAttachments(attachments: AgentConsolePendingAttachment[]): void {
+    protected mergeAttachments(attachments: PendingAttachment[]): void {
         const state = this.state;
         if (!state) {
             return;

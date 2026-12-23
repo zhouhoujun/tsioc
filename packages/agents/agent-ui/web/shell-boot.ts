@@ -1,10 +1,10 @@
 import { Application } from '@tsdi/core';
 import { DOCUMENT } from '@tsdi/common';
 import { ComponentRef } from '@tsdi/components';
-import { AgentWebShellComponent, createAgentWebShellModule } from './shell';
-import { AgentWebConfig } from '../web-console/web-config';
+import { WebShellComponent, createWebShellModule } from './shell';
+import { WebConfig } from '../web-console/web-config';
 
-function readConfig(): AgentWebConfig {
+function readConfig(): WebConfig {
     const value = (globalThis as any).__TSDI_AGENT_WEB__ || {};
     return {
         baseUrl: String(value.baseUrl || location.origin).replace(/\/+$/, ''),
@@ -16,7 +16,7 @@ function readConfig(): AgentWebConfig {
 }
 
 /** Boot the routed web shell; pages load their own lazy chunks. */
-export async function restoreWebLocale(config: AgentWebConfig): Promise<AgentWebConfig> {
+export async function restoreWebLocale(config: WebConfig): Promise<WebConfig> {
     if (config.locale) return config;
     try {
         const response = await fetch(`${config.baseUrl}/rpc`, {
@@ -35,15 +35,15 @@ export async function restoreWebLocale(config: AgentWebConfig): Promise<AgentWeb
     }
 }
 
-export async function runAgentWebShell(): Promise<void> {
+export async function runWebShell(): Promise<void> {
     const mount = document.getElementById('agent-console');
     if (!mount) return;
     const config = await restoreWebLocale(readConfig());
-    const ctx = await Application.run(AgentWebShellComponent, {
-        deps: [createAgentWebShellModule(config, location.pathname || '/')],
+    const ctx = await Application.run(WebShellComponent, {
+        deps: [createWebShellModule(config, location.pathname || '/')],
         providers: [{ provide: DOCUMENT, useValue: document }]
     });
-    const ref = ctx.runners.getRef(AgentWebShellComponent) as ComponentRef<AgentWebShellComponent> | undefined;
+    const ref = ctx.runners.getRef(WebShellComponent) as ComponentRef<WebShellComponent> | undefined;
     const root = ref?.hostView?.rootNodes?.[0] as unknown as HTMLElement | undefined;
     if (root) {
         mount.replaceChildren(root);

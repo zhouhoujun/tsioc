@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { parseWorktreeArgs, runWorktreeCommand } from '../src/AgentConsoleWorktreeCommands';
+import { parseWorktreeArgs, runWorktreeCommand } from '../src/WorktreeCommands';
 
 function context(result: any): any {
     const notices: string[] = [];

@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { handleReferences } from '../src/AgentConsoleRuntimeCommandHandlers';
+import { handleReferences } from '../src/RuntimeCommandHandlers';
 
 @Suite('/references command')
 export class ReferencesCommandTest {

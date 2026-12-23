@@ -3,10 +3,10 @@ import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
 import { AgentModule } from '@tsdi/agent';
 import {
-    AgentConsoleMessageRendererRegistry,
+    MessageRendererRegistry,
     AgentUiModule,
-    projectAgentConsoleDiagnosticMainline,
-    renderAgentConsoleMessageItem
+    projectDiagnosticMainline,
+    renderMessageItem
 } from '../src';
 
 function event(id: string, content: string, metadata: Record<string, any>): any {
@@ -16,12 +16,12 @@ function event(id: string, content: string, metadata: Record<string, any>): any 
 @Suite('P310 diagnostic and background mainline')
 export class DiagnosticMainlineSuite {
     private ctx!: ApplicationContext;
-    private registry!: AgentConsoleMessageRendererRegistry;
+    private registry!: MessageRendererRegistry;
 
     @Before()
     async setup() {
         this.ctx = await Application.run(AgentModule, { deps: [AgentUiModule] });
-        this.registry = this.ctx.get(AgentConsoleMessageRendererRegistry);
+        this.registry = this.ctx.get(MessageRendererRegistry);
     }
 
     @After()
@@ -29,7 +29,7 @@ export class DiagnosticMainlineSuite {
 
     @Test('failure replaces a warning for the same causal item and keeps detail routing')
     causalFailure() {
-        const projected = projectAgentConsoleDiagnosticMainline([
+        const projected = projectDiagnosticMainline([
             event('warn', 'retrying', { warning: true, causalKey: 'tool:t1' }),
             event('fail', 'raw stack', { status: 'error', causalKey: 'tool:t1', rootCause: 'permission denied', stack: 'full stack' })
         ]);
@@ -41,7 +41,7 @@ export class DiagnosticMainlineSuite {
 
     @Test('cancellation uses a neutral terminal status')
     cancellation() {
-        const [message] = projectAgentConsoleDiagnosticMainline([
+        const [message] = projectDiagnosticMainline([
             event('cancel', 'Stopped by user', { uiEventType: 'turn_cancelled', status: 'failed' })
         ]);
         expect(message.content).toEqual('Stopped by user');
@@ -50,7 +50,7 @@ export class DiagnosticMainlineSuite {
 
     @Test('background lifecycle collapses to owner task status and final outcome')
     backgroundLifecycle() {
-        const projected = projectAgentConsoleDiagnosticMainline([
+        const projected = projectDiagnosticMainline([
             event('start', 'starting', { uiEventType: 'background_task_started', taskId: 'bg-1', owner: 'worker-a', goal: 'Run tests' }),
             event('tool', 'internal command', { uiEventType: 'tool_completed', taskId: 'bg-1' }),
             event('done', 'done', { uiEventType: 'background_task_completed', taskId: 'bg-1', owner: 'worker-a', goal: 'Run tests', summary: '42 passed' })
@@ -62,7 +62,7 @@ export class DiagnosticMainlineSuite {
 
     @Test('failed background result is never swallowed by a completed replay')
     backgroundFailureWins() {
-        const [message] = projectAgentConsoleDiagnosticMainline([
+        const [message] = projectDiagnosticMainline([
             event('failed', 'failed', { uiEventType: 'background_task_failed', taskId: 'bg-1', goal: 'Build', error: 'compile failed' }),
             event('done', 'done', { uiEventType: 'background_task_completed', taskId: 'bg-1', goal: 'Build' })
         ]);
@@ -72,7 +72,7 @@ export class DiagnosticMainlineSuite {
 
     @Test('failed commands remain execution content with their output detail route')
     failedCommandOwnership() {
-        const [message] = projectAgentConsoleDiagnosticMainline([{
+        const [message] = projectDiagnosticMainline([{
             id: 'command-1', role: 'assistant', content: 'raw output', createdAt: 1,
             metadata: {
                 uiKind: 'command-execution', command: 'npm test', status: 'error',
@@ -87,6 +87,6 @@ export class DiagnosticMainlineSuite {
     diagnosticRenderer() {
         const message = event('e1', 'boom', { diagnosticSummary: true, status: 'error' });
         expect(this.registry.resolve(message, 'assistant').presentation.roleLabel).toEqual('Error · ');
-        expect(renderAgentConsoleMessageItem(message, { rendererRegistry: this.registry }).lines).toHaveLength(1);
+        expect(renderMessageItem(message, { rendererRegistry: this.registry }).lines).toHaveLength(1);
     }
 }

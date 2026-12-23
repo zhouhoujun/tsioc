@@ -5,11 +5,11 @@ import { ComponentsModule } from '@tsdi/components';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DOCUMENT } from '@tsdi/common';
 import { Router } from '@tsdi/components/router';
-import { AgentWebSessionPageComponent } from '../web/pages/session.page';
-import { AgentWebConsoleHostService } from '../web-console/console-host';
-import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
-import { AgentWebWorkspaceService } from '../web-console/workspace-service';
-import { AGENT_WEB_CONFIG } from '../web-console/web-config';
+import { WebSessionPageComponent } from '../web/pages/session.page';
+import { WebConsoleHostService } from '../web-console/console-host';
+import { WebSessionCatalogService } from '../web-console/session-catalog';
+import { WebWorkspaceService } from '../web-console/workspace-service';
+import { WEB_CONFIG } from '../web-console/web-config';
 
 const DOM_GLOBAL_KEYS = [
     'window', 'document', 'navigator', 'MutationObserver', 'requestAnimationFrame',
@@ -134,14 +134,14 @@ export class WebWorkspaceDrawerDomTest {
             events: { subscribe: () => ({ unsubscribe: () => undefined }) },
             navigateByUrl: async () => true
         };
-        const ctx = await Application.run(AgentWebSessionPageComponent, {
+        const ctx = await Application.run(WebSessionPageComponent, {
             deps: [ComponentsModule, HtmlTemplateModule],
             providers: [
                 { provide: DOCUMENT, useValue: dom.window.document },
                 { provide: Router, useValue: router },
-                { provide: AgentWebConsoleHostService, useValue: host },
-                { provide: AgentWebSessionCatalogService, useValue: { ensure: async () => ({ id: 's1' }) } },
-                { provide: AgentWebWorkspaceService, useValue: {
+                { provide: WebConsoleHostService, useValue: host },
+                { provide: WebSessionCatalogService, useValue: { ensure: async () => ({ id: 's1' }) } },
+                { provide: WebWorkspaceService, useValue: {
                     list: async (directory: string) => (tree[directory] || []).slice(),
                     read: async (path: string) => ({ path, content: '', binary: false, truncated: false, size: 0, updatedAt: 1 }),
                     diff: async (staged = false) => {
@@ -153,11 +153,11 @@ export class WebWorkspaceDrawerDomTest {
                         stdout: `out:${command}`, stderr: '', exitCode: 0, timedOut: false, cwd: workspace
                     })
                 } },
-                { provide: AGENT_WEB_CONFIG, useValue: { workspace: '/ws', localeState: { locale: 'en' }, locale: 'en', baseUrl: 'http://localhost:3100' } }
+                { provide: WEB_CONFIG, useValue: { workspace: '/ws', localeState: { locale: 'en' }, locale: 'en', baseUrl: 'http://localhost:3100' } }
             ]
         });
         try {
-            const ref = ctx.runners.getRef(AgentWebSessionPageComponent) as any;
+            const ref = ctx.runners.getRef(WebSessionPageComponent) as any;
             const pageHost = ref.instance.host as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             dom.window.document.body.appendChild(root);
@@ -429,22 +429,22 @@ export class WebWorkspaceDrawerDomTest {
             events: { subscribe: () => ({ unsubscribe: () => undefined }) },
             navigateByUrl: async () => true
         };
-        const ctx = await Application.run(AgentWebSessionPageComponent, {
+        const ctx = await Application.run(WebSessionPageComponent, {
             deps: [ComponentsModule, HtmlTemplateModule],
             providers: [
                 { provide: DOCUMENT, useValue: dom.window.document },
                 { provide: Router, useValue: router },
-                { provide: AgentWebConsoleHostService, useValue: host },
-                { provide: AgentWebSessionCatalogService, useValue: { ensure: async () => ({ id: 's1' }) } },
-                { provide: AgentWebWorkspaceService, useValue: {
+                { provide: WebConsoleHostService, useValue: host },
+                { provide: WebSessionCatalogService, useValue: { ensure: async () => ({ id: 's1' }) } },
+                { provide: WebWorkspaceService, useValue: {
                     list: async (directory: string) => (tree[directory] || []).slice(),
                     read: async (path: string) => ({ path, content: `content:${path}`, binary: false, truncated: false, size: 5, updatedAt: 1 })
                 } },
-                { provide: AGENT_WEB_CONFIG, useValue: { workspace: '/ws', localeState: { locale: 'en' }, locale: 'en', baseUrl: 'http://localhost:3100' } }
+                { provide: WEB_CONFIG, useValue: { workspace: '/ws', localeState: { locale: 'en' }, locale: 'en', baseUrl: 'http://localhost:3100' } }
             ]
         });
         try {
-            const ref = ctx.runners.getRef(AgentWebSessionPageComponent) as any;
+            const ref = ctx.runners.getRef(WebSessionPageComponent) as any;
             const pageHost = ref.instance.host as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             dom.window.document.body.appendChild(root);
@@ -630,19 +630,19 @@ export class WebWorkspaceDrawerDomTest {
             events: { subscribe: () => ({ unsubscribe: () => undefined }) },
             navigateByUrl: async () => true
         };
-        const ctx = await Application.run(AgentWebSessionPageComponent, {
+        const ctx = await Application.run(WebSessionPageComponent, {
             deps: [ComponentsModule, HtmlTemplateModule],
             providers: [
                 { provide: DOCUMENT, useValue: dom.window.document },
                 { provide: Router, useValue: router },
-                { provide: AgentWebConsoleHostService, useValue: host },
-                { provide: AgentWebSessionCatalogService, useValue: { ensure: async () => ({ id: 's1' }) } },
-                { provide: AgentWebWorkspaceService, useValue: {} },
-                { provide: AGENT_WEB_CONFIG, useValue: { workspace: '/ws', localeState: { locale: 'en' }, locale: 'en', baseUrl: 'http://localhost:3100' } }
+                { provide: WebConsoleHostService, useValue: host },
+                { provide: WebSessionCatalogService, useValue: { ensure: async () => ({ id: 's1' }) } },
+                { provide: WebWorkspaceService, useValue: {} },
+                { provide: WEB_CONFIG, useValue: { workspace: '/ws', localeState: { locale: 'en' }, locale: 'en', baseUrl: 'http://localhost:3100' } }
             ]
         });
         try {
-            const ref = ctx.runners.getRef(AgentWebSessionPageComponent) as any;
+            const ref = ctx.runners.getRef(WebSessionPageComponent) as any;
             const pageHost = ref.instance.host as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             dom.window.document.body.appendChild(root);

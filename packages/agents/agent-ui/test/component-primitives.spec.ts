@@ -4,7 +4,7 @@ import { TextareaComponent } from '@tsdi/components/ui/textarea';
 import { MessageRowComponent } from '@tsdi/components/ui/message-row';
 
 @Suite('agent console primitive components')
-export class AgentConsolePrimitiveComponentsTest {
+export class PrimitiveComponentsTest {
     @Test('message row forwards toggle action and keeps token text')
     messageRowToggle() {
         const row = new MessageRowComponent();

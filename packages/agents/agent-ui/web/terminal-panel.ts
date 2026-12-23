@@ -1,15 +1,15 @@
 import { AfterViewInit, Attribute, Component, ElementRef, OnDestroy, ViewChild, noReact, unwrapReactive } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { AGENT_WEB_CONFIG, type AgentWebConfig } from '../web-console/web-config';
-import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
+import { WEB_CONFIG, type WebConfig } from '../web-console/web-config';
+import { createWebTranslator, type WebTranslator } from './web-i18n';
 import {
-    buildAgentWebSshUrl,
+    buildWebSshUrl,
     clampTerminalDimension,
-    parseAgentWebTerminalControl,
-    type AgentWebTerminalControlMessage
+    parseWebTerminalControl,
+    type WebTerminalControlMessage
 } from './terminal-protocol';
 
-interface AgentWebTerminalRuntime {
+interface WebTerminalRuntime {
     host?: HTMLElement;
     terminal?: any;
     fit?: any;
@@ -27,9 +27,9 @@ interface AgentWebTerminalRuntime {
     readyWorkspace: string;
 }
 
-const TERMINAL_RUNTIMES = new WeakMap<object, AgentWebTerminalRuntime>();
+const TERMINAL_RUNTIMES = new WeakMap<object, WebTerminalRuntime>();
 
-function terminalRuntime(instance: object): AgentWebTerminalRuntime {
+function terminalRuntime(instance: object): WebTerminalRuntime {
     const raw = unwrapReactive(instance) as object;
     let runtime = TERMINAL_RUNTIMES.get(raw);
     if (!runtime) {
@@ -73,7 +73,7 @@ function terminalRuntime(instance: object): AgentWebTerminalRuntime {
     </section>
     `
 })
-export class AgentWebTerminalComponent implements AfterViewInit, OnDestroy {
+export class WebTerminalComponent implements AfterViewInit, OnDestroy {
     @Attribute() sessionId = '';
     @Attribute() workspacePath = '';
     @ViewChild('terminalHost', ElementRef) private terminalHost?: ElementRef;
@@ -81,13 +81,13 @@ export class AgentWebTerminalComponent implements AfterViewInit, OnDestroy {
     connectionState: 'idle' | 'connecting' | 'connected' | 'disconnected' | 'error' = 'idle';
     connectionError = '';
 
-    private readonly translator: AgentWebTranslator;
+    private readonly translator: WebTranslator;
 
     constructor(
-        @Inject(AGENT_WEB_CONFIG) private readonly config: AgentWebConfig,
+        @Inject(WEB_CONFIG) private readonly config: WebConfig,
         @Optional() private readonly elementRef?: ElementRef
     ) {
-        this.translator = createAgentWebTranslator(config.localeState || config.locale);
+        this.translator = createWebTranslator(config.localeState || config.locale);
     }
 
     webText(key: string, params?: Record<string, unknown>): string {
@@ -177,7 +177,7 @@ export class AgentWebTerminalComponent implements AfterViewInit, OnDestroy {
         return root?.querySelector?.('.agent-web-terminal-host') as HTMLElement | null || undefined;
     }
 
-    protected observeHost(host: HTMLElement, runtime: AgentWebTerminalRuntime): void {
+    protected observeHost(host: HTMLElement, runtime: WebTerminalRuntime): void {
         const view = host.ownerDocument?.defaultView as (Window & typeof globalThis) | null | undefined;
         const Observer = (view as { ResizeObserver?: typeof ResizeObserver } | null | undefined)?.ResizeObserver;
         if (Observer && !runtime.observer) {
@@ -197,7 +197,7 @@ export class AgentWebTerminalComponent implements AfterViewInit, OnDestroy {
         }
     }
 
-    protected maybeStart(runtime: AgentWebTerminalRuntime): void {
+    protected maybeStart(runtime: WebTerminalRuntime): void {
         if (runtime.destroyed || runtime.started || runtime.starting) return;
         const host = runtime.host;
         if (!host) return;
@@ -215,7 +215,7 @@ export class AgentWebTerminalComponent implements AfterViewInit, OnDestroy {
         return host.clientWidth > 8 && host.clientHeight > 8;
     }
 
-    protected async initialize(runtime: AgentWebTerminalRuntime): Promise<void> {
+    protected async initialize(runtime: WebTerminalRuntime): Promise<void> {
         if (runtime.destroyed || runtime.terminal) return;
         const host = runtime.host;
         if (!host) return;
@@ -283,7 +283,7 @@ export class AgentWebTerminalComponent implements AfterViewInit, OnDestroy {
         };
     }
 
-    protected connect(runtime: AgentWebTerminalRuntime): void {
+    protected connect(runtime: WebTerminalRuntime): void {
         if (runtime.destroyed || !runtime.terminal) return;
         this.closeSocket(runtime);
         if (typeof WebSocket === 'undefined') {
@@ -291,7 +291,7 @@ export class AgentWebTerminalComponent implements AfterViewInit, OnDestroy {
             this.connectionError = this.webText('terminalSshUnavailable');
             return;
         }
-        const url = buildAgentWebSshUrl(this.config, {
+        const url = buildWebSshUrl(this.config, {
             sessionId: this.sessionId,
             workspace: this.workspacePath,
             cols: runtime.cols,
@@ -340,11 +340,11 @@ export class AgentWebTerminalComponent implements AfterViewInit, OnDestroy {
         };
     }
 
-    protected handleMessage(runtime: AgentWebTerminalRuntime, data: any): void {
+    protected handleMessage(runtime: WebTerminalRuntime, data: any): void {
         const terminal = runtime.terminal;
         if (!terminal) return;
         if (typeof data === 'string') {
-            const control: AgentWebTerminalControlMessage | undefined = parseAgentWebTerminalControl(data);
+            const control: WebTerminalControlMessage | undefined = parseWebTerminalControl(data);
             if (control) {
                 this.applyControl(runtime, control);
                 return;
@@ -367,7 +367,7 @@ export class AgentWebTerminalComponent implements AfterViewInit, OnDestroy {
         }
     }
 
-    protected applyControl(runtime: AgentWebTerminalRuntime, control: AgentWebTerminalControlMessage): void {
+    protected applyControl(runtime: WebTerminalRuntime, control: WebTerminalControlMessage): void {
         if (control.type === 'ready') {
             runtime.readyWorkspace = String(control.workspace || '');
             if (Number.isFinite(Number(control.cols))) runtime.cols = clampTerminalDimension(control.cols, runtime.cols, 20, 400);
@@ -389,7 +389,7 @@ export class AgentWebTerminalComponent implements AfterViewInit, OnDestroy {
         }
     }
 
-    protected handleInput(runtime: AgentWebTerminalRuntime, data: string): void {
+    protected handleInput(runtime: WebTerminalRuntime, data: string): void {
         if (!data) return;
         if (this.sendControl(runtime, { type: 'input', data })) return;
         runtime.pendingInput.push(data);
@@ -398,14 +398,14 @@ export class AgentWebTerminalComponent implements AfterViewInit, OnDestroy {
         }
     }
 
-    protected flushPendingInput(runtime: AgentWebTerminalRuntime, socket: WebSocket): void {
+    protected flushPendingInput(runtime: WebTerminalRuntime, socket: WebSocket): void {
         if (!runtime.pendingInput.length) return;
         const data = runtime.pendingInput.join('');
         runtime.pendingInput = [];
         try { socket.send(JSON.stringify({ type: 'input', data })); } catch { /* socket closed */ }
     }
 
-    protected sendControl(runtime: AgentWebTerminalRuntime, payload: Record<string, unknown>): boolean {
+    protected sendControl(runtime: WebTerminalRuntime, payload: Record<string, unknown>): boolean {
         const socket = runtime.socket;
         if (!socket || socket.readyState !== 1) return false;
         try {
@@ -416,7 +416,7 @@ export class AgentWebTerminalComponent implements AfterViewInit, OnDestroy {
         }
     }
 
-    protected sendResize(runtime: AgentWebTerminalRuntime, socket: WebSocket): void {
+    protected sendResize(runtime: WebTerminalRuntime, socket: WebSocket): void {
         try {
             socket.send(JSON.stringify({ type: 'resize', cols: runtime.cols, rows: runtime.rows }));
         } catch {
@@ -424,7 +424,7 @@ export class AgentWebTerminalComponent implements AfterViewInit, OnDestroy {
         }
     }
 
-    protected fitAndResize(runtime: AgentWebTerminalRuntime): void {
+    protected fitAndResize(runtime: WebTerminalRuntime): void {
         if (runtime.destroyed || !runtime.terminal || !runtime.fit || !runtime.host) return;
         if (runtime.observer && !this.hasVisibleSize(runtime.host)) return;
         try {
@@ -442,7 +442,7 @@ export class AgentWebTerminalComponent implements AfterViewInit, OnDestroy {
         }
     }
 
-    protected closeSocket(runtime: AgentWebTerminalRuntime): void {
+    protected closeSocket(runtime: WebTerminalRuntime): void {
         runtime.generation += 1;
         const socket = runtime.socket;
         runtime.socket = undefined;

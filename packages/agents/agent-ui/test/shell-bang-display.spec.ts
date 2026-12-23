@@ -1,11 +1,11 @@
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
+import { AgentSessionState } from '../src';
 import { createConsole, RuntimeStub, SchedulerStub } from './_helpers';
 
 function conversationWithShell() {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.setMessages([
         { id: 'u1', role: 'user', content: 'hello', createdAt: 1 },
         { id: 'a1', role: 'assistant', content: 'hi', createdAt: 2 },

@@ -1,5 +1,5 @@
-import { AgentWebConfig } from './web-config';
-import { requestAgentWebRpc } from './agent-web-client';
+import { WebConfig } from './web-config';
+import { requestWebRpc } from './agent-web-client';
 
 /**
  * Browser UI preferences that are stored with the workspace, never in
@@ -8,126 +8,126 @@ import { requestAgentWebRpc } from './agent-web-client';
  * Only whitelisted store files are writable through `settings.store.*`, so
  * panel widths live in `ui.json` next to theme/keymap/statusline.
  */
-export interface AgentWebSidePanelPrefs {
+export interface WebSidePanelPrefs {
     reviewWidth: number;
     filesWidth: number;
 }
 
-export interface AgentWebPanelBounds {
+export interface WebPanelBounds {
     min: number;
     max: number;
 }
 
-export const AGENT_WEB_SIDE_PANEL_DEFAULTS: AgentWebSidePanelPrefs = {
+export const WEB_SIDE_PANEL_DEFAULTS: WebSidePanelPrefs = {
     reviewWidth: 560,
     filesWidth: 340
 };
 
-const PANEL_BOUNDS: Record<keyof AgentWebSidePanelPrefs, AgentWebPanelBounds> = {
+const PANEL_BOUNDS: Record<keyof WebSidePanelPrefs, WebPanelBounds> = {
     reviewWidth: { min: 360, max: 960 },
     filesWidth: { min: 240, max: 720 }
 };
 
-export function agentWebPanelBounds(kind: keyof AgentWebSidePanelPrefs): AgentWebPanelBounds {
+export function webPanelBounds(kind: keyof WebSidePanelPrefs): WebPanelBounds {
     return PANEL_BOUNDS[kind];
 }
 
-export function clampAgentWebPanelWidth(kind: keyof AgentWebSidePanelPrefs, value: unknown): number {
-    const bounds = agentWebPanelBounds(kind);
+export function clampWebPanelWidth(kind: keyof WebSidePanelPrefs, value: unknown): number {
+    const bounds = webPanelBounds(kind);
     if (typeof value !== 'number' || !Number.isFinite(value)) {
-        return AGENT_WEB_SIDE_PANEL_DEFAULTS[kind];
+        return WEB_SIDE_PANEL_DEFAULTS[kind];
     }
     return Math.max(bounds.min, Math.min(bounds.max, Math.round(value)));
 }
 
 /** Tolerate missing/partial/corrupt `ui.json` without resetting both panels. */
-export function normalizeAgentWebSidePanelPrefs(input: unknown): AgentWebSidePanelPrefs {
+export function normalizeWebSidePanelPrefs(input: unknown): WebSidePanelPrefs {
     const source = input && typeof input === 'object' && !Array.isArray(input) ? input as Record<string, unknown> : {};
     return {
-        reviewWidth: clampAgentWebPanelWidth('reviewWidth', source.reviewWidth ?? AGENT_WEB_SIDE_PANEL_DEFAULTS.reviewWidth),
-        filesWidth: clampAgentWebPanelWidth('filesWidth', source.filesWidth ?? AGENT_WEB_SIDE_PANEL_DEFAULTS.filesWidth)
+        reviewWidth: clampWebPanelWidth('reviewWidth', source.reviewWidth ?? WEB_SIDE_PANEL_DEFAULTS.reviewWidth),
+        filesWidth: clampWebPanelWidth('filesWidth', source.filesWidth ?? WEB_SIDE_PANEL_DEFAULTS.filesWidth)
     };
 }
 
-export async function loadAgentWebSidePanelPrefs(config: AgentWebConfig, workspace: string): Promise<AgentWebSidePanelPrefs> {
-    const data = await requestAgentWebRpc(config, 'settings.store.get', { name: 'ui.json', workspace });
-    return normalizeAgentWebSidePanelPrefs(data?.sidePanel);
+export async function loadWebSidePanelPrefs(config: WebConfig, workspace: string): Promise<WebSidePanelPrefs> {
+    const data = await requestWebRpc(config, 'settings.store.get', { name: 'ui.json', workspace });
+    return normalizeWebSidePanelPrefs(data?.sidePanel);
 }
 
-export async function saveAgentWebSidePanelWidth(config: AgentWebConfig, workspace: string, kind: keyof AgentWebSidePanelPrefs, value: number): Promise<void> {
-    await requestAgentWebRpc(config, 'settings.store.set', {
-        name: 'ui.json', workspace, data: { sidePanel: { [kind]: clampAgentWebPanelWidth(kind, value) } }
+export async function saveWebSidePanelWidth(config: WebConfig, workspace: string, kind: keyof WebSidePanelPrefs, value: number): Promise<void> {
+    await requestWebRpc(config, 'settings.store.set', {
+        name: 'ui.json', workspace, data: { sidePanel: { [kind]: clampWebPanelWidth(kind, value) } }
     });
 }
 
 /** Resizable workbench layout (chat rail + explorer | editor). */
-export interface AgentWebWorkbenchPrefs {
+export interface WebWorkbenchPrefs {
     chatWidth: number;
     explorerWidth: number;
 }
 
-export type AgentWebWorkbenchWidthKind = keyof AgentWebWorkbenchPrefs;
+export type WebWorkbenchWidthKind = keyof WebWorkbenchPrefs;
 
-export const AGENT_WEB_WORKBENCH_DEFAULTS: AgentWebWorkbenchPrefs = {
+export const WEB_WORKBENCH_DEFAULTS: WebWorkbenchPrefs = {
     chatWidth: 480,
     explorerWidth: 260
 };
 
-const WORKBENCH_WIDTH_BOUNDS: Record<AgentWebWorkbenchWidthKind, AgentWebPanelBounds> = {
+const WORKBENCH_WIDTH_BOUNDS: Record<WebWorkbenchWidthKind, WebPanelBounds> = {
     chatWidth: { min: 360, max: 960 },
     explorerWidth: { min: 180, max: 480 }
 };
 
-export function agentWebWorkbenchBounds(kind: AgentWebWorkbenchWidthKind): AgentWebPanelBounds {
+export function webWorkbenchBounds(kind: WebWorkbenchWidthKind): WebPanelBounds {
     return WORKBENCH_WIDTH_BOUNDS[kind];
 }
 
-export function clampAgentWebWorkbenchWidth(kind: AgentWebWorkbenchWidthKind, value: unknown): number {
-    const bounds = agentWebWorkbenchBounds(kind);
+export function clampWebWorkbenchWidth(kind: WebWorkbenchWidthKind, value: unknown): number {
+    const bounds = webWorkbenchBounds(kind);
     if (typeof value !== 'number' || !Number.isFinite(value)) {
-        return AGENT_WEB_WORKBENCH_DEFAULTS[kind];
+        return WEB_WORKBENCH_DEFAULTS[kind];
     }
     return Math.max(bounds.min, Math.min(bounds.max, Math.round(value)));
 }
 
-export function normalizeAgentWebWorkbenchPrefs(input: unknown): AgentWebWorkbenchPrefs {
+export function normalizeWebWorkbenchPrefs(input: unknown): WebWorkbenchPrefs {
     const source = input && typeof input === 'object' && !Array.isArray(input) ? input as Record<string, unknown> : {};
     return {
-        chatWidth: clampAgentWebWorkbenchWidth('chatWidth', source.chatWidth ?? AGENT_WEB_WORKBENCH_DEFAULTS.chatWidth),
-        explorerWidth: clampAgentWebWorkbenchWidth('explorerWidth', source.explorerWidth ?? AGENT_WEB_WORKBENCH_DEFAULTS.explorerWidth)
+        chatWidth: clampWebWorkbenchWidth('chatWidth', source.chatWidth ?? WEB_WORKBENCH_DEFAULTS.chatWidth),
+        explorerWidth: clampWebWorkbenchWidth('explorerWidth', source.explorerWidth ?? WEB_WORKBENCH_DEFAULTS.explorerWidth)
     };
 }
 
-export async function loadAgentWebWorkbenchPrefs(config: AgentWebConfig, workspace: string): Promise<AgentWebWorkbenchPrefs> {
-    const data = await requestAgentWebRpc(config, 'settings.store.get', { name: 'ui.json', workspace });
-    return normalizeAgentWebWorkbenchPrefs(data?.workbench);
+export async function loadWebWorkbenchPrefs(config: WebConfig, workspace: string): Promise<WebWorkbenchPrefs> {
+    const data = await requestWebRpc(config, 'settings.store.get', { name: 'ui.json', workspace });
+    return normalizeWebWorkbenchPrefs(data?.workbench);
 }
 
-export async function saveAgentWebWorkbenchWidth(
-    config: AgentWebConfig,
+export async function saveWebWorkbenchWidth(
+    config: WebConfig,
     workspace: string,
-    kind: AgentWebWorkbenchWidthKind,
+    kind: WebWorkbenchWidthKind,
     value: number
 ): Promise<void> {
-    await requestAgentWebRpc(config, 'settings.store.set', {
-        name: 'ui.json', workspace, data: { workbench: { [kind]: clampAgentWebWorkbenchWidth(kind, value) } }
+    await requestWebRpc(config, 'settings.store.set', {
+        name: 'ui.json', workspace, data: { workbench: { [kind]: clampWebWorkbenchWidth(kind, value) } }
     });
 }
 
 /** Workspace editor tabs restored per workspace (relative paths only). */
-export interface AgentWebEditorTabsPrefs {
+export interface WebEditorTabsPrefs {
     openPaths: string[];
     activePath: string;
 }
 
-export const AGENT_WEB_EDITOR_TABS_DEFAULTS: AgentWebEditorTabsPrefs = {
+export const WEB_EDITOR_TABS_DEFAULTS: WebEditorTabsPrefs = {
     openPaths: [],
     activePath: ''
 };
 
 export const AGENT_WEB_EDITOR_TABS_LIMIT = 30;
 
-export function normalizeAgentWebEditorTabPath(value: unknown): string {
+export function normalizeWebEditorTabPath(value: unknown): string {
     if (typeof value !== 'string') {
         return '';
     }
@@ -145,18 +145,18 @@ export function normalizeAgentWebEditorTabPath(value: unknown): string {
     return normalized;
 }
 
-export function normalizeAgentWebEditorTabsPrefs(input: unknown): AgentWebEditorTabsPrefs {
+export function normalizeWebEditorTabsPrefs(input: unknown): WebEditorTabsPrefs {
     const source = input && typeof input === 'object' && !Array.isArray(input) ? input as Record<string, unknown> : {};
     const openPaths: string[] = [];
     if (Array.isArray(source.openPaths)) {
         for (const item of source.openPaths) {
-            const path = normalizeAgentWebEditorTabPath(item);
+            const path = normalizeWebEditorTabPath(item);
             if (!path || openPaths.includes(path)) continue;
             openPaths.push(path);
             if (openPaths.length >= AGENT_WEB_EDITOR_TABS_LIMIT) break;
         }
     }
-    const requestedActive = normalizeAgentWebEditorTabPath(source.activePath);
+    const requestedActive = normalizeWebEditorTabPath(source.activePath);
     if (requestedActive && !openPaths.includes(requestedActive)) {
         if (openPaths.length < AGENT_WEB_EDITOR_TABS_LIMIT) {
             openPaths.push(requestedActive);
@@ -170,71 +170,71 @@ export function normalizeAgentWebEditorTabsPrefs(input: unknown): AgentWebEditor
     return { openPaths, activePath };
 }
 
-export async function loadAgentWebEditorTabsPrefs(config: AgentWebConfig, workspace: string): Promise<AgentWebEditorTabsPrefs> {
-    const data = await requestAgentWebRpc(config, 'settings.store.get', { name: 'ui.json', workspace });
-    return normalizeAgentWebEditorTabsPrefs(data?.editorTabs);
+export async function loadWebEditorTabsPrefs(config: WebConfig, workspace: string): Promise<WebEditorTabsPrefs> {
+    const data = await requestWebRpc(config, 'settings.store.get', { name: 'ui.json', workspace });
+    return normalizeWebEditorTabsPrefs(data?.editorTabs);
 }
 
-export async function saveAgentWebEditorTabsPrefs(
-    config: AgentWebConfig,
+export async function saveWebEditorTabsPrefs(
+    config: WebConfig,
     workspace: string,
-    prefs: AgentWebEditorTabsPrefs
+    prefs: WebEditorTabsPrefs
 ): Promise<void> {
-    const normalized = normalizeAgentWebEditorTabsPrefs(prefs);
-    await requestAgentWebRpc(config, 'settings.store.set', {
+    const normalized = normalizeWebEditorTabsPrefs(prefs);
+    await requestWebRpc(config, 'settings.store.set', {
         name: 'ui.json', workspace, data: { editorTabs: normalized }
     });
 }
 
 /** Where the browser paints its session tabs: the top strip or a left rail. */
-export type AgentWebSessionTabsPlacement = 'top' | 'left';
+export type SessionTabsPlacement = 'top' | 'left';
 
-export interface AgentWebSessionTabsPrefs {
-    placement: AgentWebSessionTabsPlacement;
+export interface WebSessionTabsPrefs {
+    placement: SessionTabsPlacement;
     width: number;
 }
 
-export const AGENT_WEB_SESSION_TABS_DEFAULTS: AgentWebSessionTabsPrefs = {
+export const WEB_SESSION_TABS_DEFAULTS: WebSessionTabsPrefs = {
     placement: 'top',
     width: 232
 };
 
-export const AGENT_WEB_SESSION_TABS_WIDTH_BOUNDS: AgentWebPanelBounds = { min: 180, max: 420 };
+export const AGENT_WEB_SESSION_TABS_WIDTH_BOUNDS: WebPanelBounds = { min: 180, max: 420 };
 
-export function clampAgentWebSessionTabsWidth(value: unknown): number {
+export function clampWebSessionTabsWidth(value: unknown): number {
     const bounds = AGENT_WEB_SESSION_TABS_WIDTH_BOUNDS;
     if (typeof value !== 'number' || !Number.isFinite(value)) {
-        return AGENT_WEB_SESSION_TABS_DEFAULTS.width;
+        return WEB_SESSION_TABS_DEFAULTS.width;
     }
     return Math.max(bounds.min, Math.min(bounds.max, Math.round(value)));
 }
 
-export function normalizeAgentWebSessionTabsPrefs(input: unknown): AgentWebSessionTabsPrefs {
+export function normalizeWebSessionTabsPrefs(input: unknown): WebSessionTabsPrefs {
     const source = input && typeof input === 'object' && !Array.isArray(input) ? input as Record<string, unknown> : {};
     return {
         placement: source.placement === 'left' ? 'left' : 'top',
-        width: clampAgentWebSessionTabsWidth(source.width ?? AGENT_WEB_SESSION_TABS_DEFAULTS.width)
+        width: clampWebSessionTabsWidth(source.width ?? WEB_SESSION_TABS_DEFAULTS.width)
     };
 }
 
-export async function loadAgentWebSessionTabsPrefs(config: AgentWebConfig, workspace: string): Promise<AgentWebSessionTabsPrefs> {
-    const data = await requestAgentWebRpc(config, 'settings.store.get', { name: 'ui.json', workspace });
-    return normalizeAgentWebSessionTabsPrefs(data?.sessionTabs);
+export async function loadWebSessionTabsPrefs(config: WebConfig, workspace: string): Promise<WebSessionTabsPrefs> {
+    const data = await requestWebRpc(config, 'settings.store.get', { name: 'ui.json', workspace });
+    return normalizeWebSessionTabsPrefs(data?.sessionTabs);
 }
 
-export async function saveAgentWebSessionTabsPrefs(
-    config: AgentWebConfig,
+export async function saveWebSessionTabsPrefs(
+    config: WebConfig,
     workspace: string,
-    patch: Partial<AgentWebSessionTabsPrefs>
+    patch: Partial<WebSessionTabsPrefs>
 ): Promise<void> {
     const data: Record<string, unknown> = {};
     if (patch.placement === 'top' || patch.placement === 'left') {
         data.placement = patch.placement;
     }
     if (patch.width !== undefined) {
-        data.width = clampAgentWebSessionTabsWidth(patch.width);
+        data.width = clampWebSessionTabsWidth(patch.width);
     }
-    await requestAgentWebRpc(config, 'settings.store.set', {
+    await requestWebRpc(config, 'settings.store.set', {
         name: 'ui.json', workspace, data: { sessionTabs: data }
     });
 }
@@ -242,7 +242,7 @@ export async function saveAgentWebSessionTabsPrefs(
 /** The browser's open-tab list is workspace state, like the TUI's restore set. */
 export const AGENT_WEB_OPEN_SESSION_IDS_LIMIT = 50;
 
-export function normalizeAgentWebOpenSessionIds(input: unknown): string[] {
+export function normalizeWebOpenSessionIds(input: unknown): string[] {
     if (!Array.isArray(input)) {
         return [];
     }
@@ -258,13 +258,13 @@ export function normalizeAgentWebOpenSessionIds(input: unknown): string[] {
     return ids;
 }
 
-export async function loadAgentWebOpenSessionIds(config: AgentWebConfig, workspace: string): Promise<string[]> {
-    const data = await requestAgentWebRpc(config, 'settings.store.get', { name: 'ui.json', workspace });
-    return normalizeAgentWebOpenSessionIds(data?.sessionTabs?.openSessionIds);
+export async function loadWebOpenSessionIds(config: WebConfig, workspace: string): Promise<string[]> {
+    const data = await requestWebRpc(config, 'settings.store.get', { name: 'ui.json', workspace });
+    return normalizeWebOpenSessionIds(data?.sessionTabs?.openSessionIds);
 }
 
-export async function saveAgentWebOpenSessionIds(config: AgentWebConfig, workspace: string, ids: readonly string[]): Promise<void> {
-    await requestAgentWebRpc(config, 'settings.store.set', {
-        name: 'ui.json', workspace, data: { sessionTabs: { openSessionIds: normalizeAgentWebOpenSessionIds(ids) } }
+export async function saveWebOpenSessionIds(config: WebConfig, workspace: string, ids: readonly string[]): Promise<void> {
+    await requestWebRpc(config, 'settings.store.set', {
+        name: 'ui.json', workspace, data: { sessionTabs: { openSessionIds: normalizeWebOpenSessionIds(ids) } }
     });
 }

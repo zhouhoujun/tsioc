@@ -9,7 +9,7 @@ import { TuiConsoleModule } from '@tsdi/components/console';
 import { AGENT_OPTIONS, AgentHookCommandExecutor, AgentRuntime, MemoryStore, mergeAgentOptions, provideAgentOrmStorage } from '@tsdi/agent';
 import { AgentAppServerModule } from '@tsdi/agent-gateway';
 import { provideTools } from '@tsdi/agent-tools';
-import { AgentConsoleComponent, AgentUiConfigService } from '@tsdi/agent-ui';
+import { AgentComponent, AgentUiConfigService } from '@tsdi/agent-ui';
 import { runAgentTUI } from '@tsdi/agent-ui/console';
 import { ServerCommonModule } from '@tsdi/platform-server/common';
 import {
@@ -97,7 +97,7 @@ export class InputHistoryRestartRepro {
         options: { workspace: string; root?: string }
     ): Promise<{
         ctx: ApplicationContext;
-        component: AgentConsoleComponent;
+        component: AgentComponent;
         input: PassThrough & { rawMode: boolean };
         close(): Promise<void>;
     }> {
@@ -141,7 +141,7 @@ export class InputHistoryRestartRepro {
                 }
             });
 
-            ctx = await runAgentTUI(AgentConsoleComponent, {
+            ctx = await runAgentTUI(AgentComponent, {
                 consoleModule: TuiConsoleModule,
                 agentOptions: runtimeAgentOptions,
                 deps: [ServerCommonModule, AgentAppServerModule],
@@ -159,7 +159,7 @@ export class InputHistoryRestartRepro {
             await ctx.get(AgentRuntime).start();
         });
 
-        const component = (ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>).instance;
+        const component = (ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>).instance;
         await this.waitFor(() => component.sessionState.workspace === options.workspace && !!component.sessionState.sessionId);
 
         return {

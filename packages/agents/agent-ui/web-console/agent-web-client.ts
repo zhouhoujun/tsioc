@@ -1,11 +1,11 @@
 import { Observable } from 'rxjs';
 
-export interface AgentWebConnection {
+export interface WebConnection {
     baseUrl: string;
     token?: string;
 }
 
-export interface AgentWebRequestOptions {
+export interface WebRequestOptions {
     signal?: AbortSignal;
     timeoutMs?: number;
 }
@@ -14,7 +14,7 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 let requestId = 0;
 
 async function performAgentWebRpc(
-    connection: AgentWebConnection,
+    connection: WebConnection,
     method: string,
     params: Record<string, unknown>,
     controller: AbortController
@@ -46,7 +46,7 @@ async function performAgentWebRpc(
     }
 }
 
-function startRequestTimer(controller: AbortController, options: AgentWebRequestOptions): () => void {
+function startRequestTimer(controller: AbortController, options: WebRequestOptions): () => void {
     const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     if (!(timeoutMs > 0)) {
         return () => undefined;
@@ -58,11 +58,11 @@ function startRequestTimer(controller: AbortController, options: AgentWebRequest
 }
 
 /** JSON-RPC for browser workbench chrome and data services. */
-export async function requestAgentWebRpc<T = any>(
-    connection: AgentWebConnection,
+export async function requestWebRpc<T = any>(
+    connection: WebConnection,
     method: string,
     params: Record<string, unknown> = {},
-    options: AgentWebRequestOptions = {}
+    options: WebRequestOptions = {}
 ): Promise<T> {
     const controller = new AbortController();
     const signal = options.signal;
@@ -86,11 +86,11 @@ export async function requestAgentWebRpc<T = any>(
  * performs one request; unsubscribing aborts the in-flight request. Use it as
  * a reactive state source instead of copying RPC results into local fields.
  */
-export function observeAgentWebRpc<T = any>(
-    connection: AgentWebConnection,
+export function observeWebRpc<T = any>(
+    connection: WebConnection,
     method: string,
     params: Record<string, unknown> = {},
-    options: AgentWebRequestOptions = {}
+    options: WebRequestOptions = {}
 ): Observable<T> {
     return new Observable<T>(subscriber => {
         const controller = new AbortController();

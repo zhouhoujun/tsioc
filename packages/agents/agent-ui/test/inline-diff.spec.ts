@@ -1,9 +1,9 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { normalizeLoadedMessages } from '../src/AgentConsoleMessageNormalization';
-import { renderAgentConsoleMessageItem } from '../src/AgentConsoleMessageItemRenderer';
-import { projectInlineDiff } from '../src/AgentConsoleInlineDiff';
-import { resolveMessageRowOffset } from '../src/AgentConsoleTranscriptLayout';
+import { normalizeLoadedMessages } from '../src/MessageNormalization';
+import { renderMessageItem } from '../src/MessageItemRenderer';
+import { projectInlineDiff } from '../src/InlineDiff';
+import { resolveMessageRowOffset } from '../src/TranscriptLayout';
 
 const diff = '--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-old\n+new';
 
@@ -15,10 +15,10 @@ export class InlineDiffTest {
             id: 'edit', role: 'tool', name: 'edit_file', createdAt: 1,
             content: JSON.stringify({ path: 'a.txt', diff })
         }]);
-        const rows = renderAgentConsoleMessageItem(message).diffLines;
+        const rows = renderMessageItem(message).diffLines;
         expect(rows?.map(row => row.content)).toEqual(['a.txt +1 −1', '@@ -1 +1 @@', '-old', '+new']);
         expect(rows?.slice(2).map(row => row.tokens[0].tone)).toEqual(['diff-remove', 'diff-add']);
-        expect(renderAgentConsoleMessageItem(message, { showToolOutput: false }).diffLines).toBeUndefined();
+        expect(renderMessageItem(message, { showToolOutput: false }).diffLines).toBeUndefined();
     }
 
     @Test('bounds the mounted rows and strips terminal controls')

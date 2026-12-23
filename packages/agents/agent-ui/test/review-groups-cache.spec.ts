@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { resolveReviewGroups } from '../src/AgentConsoleReviewNavigation';
+import { resolveReviewGroups } from '../src/ReviewNavigation';
 
 /**
  * The Web review panel reads `reviewFileSections` from many bindings. Parsing

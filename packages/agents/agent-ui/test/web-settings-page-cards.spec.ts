@@ -5,8 +5,8 @@ import { ComponentRef, ComponentsModule } from '@tsdi/components';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentConsoleSessionState, AgentConsoleSettingsStore, AgentUiModule } from '../src';
-import { mountAgentWebSettingsPage, type AgentWebSettingsPageHandle } from '../web-console/settings-page';
+import { AgentComponent, AgentSessionState, SettingsStore, AgentUiModule } from '../src';
+import { mountWebSettingsPage, type WebSettingsPageHandle } from '../web-console/settings-page';
 
 async function settle(times = 128): Promise<void> {
     for (let index = 0; index < times; index++) {
@@ -20,11 +20,11 @@ function buttonLabelText(button: Element): string {
 }
 
 @Suite('web settings page cards')
-export class AgentConsoleWebSettingsCardsTest {
+export class WebSettingsCardsTest {
     ctx!: ApplicationContext;
     dom!: any;
-    ref!: ComponentRef<AgentConsoleComponent>;
-    page!: AgentWebSettingsPageHandle;
+    ref!: ComponentRef<AgentComponent>;
+    page!: WebSettingsPageHandle;
     saved: Array<Record<string, any>> = [];
 
     @BeforeEach()
@@ -32,12 +32,12 @@ export class AgentConsoleWebSettingsCardsTest {
         const { JSDOM } = require('jsdom');
         this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
         this.saved = [];
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
             providers: [
                 { provide: DOCUMENT, useValue: this.dom.window.document },
                 {
-                    provide: AgentConsoleSettingsStore,
+                    provide: SettingsStore,
                     useValue: {
                         load: async () => ({}),
                         save: async (_workspace: string, data: Record<string, any>) => { this.saved.push(data); }
@@ -45,10 +45,10 @@ export class AgentConsoleWebSettingsCardsTest {
                 }
             ]
         });
-        this.ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
-        this.page = await mountAgentWebSettingsPage({
+        this.ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
+        this.page = await mountWebSettingsPage({
             document: this.dom.window.document,
-            state: this.ctx.get(AgentConsoleSessionState)
+            state: this.ctx.get(AgentSessionState)
         });
         // JSDOM drops the first synthetic KeyboardEvent dispatched on a fresh
         // document after an app bootstrap installs capture-phase keyboard
@@ -1119,9 +1119,9 @@ export class AgentConsoleWebSettingsCardsTest {
         host.className = 'agent-console';
         host.setAttribute('data-theme', 'dark');
         this.dom.window.document.body.appendChild(host);
-        const extra = await mountAgentWebSettingsPage({
+        const extra = await mountWebSettingsPage({
             document: this.dom.window.document,
-            state: this.ctx.get(AgentConsoleSessionState),
+            state: this.ctx.get(AgentSessionState),
             mount: host
         });
         try {

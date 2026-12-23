@@ -1,9 +1,9 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { dismissBackgroundPanels } from '../src/AgentConsoleDialogExclusivity';
+import { dismissBackgroundPanels } from '../src/DialogExclusivity';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
-import { openTextOverlay } from '../src/AgentConsoleOverlayState';
-import { AgentConsoleSessionState } from '../src';
+import { openTextOverlay } from '../src/OverlayState';
+import { AgentSessionState } from '../src';
 
 function fakeState(): any {
     return {
@@ -57,7 +57,7 @@ export class DialogExclusivityTest {
 
     @Test('a pending question dismisses an open select or text dialog')
     async questionOutranksDialogs() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         let resolved: string | undefined | null = null;
         state.openSelectMenu('Model', [{ label: 'a', value: 'a' }, { label: 'b', value: 'b' }]);
         state.selectMenuAction = async value => { resolved = value; };

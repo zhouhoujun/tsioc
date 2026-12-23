@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { COMMAND_HANDLERS } from '../src/AgentConsoleCommandHandlers';
+import { COMMAND_HANDLERS } from '../src/CommandHandlers';
 
 function metaFor(command: string) {
     return { command, matches: [command] };
@@ -80,7 +80,7 @@ export class ReviewMultiLineOutputTest {
 
     @Test('review run list emits every run summary in one block')
     async runListIsOneBlock() {
-        const { listReviewFindings } = require('../src/AgentConsoleReviewHandlers');
+        const { listReviewFindings } = require('../src/ReviewHandlers');
         const notices: string[] = [];
         const ctx: any = {
             translator: null,
@@ -101,7 +101,7 @@ export class ReviewMultiLineOutputTest {
 
     @Test('review run findings emit every finding and suggestion in one block')
     async runFindingsAreOneBlock() {
-        const { showReviewRun } = require('../src/AgentConsoleReviewHandlers');
+        const { showReviewRun } = require('../src/ReviewHandlers');
         const notices: string[] = [];
         const ctx: any = {
             translator: null,
@@ -123,7 +123,7 @@ export class ReviewMultiLineOutputTest {
 
     @Test('/review run sends the active workspace so the diff follows /cd')
     async reviewRunCarriesWorkspace() {
-        const { fetchGitDiffReview } = require('../src/AgentConsoleReviewHandlers');
+        const { fetchGitDiffReview } = require('../src/ReviewHandlers');
         const calls: Array<{ method: string; params: any }> = [];
         const ctx: any = {
             translator: null,

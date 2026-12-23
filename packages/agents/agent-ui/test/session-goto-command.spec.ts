@@ -1,13 +1,13 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
-import { runGotoCommand } from '../src/AgentConsoleGotoCommands';
+import { AgentSessionState } from '../src/AgentSessionState';
+import { runGotoCommand } from '../src/GotoCommands';
 
 const message = (id: string, role: string, content: string, createdAt: number, metadata?: any): any =>
     ({ id, role, content, createdAt, ...(metadata ? { metadata } : {}) });
 
 function createHost(messages: any[], picked?: string) {
-    const state = new AgentConsoleSessionState();
+    const state = new AgentSessionState();
     state.setMessages(messages);
     const notices: string[] = [];
     const selections: Array<{ title: string; options: any[]; index: number; hint?: string }> = [];
@@ -26,7 +26,7 @@ function createHost(messages: any[], picked?: string) {
 }
 
 @Suite('agent console goto command')
-export class AgentConsoleGotoCommandTest {
+export class GotoCommandTest {
     @Test('lists user prompts newest first with localized timestamps')
     async listsPrompts() {
         const host = createHost([

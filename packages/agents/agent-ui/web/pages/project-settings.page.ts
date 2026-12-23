@@ -1,28 +1,28 @@
 import { Component, OnInit } from '@tsdi/components';
 import { Inject } from '@tsdi/ioc';
-import { AgentWebWorkspaceService, type AgentWebWorkspaceInfo } from '../../web-console/workspace-service';
-import { createAgentWebTranslator, setAgentWebDocumentTitle, type AgentWebTranslator } from '../web-i18n';
-import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
+import { WebWorkspaceService, type WebWorkspaceInfo } from '../../web-console/workspace-service';
+import { createWebTranslator, setWebDocumentTitle, type WebTranslator } from '../web-i18n';
+import { WEB_CONFIG, WebConfig } from '../../web-console/web-config';
 import {
-    describeAgentConsoleProjectSettings,
-    loadAgentConsoleProjectSettings,
-    saveAgentConsoleProjectSettings,
-    type AgentConsoleProjectSettingsValues
-} from '../../src/AgentConsoleProjectSettings';
-import { AgentConsoleProjectSettingsFormComponent } from '../../src/AgentConsoleProjectSettingsForm';
+    describeProjectSettings,
+    loadProjectSettings,
+    saveProjectSettings,
+    type ProjectSettingsValues
+} from '../../src/ProjectSettings';
+import { ProjectSettingsFormComponent } from '../../src/ProjectSettingsForm';
 
 /**
  * Workspace-scoped project settings backed by the gateway, not browser
- * storage. The form itself is the shared `AgentConsoleProjectSettingsForm`
+ * storage. The form itself is the shared `AgentProjectSettingsForm`
  * component; this route only supplies the workspace scope and the RPC calls
  * shared with the terminal `/project` command.
  */
 @Component({
     selector: 'agent-web-project-settings-page',
-    imports: [AgentConsoleProjectSettingsFormComponent],
+    imports: [ProjectSettingsFormComponent],
     template: `
     <div class="agent-web-settings-page agent-web-route-page">
-        <agent-console-project-settings-form
+        <agent-project-settings-form
             :title="webText('projectSettings')"
             :workspace="info.workspace"
             :workspaceUnavailable="webText('workspaceUnavailable')"
@@ -36,18 +36,18 @@ import { AgentConsoleProjectSettingsFormComponent } from '../../src/AgentConsole
             :error="error"
             :saveError="saveError"
             @changeAction="changeFor()"
-            @saveAction="saveFor()"></agent-console-project-settings-form>
+            @saveAction="saveFor()"></agent-project-settings-form>
     </div>`
 })
-export class AgentWebProjectSettingsPageComponent implements OnInit {
-    info: AgentWebWorkspaceInfo = { workspace: '', git: { available: false, modified: 0 }, metadata: {} };
-    values: AgentConsoleProjectSettingsValues = { name: '', color: '', icon: '', startup: '' };
+export class WebProjectSettingsPageComponent implements OnInit {
+    info: WebWorkspaceInfo = { workspace: '', git: { available: false, modified: 0 }, metadata: {} };
+    values: ProjectSettingsValues = { name: '', color: '', icon: '', startup: '' };
     busy = false; saved = false; error = ''; saveError = '';
-    readonly webTranslator: AgentWebTranslator;
+    readonly webTranslator: WebTranslator;
     private workspace = '';
 
-    constructor(private workspaceService: AgentWebWorkspaceService, @Inject(AGENT_WEB_CONFIG) private config: AgentWebConfig) {
-        this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
+    constructor(private workspaceService: WebWorkspaceService, @Inject(WEB_CONFIG) private config: WebConfig) {
+        this.webTranslator = createWebTranslator(config.localeState || config.locale);
         this.workspace = resolveProjectWorkspace(config.workspace || '');
     }
     webText(key: string): string { return this.webTranslator.text(key); }
@@ -60,7 +60,7 @@ export class AgentWebProjectSettingsPageComponent implements OnInit {
     }
 
     get rows() {
-        return describeAgentConsoleProjectSettings(this.values, (key, fallback) => this.label(key, fallback));
+        return describeProjectSettings(this.values, (key, fallback) => this.label(key, fallback));
     }
 
     change(id: string, value: string): void {
@@ -78,9 +78,9 @@ export class AgentWebProjectSettingsPageComponent implements OnInit {
     }
 
     async onInit(): Promise<void> {
-        setAgentWebDocumentTitle(this.webTranslator, 'projectSettings');
+        setWebDocumentTitle(this.webTranslator, 'projectSettings');
         try {
-            const snapshot = await loadAgentConsoleProjectSettings(this.workspaceService, this.workspace || undefined);
+            const snapshot = await loadProjectSettings(this.workspaceService, this.workspace || undefined);
             this.info = { workspace: snapshot.workspace || this.workspace, git: snapshot.git, metadata: snapshot.metadata };
             this.values = {
                 name: snapshot.metadata.name || '',
@@ -94,7 +94,7 @@ export class AgentWebProjectSettingsPageComponent implements OnInit {
     async save(): Promise<void> {
         this.busy = true; this.saveError = ''; this.saved = false;
         try {
-            const metadata = await saveAgentConsoleProjectSettings(this.workspaceService, this.values, this.workspace || undefined);
+            const metadata = await saveProjectSettings(this.workspaceService, this.values, this.workspace || undefined);
             this.values = {
                 name: metadata.name || '', color: metadata.color || '',
                 icon: metadata.icon || '', startup: metadata.startup || ''

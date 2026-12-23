@@ -1,14 +1,14 @@
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
-import { AgentConsoleSelectPanelComponent } from '../src/AgentConsolePanels';
+import { AgentSessionState } from '../src';
+import { SelectPanelComponent } from '../src/Panels';
 import {
-    rankAgentConsoleFuzzyOptions,
-    scoreAgentConsoleFuzzyMatch,
-    scoreAgentConsoleFuzzyOption
-} from '../src/AgentConsoleFuzzy';
-import { applySelectMenuFilterInput, setSelectMenuFilter } from '../src/AgentConsoleSelectMenuState';
+    rankFuzzyOptions,
+    scoreAgentFuzzyMatch,
+    scoreAgentFuzzyOption
+} from '../src/Fuzzy';
+import { applySelectMenuFilterInput, setSelectMenuFilter } from '../src/SelectMenuState';
 
 const THEMES = [
     { label: 'Dark theme', value: 'dark', description: 'default dark palette' },
@@ -16,8 +16,8 @@ const THEMES = [
     { label: 'Solarized', value: 'solarized', description: 'muted solarized palette' }
 ];
 
-function openThemeMenu(): AgentConsoleSessionState {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function openThemeMenu(): AgentSessionState {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.openSelectMenu('Theme', THEMES.slice(), 0);
     return state;
 }
@@ -30,18 +30,18 @@ function openThemeMenu(): AgentConsoleSessionState {
 export class SelectMenuFuzzyFilterTest {
     @Test('scores exact > prefix > word start > mid-word > subsequence')
     tiers() {
-        expect(scoreAgentConsoleFuzzyMatch('dark', 'dark')).toEqual(0);
-        expect(scoreAgentConsoleFuzzyMatch('dark theme', 'dark')).toBeLessThan(200);
-        expect(scoreAgentConsoleFuzzyMatch('toggle dark mode', 'dark')).toBeLessThan(300);
-        expect(scoreAgentConsoleFuzzyMatch('highlightdark', 'dark')).toBeGreaterThanOrEqual(300);
-        expect(scoreAgentConsoleFuzzyMatch('docker risk kit', 'drk')).toBeGreaterThanOrEqual(400);
-        expect(scoreAgentConsoleFuzzyMatch('light', 'drk')).toBeUndefined();
+        expect(scoreAgentFuzzyMatch('dark', 'dark')).toEqual(0);
+        expect(scoreAgentFuzzyMatch('dark theme', 'dark')).toBeLessThan(200);
+        expect(scoreAgentFuzzyMatch('toggle dark mode', 'dark')).toBeLessThan(300);
+        expect(scoreAgentFuzzyMatch('highlightdark', 'dark')).toBeGreaterThanOrEqual(300);
+        expect(scoreAgentFuzzyMatch('docker risk kit', 'drk')).toBeGreaterThanOrEqual(400);
+        expect(scoreAgentFuzzyMatch('light', 'drk')).toBeUndefined();
     }
 
     @Test('a label hit outranks a description-only hit')
     optionFields() {
-        const byLabel = scoreAgentConsoleFuzzyOption({ label: 'dark', value: 'x' }, 'dark')!;
-        const byDescription = scoreAgentConsoleFuzzyOption({ label: 'x', value: 'y', description: 'dark' }, 'dark')!;
+        const byLabel = scoreAgentFuzzyOption({ label: 'dark', value: 'x' }, 'dark')!;
+        const byDescription = scoreAgentFuzzyOption({ label: 'x', value: 'y', description: 'dark' }, 'dark')!;
         expect(byLabel).toBeLessThan(byDescription);
     }
 
@@ -65,7 +65,7 @@ export class SelectMenuFuzzyFilterTest {
 
     @Test('rank keeps equal scores in their original order')
     order() {
-        const ranked = rankAgentConsoleFuzzyOptions([
+        const ranked = rankFuzzyOptions([
             { label: 'same', value: 'a' },
             { label: 'same', value: 'b' },
             { label: 'same', value: 'c' }
@@ -87,12 +87,12 @@ export class SelectMenuFuzzyFilterTest {
     emptyState() {
         const state = openThemeMenu();
         setSelectMenuFilter(state, 'zzz');
-        const panel = new AgentConsoleSelectPanelComponent(state);
+        const panel = new SelectPanelComponent(state);
         expect(panel.menuEmptyText).toEqual('No matches for "zzz"');
         // Empty state belongs to blocking menus only; suggestions stay bare.
         state.closeSelectMenu();
         state.openSelectMenu('Suggestions', THEMES.slice(), 0, undefined, 'suggestion');
         setSelectMenuFilter(state, 'zzz');
-        expect((new AgentConsoleSelectPanelComponent(state)).menuEmptyText).toEqual('');
+        expect((new SelectPanelComponent(state)).menuEmptyText).toEqual('');
     }
 }

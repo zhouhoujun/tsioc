@@ -3,9 +3,9 @@ import { Suite, Test } from '@tsdi/unit';
 import {
     resolveTimelineWindowLedger,
     TimelineWindowMessage
-} from '../src/AgentConsoleTimelineWindow';
+} from '../src/TimelineWindow';
 import {
-    renderAgentConsoleMessageItems,
+    renderMessageItems,
     truncateTimelineEventRowContent,
     TIMELINE_EVENT_ROW_CONTENT_MAX
 } from '../src';
@@ -79,7 +79,7 @@ export class PlanStepTimelineTest {
                 uiKind: 'event', uiEventType: 'plan_step_blocked', status: 'running', eventKey: 'b1'
             }
         };
-        const items = renderAgentConsoleMessageItems([message] as any);
+        const items = renderMessageItems([message] as any);
         // bridge pins status='running' → the old renderer showed ● 正在执行;
         // the event type is the authoritative state (P292).
         expect(items[0].status).toContain('⊘');
@@ -98,7 +98,7 @@ export class PlanStepTimelineTest {
             id: 'b2', role: 'assistant', content: longContent, createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'plan_step_blocked', status: 'running' }
         };
-        const blockedItems = renderAgentConsoleMessageItems([blocked] as any);
+        const blockedItems = renderMessageItems([blocked] as any);
         expect(blockedItems[0].lines[0].content).toEqual(summary);
         expect(blockedItems[0].lines[0].tokens.map(token => token.text).join('')).toContain('重试');
         expect(truncateTimelineEventRowContent(longContent, undefined, 'plan_step_blocked')).toEqual(summary);
@@ -107,7 +107,7 @@ export class PlanStepTimelineTest {
             id: 'f1', role: 'assistant', content: longContent, createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'plan_step_failed', status: 'running' }
         };
-        const failedItems = renderAgentConsoleMessageItems([failed] as any);
+        const failedItems = renderMessageItems([failed] as any);
         expect(failedItems[0].lines[0].content).toEqual(summary);
         expect(failedItems[0].status).toContain('✕');
         expect(failedItems[0].lines[0].tokens.map(token => token.text).join('')).toContain('重试');
@@ -115,7 +115,7 @@ export class PlanStepTimelineTest {
 
     @Test('active step renders running ● + in-progress word as its group-header state (P292)')
     activeStepGroupHeader() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'a1', role: 'assistant', content: 'Checking repo', createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'plan_step_started', status: 'running' }
         }] as any);
@@ -148,7 +148,7 @@ export class PlanStepTimelineTest {
     @Test('plan_step_completed success renders ✓ 成功 and truncates long content (P292)')
     completedStepRendersSuccess() {
         const longContent = 'y'.repeat(TIMELINE_EVENT_ROW_CONTENT_MAX + 50);
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'c1', role: 'assistant', content: longContent, createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'plan_step_completed', status: 'success', durationMs: 40 }
         }] as any);

@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { createConsole, RuntimeStub, SchedulerStub, ToolRegistryStub } from './_helpers';
-import { parseFormatCommandArgs } from '../src/AgentConsoleFormatCommand';
+import { parseFormatCommandArgs } from '../src/FormatCommand';
 
 @Suite('/format LSP formatter command')
 export class FormatCommandTest {

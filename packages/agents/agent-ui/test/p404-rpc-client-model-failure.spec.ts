@@ -2,7 +2,7 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { asModelFailure } from '@tsdi/agent';
 import { HttpAgentConsoleAppRpc } from '../src';
-import { presentModelFailure } from '../src/AgentConsoleModelFailurePresenter';
+import { presentModelFailure } from '../src/ModelFailurePresenter';
 
 function jsonResponse(status: number, body: any): Response {
     return new Response(body === undefined ? undefined : JSON.stringify(body), {

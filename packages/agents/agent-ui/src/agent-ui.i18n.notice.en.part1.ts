@@ -219,7 +219,7 @@ export const AGENT_UI_NOTICE_EN_PART1: NestedMessages = {
   rolledBack: 'Rolled back {resolvedTaskId}.',
   runningReviewAnalysis: 'Running review analysis against {resolvedBase}...',
   sshConnectFailed: 'SSH connect failed: {error}',
-  sshNotConfigured: 'SSH is not configured. Configure hosts via provideSsh({ hosts }) and import AgentSshModule.',
+  sshNotConfigured: 'SSH is not configured. Configure hosts via provideSsh({ hosts }) and import SshModule.',
   sshShellFailed: 'SSH shell failed: {error}',
   sshShellStarted: 'SSH shell started on {id}. Terminal bytes stream live; press Ctrl+] to detach.',
   sandboxMode: 'Sandbox mode {mode}.',

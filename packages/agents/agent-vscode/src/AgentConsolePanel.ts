@@ -10,7 +10,7 @@ function createNonce(): string {
     return value;
 }
 
-export class AgentConsolePanel {
+export class AgentPanel {
     private panel: WebviewPanelLike | null = null;
 
     constructor(private readonly vscode: VsCodeHost, private readonly context: ExtensionContextLike) {}

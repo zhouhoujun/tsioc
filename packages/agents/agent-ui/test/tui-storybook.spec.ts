@@ -6,7 +6,7 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { TuiRenderer, TuiTerminalSurface, TuiTemplateModule } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
+import { AgentComponent, AgentUiModule } from '../src';
 import { createAnsiScreenBuffer, feedAnsiScreen, ansiScreenLines } from './ansi-screen';
 
 async function settle(ref?: ComponentRef<unknown>): Promise<void> {
@@ -41,7 +41,7 @@ export class TuiStorybookTest {
         const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const consoleRef = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await consoleRef.render();
             const state = consoleRef.instance.sessionState;
             state.sessionId = 'storybook-question';
@@ -89,7 +89,7 @@ export class TuiStorybookTest {
         const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const consoleRef = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await consoleRef.render();
             const state = consoleRef.instance.sessionState;
             state.sessionId = 'storybook-attachments';
@@ -122,7 +122,7 @@ export class TuiStorybookTest {
         const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const consoleRef = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await consoleRef.render();
             const state = consoleRef.instance.sessionState;
             state.sessionId = 'storybook';

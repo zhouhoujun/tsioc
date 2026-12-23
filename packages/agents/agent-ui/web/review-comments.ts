@@ -16,7 +16,7 @@ export function reviewLineComments(state: any, path: string): any[] {
  * Counts comments per path for the file list. The list renders the count three
  * times per row, so rebuild the index only when the comment array changes.
  */
-export class AgentWebReviewCommentCounts {
+export class WebReviewCommentCounts {
     private cache?: { source: any[]; length: number; counts: Map<string, number> };
 
     count(state: any, path: string): number {

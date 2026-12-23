@@ -6,7 +6,7 @@ import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { JSDOM } from 'jsdom';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
+import { AgentComponent, AgentUiModule } from '../src';
 
 async function settle(): Promise<void> {
     for (let index = 0; index < 120; index++) await Promise.resolve();
@@ -53,14 +53,14 @@ export class NoticeOverlayAutoCloseTest {
     async closesOnClockTick() {
         this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
         this.clock = new ManualAnimationClock();
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
             providers: [
                 { provide: DOCUMENT, useValue: this.dom.window.document },
                 { provide: AnimationClock, useValue: this.clock }
             ]
         });
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         await ref.render();
         await settle();
 
@@ -82,14 +82,14 @@ export class NoticeOverlayAutoCloseTest {
     async newerOverlaySurvives() {
         this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
         this.clock = new ManualAnimationClock();
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
             providers: [
                 { provide: DOCUMENT, useValue: this.dom.window.document },
                 { provide: AnimationClock, useValue: this.clock }
             ]
         });
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         await ref.render();
         await settle();
 

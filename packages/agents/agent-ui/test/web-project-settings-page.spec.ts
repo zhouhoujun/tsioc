@@ -5,13 +5,13 @@ import { Application } from '@tsdi/core';
 import { ComponentsModule } from '@tsdi/components';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DOCUMENT } from '@tsdi/common';
-import { AgentWebProjectSettingsPageComponent } from '../web/pages/project-settings.page';
-import { AgentWebWorkspaceService } from '../web-console/workspace-service';
-import { AGENT_WEB_CONFIG } from '../web-console/web-config';
+import { WebProjectSettingsPageComponent } from '../web/pages/project-settings.page';
+import { WebWorkspaceService } from '../web-console/workspace-service';
+import { WEB_CONFIG } from '../web-console/web-config';
 
 /** Workspace-scoped project settings route backed by gateway RPCs. */
 @Suite('web project settings page')
-export class AgentWebProjectSettingsPageTest {
+export class WebProjectSettingsPageTest {
     private withDocument(run: (dom: JSDOM) => Promise<void>): Promise<void> {
         const dom = new JSDOM('<!DOCTYPE html><html><head><title>before</title></head><body></body></html>', { url: 'http://localhost/settings/project' });
         const previousDocument = (globalThis as any).document;
@@ -27,12 +27,12 @@ export class AgentWebProjectSettingsPageTest {
     async rendersSharedForm() {
         const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/settings/project' });
         try {
-            const ctx = await Application.run(AgentWebProjectSettingsPageComponent, {
+            const ctx = await Application.run(WebProjectSettingsPageComponent, {
                 deps: [ComponentsModule, HtmlTemplateModule],
                 providers: [
                     { provide: DOCUMENT, useValue: dom.window.document },
-                    { provide: AGENT_WEB_CONFIG, useValue: { workspace: '/work', localeState: { locale: 'en' } } },
-                    { provide: AgentWebWorkspaceService, useValue: {
+                    { provide: WEB_CONFIG, useValue: { workspace: '/work', localeState: { locale: 'en' } } },
+                    { provide: WebWorkspaceService, useValue: {
                         request: async () => ({
                             workspace: '/work',
                             git: { available: true, modified: 0 },
@@ -41,7 +41,7 @@ export class AgentWebProjectSettingsPageTest {
                     } }
                 ]
             });
-            const ref = ctx.runners.getRef(AgentWebProjectSettingsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebProjectSettingsPageComponent) as any;
             await ref.render();
             const inputs = ref.hostView.rootNodes[0]?.querySelectorAll?.('[data-project-settings="true"] input, [data-project-settings="true"] textarea') || [];
             expect(inputs.length).toEqual(4);
@@ -66,7 +66,7 @@ export class AgentWebProjectSettingsPageTest {
                     };
                 }
             };
-            const page = new AgentWebProjectSettingsPageComponent(workspace, { workspace: '/work', locale: 'en' } as any);
+            const page = new WebProjectSettingsPageComponent(workspace, { workspace: '/work', locale: 'en' } as any);
             await page.onInit();
             expect(dom.window.document.title).toEqual('Project settings · TSDI Agent');
             expect(requests[0].method).toEqual('workspace.info');

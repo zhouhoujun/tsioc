@@ -1,10 +1,10 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
-    createAgentProviderWizardForm,
+    createProviderWizardForm,
     validateProviderWizardStep,
     validateProviderWizardSubmission
-} from '../src/AgentConsoleProviderWizardForm';
+} from '../src/ProviderWizardForm';
 
 @Suite('provider wizard form validation')
 export class ProviderWizardFormTest {
@@ -30,7 +30,7 @@ export class ProviderWizardFormTest {
 
     @Test('a preset provider is valid without an explicit base URL')
     presetDefaults() {
-        const form = createAgentProviderWizardForm({ providerId: 'deepseek' });
+        const form = createProviderWizardForm({ providerId: 'deepseek' });
         expect(form.get('baseUrl')?.value).toEqual('https://api.deepseek.com');
         expect(form.get('baseUrl')?.valid).toEqual(true);
     }

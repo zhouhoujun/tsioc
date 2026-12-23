@@ -1,5 +1,5 @@
 import { SyntaxState, tokenizeCodeLine } from '@tsdi/components/ui/syntax';
-import type { AgentConsoleMarkdownToken, AgentConsoleMarkdownTone } from './model';
+import type { MarkdownToken, MarkdownTone } from './model';
 
 /**
  * Fenced code blocks render as plain syntax-highlighted lines (no ASCII frame,
@@ -21,7 +21,7 @@ const SYNTAX_TONES = {
     function: 'syntax-function'
 } as const;
 
-export function renderCodeLineTokens(line: string, language: string, state: SyntaxState): AgentConsoleMarkdownToken[] {
+export function renderCodeLineTokens(line: string, language: string, state: SyntaxState): MarkdownToken[] {
     const tokens = tokenizeCodeLine(line, language, state);
     return tokens.map(token => ({
         text: token.text,

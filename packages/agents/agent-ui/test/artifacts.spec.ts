@@ -1,8 +1,8 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
-import { AgentConsoleSessionState } from '../src';
-import { collectArtifactFiles, collectArtifactReports, runArtifactsCommand } from '../src/AgentConsoleArtifacts';
+import { AgentSessionState } from '../src';
+import { collectArtifactFiles, collectArtifactReports, runArtifactsCommand } from '../src/Artifacts';
 
 @Suite('session artifacts')
 export class ArtifactsTest {
@@ -27,7 +27,7 @@ export class ArtifactsTest {
 
     @Test('/artifacts opens an overlay with files and reports')
     async opens() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.configure({ sessionId: 'session-1', workspace: '' });
         const overlays: Array<{ title: string; lines: string[] }> = [];
         await runArtifactsCommand({

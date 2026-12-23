@@ -4,7 +4,7 @@ import {
     SyncMarkdownWorkerBridge,
     MARKDOWN_ASYNC_THRESHOLD
 } from '../src/MarkdownWorkerBridge';
-import { renderAgentConsoleMarkdownLines } from '../src/AgentConsoleMarkdown';
+import { renderMarkdownLines } from '../src/Markdown';
 
 @Suite('MarkdownWorkerBridge (P164)')
 export class MarkdownWorkerBridgeTest {
@@ -15,7 +15,7 @@ export class MarkdownWorkerBridgeTest {
         const options = { compactBlankLines: true };
 
         const bridgeResult = bridge.render(content, options);
-        const directResult = renderAgentConsoleMarkdownLines(content, options);
+        const directResult = renderMarkdownLines(content, options);
 
         expect(bridgeResult.length).toEqual(directResult.length);
         expect(bridgeResult[0].tokens.length).toEqual(directResult[0].tokens.length);
@@ -42,7 +42,7 @@ export class MarkdownWorkerBridgeTest {
         const bridge = new SyncMarkdownWorkerBridge();
         const result = bridge.render('');
         expect(result.length).toBeGreaterThanOrEqual(1);
-        const direct = renderAgentConsoleMarkdownLines('');
+        const direct = renderMarkdownLines('');
         expect(result.length).toEqual(direct.length);
     }
 

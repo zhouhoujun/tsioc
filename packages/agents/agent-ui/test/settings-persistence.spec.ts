@@ -3,8 +3,8 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSettingsStore } from '../src/AgentConsoleSettingsStore';
-import { persistSettings } from '../src/AgentConsoleSettingsRuntime';
+import { SettingsStore } from '../src/SettingsStore';
+import { persistSettings } from '../src/SettingsRuntime';
 import { TestFileAdapter } from './_helpers';
 
 @Suite('console settings persistence')
@@ -44,7 +44,7 @@ export class SettingsPersistenceTest {
             const adapter = new TestFileAdapter();
             const directory = path.join(workspace, '.tsdi-agent');
             const file = path.join(directory, 'settings.json');
-            const store = new AgentConsoleSettingsStore(adapter, {
+            const store = new SettingsStore(adapter, {
                 dotDirectory: () => directory,
                 storeFile: () => file
             } as any);
@@ -81,7 +81,7 @@ export class SettingsPersistenceTest {
             dotDirectory: () => '/ws/.tsdi-agent',
             storeFile: () => '/ws/.tsdi-agent/settings.json'
         };
-        const store = new AgentConsoleSettingsStore(adapter, paths);
+        const store = new SettingsStore(adapter, paths);
         await store.save('/ws', { touchMode: true });
         expect(calls).toEqual([
             'write:/ws/.tsdi-agent/settings.json.tmp',

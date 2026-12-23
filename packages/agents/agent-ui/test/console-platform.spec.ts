@@ -1,10 +1,10 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { buildConsoleAgentOptions, resolveExplicitSessionId } from '@tsdi/agent-ui/console';
-import { AgentUiResolvedConfig } from '@tsdi/agent-ui';
+import { UiResolvedConfig } from '@tsdi/agent-ui';
 
 @Suite('Agent console platform policy')
-export class AgentConsolePlatformPolicyTest {
+export class PlatformPolicyTest {
     @Test('forces compact working presentation in the shell TUI')
     compactWorkingPresentation() {
         const resolved = {
@@ -13,7 +13,7 @@ export class AgentConsolePlatformPolicyTest {
             hooks: {},
             model: { provider: 'echo', model: 'echo' },
             tui: {}
-        } as AgentUiResolvedConfig;
+        } as UiResolvedConfig;
         const options = buildConsoleAgentOptions(resolved, {}, {
             ui: { console: { workingPresentation: 'dashboard' } }
         });
@@ -29,7 +29,7 @@ export class AgentConsolePlatformPolicyTest {
 
     @Test('buildConsoleAgentOptions leaves resume selection to the host and defaults to viewport')
     plainChatStartsFreshViewport() {
-        const resolved = { workspace: '/work', hooks: {}, model: { provider: 'echo', model: 'echo' }, tui: {} } as AgentUiResolvedConfig;
+        const resolved = { workspace: '/work', hooks: {}, model: { provider: 'echo', model: 'echo' }, tui: {} } as UiResolvedConfig;
         const options = buildConsoleAgentOptions(resolved, {}, {});
         expect(resolveExplicitSessionId({}, {})).toEqual(undefined);
         expect(options.bootstrapTurn.enabled).toEqual(false);
@@ -39,7 +39,7 @@ export class AgentConsolePlatformPolicyTest {
 
     @Test('explicit session is preserved for transcript resume')
     explicitSessionIsResumeOnly() {
-        const resolved = { workspace: '/work', hooks: {}, model: { provider: 'echo', model: 'echo' }, tui: {} } as AgentUiResolvedConfig;
+        const resolved = { workspace: '/work', hooks: {}, model: { provider: 'echo', model: 'echo' }, tui: {} } as UiResolvedConfig;
         const options = buildConsoleAgentOptions(resolved, { session: 'chat0123456789abcdef0123456789abcdef' }, {});
         expect(resolveExplicitSessionId({ session: 'chat0123456789abcdef0123456789abcdef' }, {})).toEqual('chat0123456789abcdef0123456789abcdef');
         expect(options.bootstrapTurn.sessionId).toEqual('chat0123456789abcdef0123456789abcdef');
@@ -54,7 +54,7 @@ export class AgentConsolePlatformPolicyTest {
             instructionDocs: ['/root/AGENTS.md'],
             model: { provider: 'echo', model: 'echo' },
             tui: {}
-        } as AgentUiResolvedConfig;
+        } as UiResolvedConfig;
         const options = buildConsoleAgentOptions(resolved, {}, {});
         expect(options.instructionDocs).toEqual(['/root/AGENTS.md']);
 

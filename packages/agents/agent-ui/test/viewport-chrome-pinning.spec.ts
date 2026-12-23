@@ -4,7 +4,7 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { getDisplayWidth, TuiRenderer, TuiTerminalSurface, TuiTemplateModule } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
+import { AgentComponent, AgentUiModule } from '../src';
 import { ansiScreenLines, AnsiScreenBuffer, createAnsiScreenBuffer, feedAnsiScreen } from './ansi-screen';
 
 async function settle(): Promise<void> {
@@ -16,7 +16,7 @@ async function settle(): Promise<void> {
 const plain = (line: string): string => String(line || '').replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '');
 
 interface ConsoleHarness {
-    ref: ComponentRef<AgentConsoleComponent>;
+    ref: ComponentRef<AgentComponent>;
     surface: TuiTerminalSurface;
     buffer: AnsiScreenBuffer;
     width: number;
@@ -32,7 +32,7 @@ interface ConsoleHarness {
  * so markdown/layout work cannot silently regress the TUI viewport.
  */
 @Suite('Agent console viewport chrome pinning')
-export class AgentConsoleViewportChromePinningTest {
+export class ViewportChromePinningTest {
     ctx!: ApplicationContext;
 
     @Before()
@@ -53,7 +53,7 @@ export class AgentConsoleViewportChromePinningTest {
         messages: any[];
         sessions?: any[];
     }): Promise<ConsoleHarness> {
-        const ref = this.ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: this.ctx });
+        const ref = this.ctx.get(ComponentFactory).create(AgentComponent, { injector: this.ctx });
         await ref.render();
         const state: any = ref.instance.sessionState;
         state.sessionTabsAction = { select: () => undefined, create: () => undefined, close: () => undefined };

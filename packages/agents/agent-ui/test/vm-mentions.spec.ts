@@ -22,32 +22,32 @@ import {
     normalizeAgentWorkspaceIdentity
 } from '@tsdi/agent';
 import {
-    AgentConsoleComponent,
-    AgentConsoleEventBridge,
-    AgentConsoleInputHistoryStore,
-    AgentConsoleInputPanelComponent,
-    AgentConsoleSelectPanelComponent,
-    AgentConsoleStatusPanelComponent,
-    AgentConsoleApprovalRequest,
-    AgentConsoleSessionService,
-    AgentConsoleSessionState,
+    AgentComponent,
+    EventBridge,
+    InputHistoryStore,
+    InputPanelComponent,
+    SelectPanelComponent,
+    StatusPanelComponent,
+    ApprovalRequest,
+    SessionService,
+    AgentSessionState,
     agentConsoleCommandHints,
-    AgentConsoleSessionChoice,
-    AgentConsoleSessionProjectGroup,
-    AgentConsoleWorkspaceMentionsProvider,
-    AgentConsoleKeymap,
-    AgentConsoleKeymapStore,
-    AgentConsoleSettingsStore,
-    AgentConsoleThemeStore,
-    agentConsoleThemes,
+    SessionChoice,
+    SessionProjectGroup,
+    WorkspaceMentionsProvider,
+    Keymap,
+    KeymapStore,
+    SettingsStore,
+    ThemeStore,
+    consoleThemes,
     AGENT_CONSOLE_COMMAND_OUTPUT_RING_CAP,
     AGENT_CONSOLE_COMMAND_EXECUTION_RING_CAP,
-    reduceAgentConsoleCommandExecution,
+    reduceAgentCommandExecution,
     createBeginCommandExecutionAction,
     createCompleteCommandExecutionAction,
     createFailCommandExecutionAction,
     createLinkCommandOutputAction,
-    AgentConsoleCommandExecution
+    AgentCommandExecution
 } from '../src';
 import { runAgentUiOrmApp } from '../testing/agent-orm';
 import {TestFileAdapter, AudioCaptureStub, AudioPlaybackStub, RuntimeStub, FailingRuntimeStub, SchedulerStub, ToolRegistryStub, EventMulticasterStub, ApplicationContextStub, AppRpcStub, SessionServiceStub, createDeferred, createConsole, createConsoleParts, InputHistoryStoreStub, ApprovalManagerStub, createWorkspaceFixture, createWorkspaceMentionsProvider, waitForSuggestionMenu} from './_helpers';
@@ -63,7 +63,7 @@ export class VmMentionsTest {
 
     @Test('session state resolves slash and mention suggestions from input cursor')
     async sessionStateResolvesSlashAndMentionSuggestions() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setCommandHints(['/help', '/hello']);
         state.setTools([
             { name: 'read_file', active: false },
@@ -91,7 +91,7 @@ export class VmMentionsTest {
 
     @Test('an exact slash command is suggested before a longer command it prefixes')
     async exactSlashCommandWinsSuggestionOrder() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setCommandHints(['/compactions', '/compact']);
         state.setInput('/compact');
 
@@ -112,7 +112,7 @@ export class VmMentionsTest {
             if (!hasLonger) {
                 continue;
             }
-            const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+            const state = new AgentSessionState(new InMemoryCommandExecutionControl());
             state.setCommandHints(hints);
             state.setInput(name);
             const first = state.selectMenu?.options[0]?.value;
@@ -127,7 +127,7 @@ export class VmMentionsTest {
     async sessionStateResolvesWorkspaceMentionSuggestions() {
         const workspace = createWorkspaceFixture();
         try {
-            const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+            const state = new AgentSessionState(new InMemoryCommandExecutionControl());
             state.setWorkspace(workspace);
             state.setWorkspaceMentionResolver(createWorkspaceMentionsProvider());
 
@@ -158,8 +158,8 @@ export class VmMentionsTest {
 
     @Test('session state groups skill and plugin mentions with canonical insertion values')
     async sessionStateGroupsSkillAndPluginMentions() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
-        state.setWorkspaceMentionResolver(new AgentConsoleWorkspaceMentionsProvider());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
+        state.setWorkspaceMentionResolver(new WorkspaceMentionsProvider());
         state.setMentionCatalog([
             { kind: 'skill', id: 'implement', title: 'Implement', description: 'Make code changes' },
             { kind: 'plugin', id: 'com.example.review', title: 'Review plugin', scope: 'workspace' }
@@ -194,7 +194,7 @@ export class VmMentionsTest {
                 new ToolRegistryStub(),
                 app,
                 undefined,
-                new AgentConsoleWorkspaceMentionsProvider()
+                new WorkspaceMentionsProvider()
             );
             component.configure({
                 sessionId: 'chat-app-workspace-mentions',
@@ -216,7 +216,7 @@ export class VmMentionsTest {
 
     @Test('session state processes raw enter chunks through shared console input rules')
     async sessionStateProcessesRawEnterChunks() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         let submitCount = 0;
         state.submitAction = async () => {
             submitCount += 1;
@@ -252,7 +252,7 @@ export class VmMentionsTest {
 
     @Test('session state tracks input history and skips slash commands')
     async sessionStateTracksInputHistory() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.inputHistoryController.push('first');
         state.inputHistoryController.push('/help');
         state.inputHistoryController.push('second');
@@ -302,7 +302,7 @@ export class VmMentionsTest {
         const tools = new ToolRegistryStub();
         tools.skills = [{ id: 'implement', title: 'Implement', summary: 'Implement the requested change.' }];
         tools.plugins = [{ id: 'com.example.review', scope: 'workspace', manifest: { name: 'Review', description: 'Review helpers' } }];
-        const component = createConsole(runtime, scheduler, tools, undefined, undefined, new AgentConsoleWorkspaceMentionsProvider());
+        const component = createConsole(runtime, scheduler, tools, undefined, undefined, new WorkspaceMentionsProvider());
         component.configure({ sessionId: 'chat-unified-mentions', workspace: '/tmp/workspace' });
         await component.onInit();
 
@@ -494,7 +494,7 @@ export class VmMentionsTest {
             { id: 'chat-c', current: false, lastActiveAt: 1 }
         ];
         sessionService.messagesBySession.set('chat-c', [{ id: 'msg-c', role: 'assistant', content: 'chat c', createdAt: 1 } as any]);
-        const deferred = createDeferred<AgentConsoleSessionChoice>();
+        const deferred = createDeferred<SessionChoice>();
         sessionService.ensureSessionHandlers.set('chat-b', () => deferred.promise);
         const component = createConsole(runtime, scheduler, new ToolRegistryStub(), undefined, undefined, undefined, sessionService);
 
@@ -821,7 +821,7 @@ export class VmMentionsTest {
     async leftArrowAfterWorkspaceSuggestionMovesCursorCorrectly() {
         const workspace = createWorkspaceFixture();
         try {
-            const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+            const state = new AgentSessionState(new InMemoryCommandExecutionControl());
             let submitCalled = false;
             state.submitAction = async () => {
                 submitCalled = true;
@@ -845,7 +845,7 @@ export class VmMentionsTest {
             expect(state.inputCursor).toEqual(fullText.length); // fullText.length = 12
 
             // Helper: simulate left arrow
-            const pressLeft = async (s: AgentConsoleSessionState): Promise<boolean> => {
+            const pressLeft = async (s: AgentSessionState): Promise<boolean> => {
                 const outcome = await s.processDecodedInput(
                     { text: '\u001b[D', controlKey: 'left', partial: false },
                     '\u001b[D',
@@ -901,7 +901,7 @@ export class VmMentionsTest {
             expect(submitCalled).toEqual(false);
 
             // Press right back through
-            const pressRight = async (s: AgentConsoleSessionState): Promise<boolean> => {
+            const pressRight = async (s: AgentSessionState): Promise<boolean> => {
                 const outcome = await s.processDecodedInput(
                     { text: '\u001b[C', controlKey: 'right', partial: false },
                     '\u001b[C',
@@ -932,7 +932,7 @@ export class VmMentionsTest {
     async processRawChunkWithWorkspaceSuggestionDoesNotSubmit() {
         const workspace = createWorkspaceFixture();
         try {
-            const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+            const state = new AgentSessionState(new InMemoryCommandExecutionControl());
             let submitCount = 0;
             state.submitAction = async () => { submitCount++; };
             state.setWorkspace(workspace);

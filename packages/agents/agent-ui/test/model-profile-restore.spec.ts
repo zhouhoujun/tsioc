@@ -1,8 +1,8 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { bootstrapConsole } from '../src/AgentConsoleBootstrap';
-import { applyPersistedModelProfile } from '../src/AgentConsoleSettingsStore';
-import { restoreSettings } from '../src/AgentConsoleSettingsRuntime';
+import { bootstrapConsole } from '../src/Bootstrap';
+import { applyPersistedModelProfile } from '../src/SettingsStore';
+import { restoreSettings } from '../src/SettingsRuntime';
 
 /** Minimal reactive state: unknown setters become no-ops, known fields persist. */
 function createState(initial: Record<string, any>): any {

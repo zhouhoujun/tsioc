@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { normalizeLoadedMessages } from '../src/AgentConsoleMessageNormalization';
-import { renderAgentConsoleMessageItems } from '../src/AgentConsoleMessageItemRenderer';
+import { normalizeLoadedMessages } from '../src/MessageNormalization';
+import { renderMessageItems } from '../src/MessageItemRenderer';
 
 /**
  * Real TUI finding: after a restart the tool history disappeared — loaded
@@ -106,7 +106,7 @@ export class ResumeToolRowsTest {
         expect(String(reasoning.content)).toContain('First inspect');
         expect(normalized[2].id).toEqual('a1');
 
-        const items = renderAgentConsoleMessageItems(normalized, { timelineMode: true });
+        const items = renderMessageItems(normalized, { timelineMode: true });
         expect(items.some(item => item.lines.some(line => /First inspect/.test(String(line.content))))).toEqual(true);
     }
 

@@ -1,10 +1,10 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
-    maskAgentConsoleRemoteUrl,
-    sanitizeAgentConsoleRemoteCenters
-} from '../src/AgentConsoleRemoteCenterConfig';
-import { runRemotesCommand } from '../src/AgentConsoleRemoteCenterCommands';
+    maskRemoteUrl,
+    sanitizeRemoteCenters
+} from '../src/RemoteCenterConfig';
+import { runRemotesCommand } from '../src/RemoteCenterCommands';
 
 function createHost(remoteCenters: any[] = []) {
     const overlays: Array<{ title: string; lines: string[] }> = [];
@@ -46,7 +46,7 @@ function rpcFactory(sessionsByUrl: Record<string, any[]>) {
 export class RemoteCentersTest {
     @Test('sanitizes configured centers and rejects unusable entries')
     sanitize() {
-        expect(sanitizeAgentConsoleRemoteCenters([
+        expect(sanitizeRemoteCenters([
             { name: 'laptop', url: 'http://127.0.0.1:3200/', token: ' t1 ' },
             { name: 'LAPTOP', url: 'http://dup' },
             { name: '', url: 'http://missing-name' },
@@ -56,9 +56,9 @@ export class RemoteCentersTest {
             { name: 'laptop', url: 'http://127.0.0.1:3200', token: 't1' },
             { name: 'desk', url: 'https://desk.example:3200' }
         ]);
-        expect(sanitizeAgentConsoleRemoteCenters(undefined)).toEqual([]);
-        expect(maskAgentConsoleRemoteUrl('https://user:secret@host:3200/')).toEqual('https://***:***@host:3200');
-        expect(maskAgentConsoleRemoteUrl('not a url')).toEqual('not a url');
+        expect(sanitizeRemoteCenters(undefined)).toEqual([]);
+        expect(maskRemoteUrl('https://user:secret@host:3200/')).toEqual('https://***:***@host:3200');
+        expect(maskRemoteUrl('not a url')).toEqual('not a url');
     }
 
     @Test('lists reachable and unreachable gateways, then shows sessions read-only')

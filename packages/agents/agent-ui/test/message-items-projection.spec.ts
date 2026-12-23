@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
-import { AgentConsoleMessagesPanelComponent, AgentConsoleSessionState } from '../src';
+import { MessagesPanelComponent, AgentSessionState } from '../src';
 
 function message(id: string, role: 'user' | 'assistant', content: string, createdAt: number): any {
     return { id, role, content, createdAt };
@@ -17,15 +17,15 @@ function history(prefix: string, count: number, start = 0): any[] {
 }
 
 @Suite('agent console message item projection')
-export class AgentConsoleMessageItemsProjectionTest {
+export class MessageItemsProjectionTest {
     @Test('prepending history re-parses only the new page and keeps the tail items')
     prependReusesTailItems() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.configure({ sessionId: 'history-session', workspace: '' });
         // Leaving follow renders the loaded transcript in full (no tail window).
         state.transcriptFollowProvider = () => false;
         state.transcriptFollowing = false;
-        const panel = new AgentConsoleMessagesPanelComponent(state);
+        const panel = new MessagesPanelComponent(state);
 
         const initial = history('new', 50, 100);
         state.setMessages(initial);
@@ -49,11 +49,11 @@ export class AgentConsoleMessageItemsProjectionTest {
 
     @Test('appending a new message still re-renders only the moving tail')
     appendKeepsEarlierItems() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.configure({ sessionId: 'append-session', workspace: '' });
         state.transcriptFollowProvider = () => false;
         state.transcriptFollowing = false;
-        const panel = new AgentConsoleMessagesPanelComponent(state);
+        const panel = new MessagesPanelComponent(state);
 
         const initial = history('base', 20, 0);
         state.setMessages(initial);
@@ -68,11 +68,11 @@ export class AgentConsoleMessageItemsProjectionTest {
     }
     @Test('reused or newly appended items keep turn metadata after an empty render')
     turnMetadataSurvivesProjectionReuse() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.configure({ sessionId: 'turn-session', workspace: '' });
         state.transcriptFollowProvider = () => false;
         state.transcriptFollowing = false;
-        const panel = new AgentConsoleMessagesPanelComponent(state);
+        const panel = new MessagesPanelComponent(state);
 
         // The initial empty bind caches an empty projection (the real mount path).
         expect(panel.messageItems).toEqual([]);

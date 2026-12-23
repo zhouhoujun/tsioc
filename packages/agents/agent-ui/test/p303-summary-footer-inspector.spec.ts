@@ -1,12 +1,12 @@
-import { AgentMessage, InMemoryCommandExecutionControl } from "@tsdi/agent";
+import { AgentMessage as Message, InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
+import { AgentSessionState } from '../src';
 import {
     resolveTimelineWindowLedger,
     TimelineWindowMessage,
     EN_TIMELINE_LABELS
-} from '../src/AgentConsoleTimelineWindow';
+} from '../src/TimelineWindow';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -46,8 +46,8 @@ function foldedContent(messages: TimelineWindowMessage[], summaryLabels?: any): 
     return folded.message.content;
 }
 
-function createState(): AgentConsoleSessionState {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function createState(): AgentSessionState {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.setConsoleOptions({ messagesVisibleItems: 5 });
     return state;
 }
@@ -169,7 +169,7 @@ export class SessionFooterSummaryTest {
             eventMsg('e1'),
             eventMsg('e2', 'turn-1', { status: 'error', uiEventType: 'tool_failed' }),
             eventMsg('e3', 'turn-1', { status: 'error', uiEventType: 'tool_failed' })
-        ] as AgentMessage[]);
+        ] as Message[]);
         const footer = state.sessionFooter!;
         expect(footer.content).toContain('完成');
         expect(footer.content).toContain('2 个错误');
@@ -185,7 +185,7 @@ export class SessionFooterSummaryTest {
         state.setMessages([
             eventMsg('e1', 'turn-1', { status: 'error', uiEventType: 'tool_failed' }),
             eventMsg('e2', 'turn-1', { status: 'error', uiEventType: 'tool_failed' })
-        ] as AgentMessage[]);
+        ] as Message[]);
         const footer = state.sessionFooter!;
         expect(footer.content).toContain('Failed');
         expect(footer.content).toContain('2 error(s)');
@@ -196,7 +196,7 @@ export class SessionFooterSummaryTest {
     testNoErrorPartWhenClean() {
         const state = createState();
         state.setTimelineMode('steps');
-        state.setMessages([eventMsg('e1'), eventMsg('e2')] as AgentMessage[]);
+        state.setMessages([eventMsg('e1'), eventMsg('e2')] as Message[]);
         const footer = state.sessionFooter!;
         expect(footer.content).toContain('完成');
         expect(footer.content).not.toContain('个错误');

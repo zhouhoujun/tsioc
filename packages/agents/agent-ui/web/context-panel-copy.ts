@@ -1,18 +1,18 @@
-import type { AgentWebContextView } from './context-panel-model';
+import type { WebContextView } from './context-panel-model';
 import { formatContextTokens } from './context-panel-model';
 
-export type AgentWebContextText = (key: string, params?: Record<string, unknown>) => string;
+export type WebContextText = (key: string, params?: Record<string, unknown>) => string;
 
-export interface AgentWebContextReconcileNotice {
+export interface WebContextReconcileNotice {
     kind: 'mismatch' | 'drift';
     message: string;
 }
 
 /** Opencode reconciliation warnings: unscaled mismatch or drift-scaled breakdown. */
-export function buildAgentWebContextReconcileNotice(
-    view: AgentWebContextView,
-    text: AgentWebContextText
-): AgentWebContextReconcileNotice | null {
+export function buildWebContextReconcileNotice(
+    view: WebContextView,
+    text: WebContextText
+): WebContextReconcileNotice | null {
     const kind = view.reconcile?.kind;
     const overPct = Math.max(1, Math.round(Number(view.reconcile?.overPct) || 0));
     if (kind === 'mismatch') {
@@ -25,9 +25,9 @@ export function buildAgentWebContextReconcileNotice(
 }
 
 /** Tooltip/detail text for the header cache-hit control (opencode cache help). */
-export function buildAgentWebContextCacheHelp(
-    view: AgentWebContextView,
-    text: AgentWebContextText
+export function buildWebContextCacheHelp(
+    view: WebContextView,
+    text: WebContextText
 ): string {
     const scope = view.compacted
         ? text('contextCacheScopeCompaction')
@@ -48,7 +48,7 @@ export function buildAgentWebContextCacheHelp(
     return [header, breakdown, last].filter(Boolean).join('\n');
 }
 
-export function formatAgentWebContextCachePercent(percent: number | null | undefined): string {
+export function formatWebContextCachePercent(percent: number | null | undefined): string {
     if (percent == null || !Number.isFinite(percent)) {
         return '';
     }

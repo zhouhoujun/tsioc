@@ -219,7 +219,7 @@ export const AGENT_UI_NOTICE_ZH_PART1: NestedMessages = {
   rolledBack: '已回滚 {resolvedTaskId}。',
   runningReviewAnalysis: '正在相对 {resolvedBase} 运行审查分析...',
   sshConnectFailed: 'SSH 连接失败：{error}',
-  sshNotConfigured: 'SSH 未配置。请通过 provideSsh({ hosts }) 配置主机并导入 AgentSshModule。',
+  sshNotConfigured: 'SSH 未配置。请通过 provideSsh({ hosts }) 配置主机并导入 SshModule。',
   sshShellFailed: 'SSH shell 失败：{error}',
   sshShellStarted: '已在 {id} 上启动 SSH shell。终端字节实时流式传输；按 Ctrl+] 分离。',
   sandboxMode: '沙箱模式 {mode}。',

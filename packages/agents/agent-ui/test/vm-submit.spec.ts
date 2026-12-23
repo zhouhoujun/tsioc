@@ -22,31 +22,31 @@ import {
     normalizeAgentWorkspaceIdentity
 } from '@tsdi/agent';
 import {
-    AgentConsoleComponent,
-    AgentConsoleEventBridge,
-    AgentConsoleInputHistoryStore,
-    AgentConsoleInputPanelComponent,
-    AgentConsoleSelectPanelComponent,
-    AgentConsoleStatusPanelComponent,
-    AgentConsoleApprovalRequest,
-    AgentConsoleSessionService,
-    AgentConsoleSessionState,
-    AgentConsoleSessionChoice,
-    AgentConsoleSessionProjectGroup,
-    AgentConsoleWorkspaceMentionsProvider,
-    AgentConsoleKeymap,
-    AgentConsoleKeymapStore,
-    AgentConsoleSettingsStore,
-    AgentConsoleThemeStore,
-    agentConsoleThemes,
+    AgentComponent,
+    EventBridge,
+    InputHistoryStore,
+    InputPanelComponent,
+    SelectPanelComponent,
+    StatusPanelComponent,
+    ApprovalRequest,
+    SessionService,
+    AgentSessionState,
+    SessionChoice,
+    SessionProjectGroup,
+    WorkspaceMentionsProvider,
+    Keymap,
+    KeymapStore,
+    SettingsStore,
+    ThemeStore,
+    consoleThemes,
     AGENT_CONSOLE_COMMAND_OUTPUT_RING_CAP,
     AGENT_CONSOLE_COMMAND_EXECUTION_RING_CAP,
-    reduceAgentConsoleCommandExecution,
+    reduceAgentCommandExecution,
     createBeginCommandExecutionAction,
     createCompleteCommandExecutionAction,
     createFailCommandExecutionAction,
     createLinkCommandOutputAction,
-    AgentConsoleCommandExecution
+    AgentCommandExecution
 } from '../src';
 import { runAgentUiOrmApp } from '../testing/agent-orm';
 import {TestFileAdapter, AudioCaptureStub, AudioPlaybackStub, RuntimeStub, FailingRuntimeStub, SchedulerStub, ToolRegistryStub, EventMulticasterStub, ApplicationContextStub, AppRpcStub, SessionServiceStub, createDeferred, createConsole, createConsoleParts, InputHistoryStoreStub, waitForCondition, createWorkspaceFixture, createWorkspaceMentionsProvider} from './_helpers';
@@ -124,7 +124,7 @@ export class VmSubmitTest {
 
     @Test('focused failed event retries with the r key')
     async focusedFailedEventRetriesWithRKey() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         let retried = 0;
         state.retryFailedEventAction = () => { retried += 1; return true; };
         state.setMessages([

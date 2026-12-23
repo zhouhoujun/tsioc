@@ -22,31 +22,31 @@ import {
     normalizeAgentWorkspaceIdentity
 } from '@tsdi/agent';
 import {
-    AgentConsoleComponent,
-    AgentConsoleEventBridge,
-    AgentConsoleInputHistoryStore,
-    AgentConsoleInputPanelComponent,
-    AgentConsoleSelectPanelComponent,
-    AgentConsoleStatusPanelComponent,
-    AgentConsoleApprovalRequest,
-    AgentConsoleSessionService,
-    AgentConsoleSessionState,
-    AgentConsoleSessionChoice,
-    AgentConsoleSessionProjectGroup,
-    AgentConsoleWorkspaceMentionsProvider,
-    AgentConsoleKeymap,
-    AgentConsoleKeymapStore,
-    AgentConsoleSettingsStore,
-    AgentConsoleThemeStore,
-    agentConsoleThemes,
+    AgentComponent,
+    EventBridge,
+    InputHistoryStore,
+    InputPanelComponent,
+    SelectPanelComponent,
+    StatusPanelComponent,
+    ApprovalRequest,
+    SessionService,
+    AgentSessionState,
+    SessionChoice,
+    SessionProjectGroup,
+    WorkspaceMentionsProvider,
+    Keymap,
+    KeymapStore,
+    SettingsStore,
+    ThemeStore,
+    consoleThemes,
     AGENT_CONSOLE_COMMAND_OUTPUT_RING_CAP,
     AGENT_CONSOLE_COMMAND_EXECUTION_RING_CAP,
-    reduceAgentConsoleCommandExecution,
+    reduceAgentCommandExecution,
     createBeginCommandExecutionAction,
     createCompleteCommandExecutionAction,
     createFailCommandExecutionAction,
     createLinkCommandOutputAction,
-    AgentConsoleCommandExecution
+    AgentCommandExecution
 } from '../src';
 import { runAgentUiOrmApp } from '../testing/agent-orm';
 import {
@@ -71,7 +71,7 @@ export class VmCommandOutputsRingTest {
 
     @Test('pushCommandOutput prepends entries and caps the ring at AGENT_CONSOLE_COMMAND_OUTPUT_RING_CAP')
     async pushCommandOutputCapsRing() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         for (let i = 0; i < AGENT_CONSOLE_COMMAND_OUTPUT_RING_CAP + 5; i++) {
             state.pushCommandOutput(`/cmd-${i}`, `output ${i}`);
         }
@@ -83,7 +83,7 @@ export class VmCommandOutputsRingTest {
 
     @Test('pushCommandOutput trims text and drops entries with empty command or body')
     async pushCommandOutputTrimsAndDropsEmpty() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.pushCommandOutput('/usage', '  tokens 100  ');
         expect(state.commandOutputs.length).toEqual(1);
         expect(state.commandOutputs[0].text).toEqual('tokens 100');
@@ -95,7 +95,7 @@ export class VmCommandOutputsRingTest {
 
     @Test('visibleCommandOutputs filters by command and text, case-insensitive')
     async visibleCommandOutputsFilters() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.pushCommandOutput('/usage', 'tokens 100');
         state.pushCommandOutput('/quality', 'summary 92');
         state.pushCommandOutput('/hooks', 'beforeTurn');
@@ -109,7 +109,7 @@ export class VmCommandOutputsRingTest {
 
     @Test('setCommandOutputsFilter caps the filter string and resets selection')
     async setCommandOutputsFilterCapsAndResets() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.pushCommandOutput('/usage', 'tokens 100');
         state.moveCommandOutputSelection(1);
         state.setCommandOutputsFilter('x'.repeat(100));
@@ -119,7 +119,7 @@ export class VmCommandOutputsRingTest {
 
     @Test('open/close/toggleCommandOutputs manage focus and reset filter and selection')
     async commandOutputsOpenCloseToggle() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         expect(state.hasCommandOutputsFocus()).toEqual(false);
         state.openCommandOutputs();
         expect(state.commandOutputsOpen).toEqual(true);
@@ -138,7 +138,7 @@ export class VmCommandOutputsRingTest {
 
     @Test('moveCommandOutputSelection clamps to the visible entry count')
     async moveCommandOutputSelectionClamps() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.pushCommandOutput('/usage', 'tokens 100');
         state.pushCommandOutput('/quality', 'summary 92');
         state.moveCommandOutputSelection(-10);
@@ -154,7 +154,7 @@ export class VmCommandOutputsRingTest {
 
     @Test('a coalesced DEL chunk edits the output filter')
     async commandOutputsFilterDelChunk() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.pushCommandOutput('/jobs', 'no scheduled jobs');
         state.openCommandOutputs();
         const nav = navigationFor(state);
@@ -167,7 +167,7 @@ export class VmCommandOutputsRingTest {
 
     @Test('filter mode types j/k/q instead of moving, copying or closing')
     async commandOutputsFilterModeTypesEveryLetter() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.pushCommandOutput('/jobs', 'no scheduled jobs');
         state.pushCommandOutput('/queue list', 'empty');
         state.openCommandOutputs();
@@ -208,7 +208,7 @@ export class VmCommandOutputsRingTest {
 
     @Test('copySelectedCommandOutput copies the selected entry text through copyFocusedTextAction')
     async copySelectedCommandOutputCopies() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.pushCommandOutput('/usage', 'tokens 100');
         state.openCommandOutputs();
         const copies: Array<{ text: string; label: string }> = [];
@@ -222,7 +222,7 @@ export class VmCommandOutputsRingTest {
 
     @Test('copySelectedCommandOutput returns false on an empty ring or missing action')
     async copySelectedCommandOutputEmptyRing() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.openCommandOutputs();
         const okMissingAction = await state.copySelectedCommandOutput();
         expect(okMissingAction).toEqual(false);

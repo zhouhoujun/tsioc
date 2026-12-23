@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { dispatchAgentConsoleCommand } from '../src/AgentConsoleCommandDispatch';
+import { dispatchCommand } from '../src/CommandDispatch';
 
 /**
  * P319: unknown/ambiguous command errors were hardcoded English
@@ -40,7 +40,7 @@ export class CommandDispatchI18nTest {
     @Test('a zh host renders the unknown-command error in Chinese')
     async unknownLocalized() {
         const { host, notices } = this.host('zh-CN');
-        const handled = await dispatchAgentConsoleCommand(host, '/zzz-unknown');
+        const handled = await dispatchCommand(host, '/zzz-unknown');
         expect(handled).toBe(true);
         expect(notices[0]).toBe('未知命令：/zzz-unknown');
     }
@@ -52,7 +52,7 @@ export class CommandDispatchI18nTest {
         let ends = 0;
         host.beginRenderBatch = () => { begins += 1; };
         host.endRenderBatch = () => { ends += 1; };
-        await dispatchAgentConsoleCommand(host, '/zzz-unknown');
+        await dispatchCommand(host, '/zzz-unknown');
         expect(begins).toEqual(1);
         expect(ends).toEqual(1);
     }
@@ -60,7 +60,7 @@ export class CommandDispatchI18nTest {
     @Test('an en host keeps the English fallback')
     async unknownEnglish() {
         const { host, notices } = this.host('en');
-        await dispatchAgentConsoleCommand(host, '/zzz-unknown');
+        await dispatchCommand(host, '/zzz-unknown');
         expect(notices[0]).toBe('Unknown command: /zzz-unknown');
     }
 }

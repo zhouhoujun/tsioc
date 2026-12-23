@@ -1,27 +1,27 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
-    AgentWebCodeEditorComponent,
-    resolveAgentWebCodeLanguage
+    WebCodeEditorComponent,
+    resolveWebCodeLanguage
 } from '../web/workspace-code-editor';
 
 @Suite('web workspace code editor')
 export class WebWorkspaceCodeEditorTest {
     @Test('infers editor language from file paths')
     language() {
-        expect(resolveAgentWebCodeLanguage('/ws/src/app.ts')).toEqual({ language: 'typescript', label: 'TypeScript' });
-        expect(resolveAgentWebCodeLanguage('/ws/src/view.tsx').language).toEqual('typescript');
-        expect(resolveAgentWebCodeLanguage('/ws/index.js').language).toEqual('javascript');
-        expect(resolveAgentWebCodeLanguage('/ws/package.JSON').language).toEqual('json');
-        expect(resolveAgentWebCodeLanguage('/ws/style.css').language).toEqual('css');
-        expect(resolveAgentWebCodeLanguage('/ws/index.html').language).toEqual('html');
-        expect(resolveAgentWebCodeLanguage('/ws/icon.svg').language).toEqual('xml');
-        expect(resolveAgentWebCodeLanguage('/ws/README.md')).toEqual({ language: 'markdown', label: 'Markdown' });
-        expect(resolveAgentWebCodeLanguage('/ws/notes.markdown').language).toEqual('markdown');
-        expect(resolveAgentWebCodeLanguage('/ws/page.mdx').language).toEqual('markdown');
-        expect(resolveAgentWebCodeLanguage('/ws/run.sh').language).toEqual('shell');
-        expect(resolveAgentWebCodeLanguage('/ws/script.py').language).toEqual('python');
-        expect(resolveAgentWebCodeLanguage('/ws/README')).toEqual({ language: 'text', label: 'Plain text' });
+        expect(resolveWebCodeLanguage('/ws/src/app.ts')).toEqual({ language: 'typescript', label: 'TypeScript' });
+        expect(resolveWebCodeLanguage('/ws/src/view.tsx').language).toEqual('typescript');
+        expect(resolveWebCodeLanguage('/ws/index.js').language).toEqual('javascript');
+        expect(resolveWebCodeLanguage('/ws/package.JSON').language).toEqual('json');
+        expect(resolveWebCodeLanguage('/ws/style.css').language).toEqual('css');
+        expect(resolveWebCodeLanguage('/ws/index.html').language).toEqual('html');
+        expect(resolveWebCodeLanguage('/ws/icon.svg').language).toEqual('xml');
+        expect(resolveWebCodeLanguage('/ws/README.md')).toEqual({ language: 'markdown', label: 'Markdown' });
+        expect(resolveWebCodeLanguage('/ws/notes.markdown').language).toEqual('markdown');
+        expect(resolveWebCodeLanguage('/ws/page.mdx').language).toEqual('markdown');
+        expect(resolveWebCodeLanguage('/ws/run.sh').language).toEqual('shell');
+        expect(resolveWebCodeLanguage('/ws/script.py').language).toEqual('python');
+        expect(resolveWebCodeLanguage('/ws/README')).toEqual({ language: 'text', label: 'Plain text' });
     }
 
     @Test('pushes external value into the mounted document without loops')
@@ -41,7 +41,7 @@ export class WebWorkspaceCodeEditorTest {
                 dispatches.push('destroy');
             }
         };
-        const component = new AgentWebCodeEditorComponent();
+        const component = new WebCodeEditorComponent();
         component.value = 'before';
         // No editor yet: the pending value is used when the runtime mounts.
         expect(component.value).toEqual('before');

@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
+import { AgentSessionState } from '../src';
 
 /**
  * P318: the console's built-in label sets (`timelineLabels`,
@@ -16,7 +16,7 @@ export class LocaleDefaultsTest {
 
     @Test('an en locale uses the English timeline/status labels')
     async englishDefaults() {
-        const state = new AgentConsoleSessionState(undefined, this.translator('en'));
+        const state = new AgentSessionState(undefined, this.translator('en'));
         expect(state.consoleOptions.timelineLabels.footerDone).toBe('Done');
         expect(state.consoleOptions.timelineLabels.collapsedTurn).toBe('turn {index}');
         expect(state.consoleOptions.messageStatusLabels.success).toBe('Success');
@@ -28,7 +28,7 @@ export class LocaleDefaultsTest {
 
     @Test('a zh locale keeps the Chinese defaults')
     async chineseDefaults() {
-        const state = new AgentConsoleSessionState(undefined, this.translator('zh-CN'));
+        const state = new AgentSessionState(undefined, this.translator('zh-CN'));
         expect(state.consoleOptions.timelineLabels.footerDone).toBe('完成');
         expect(state.consoleOptions.messageStatusLabels.success).toBe('成功');
         expect(state.consoleOptions.selectCloseHint).toContain('回车 关闭');
@@ -42,7 +42,7 @@ export class LocaleDefaultsTest {
 
     @Test('the status footer reflects execution state from app.state')
     async executionFooter() {
-        const state = new AgentConsoleSessionState(undefined, this.translator('en'));
+        const state = new AgentSessionState(undefined, this.translator('en'));
         state.configure({ sessionId: 's1', execution: { active: false, pending: 1, running: { state: 'running' } } });
         expect(state.formatStatusFooter('m', 'p', 'w')).toContain('running in another process');
         state.configure({ sessionId: 's1', execution: { active: true, pending: 3 } });
@@ -53,7 +53,7 @@ export class LocaleDefaultsTest {
 
     @Test('without a translator the built-in defaults stay')
     async noTranslator() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         expect(state.consoleOptions.timelineLabels.footerDone).toBe('完成');
         expect(state.consoleOptions.messageStatusLabels.success).toBe('成功');
     }

@@ -1,11 +1,11 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { JSDOM } from 'jsdom';
-import { AgentWebSettingsPageComponent } from '../web/pages/settings.page';
+import { WebSettingsPageComponent } from '../web/pages/settings.page';
 
 /** Routed `/settings` page shell: mounts the console then owns the tab title. */
 @Suite('web settings route page')
-export class AgentWebSettingsRoutePageTest {
+export class WebSettingsRoutePageTest {
     @Test('opens the requested settings section from the route query')
     async settingsSectionQuery() {
         const dom = new JSDOM('<!DOCTYPE html><html><head><title>before</title></head><body><div class="agent-web-console-host"></div></body></html>', { url: 'http://localhost/settings?section=plugins' });
@@ -22,7 +22,7 @@ export class AgentWebSettingsRoutePageTest {
                 }
             };
             const catalog: any = { ensure: async () => ({ id: 's1' }) };
-            const page = new AgentWebSettingsPageComponent(elementRef, host, catalog, { localeState: { locale: 'en' } } as any);
+            const page = new WebSettingsPageComponent(elementRef, host, catalog, { localeState: { locale: 'en' } } as any);
             await page.onAfterViewInit();
             expect(selected).toEqual(['plugins']);
             await page.onDestroy();
@@ -48,7 +48,7 @@ export class AgentWebSettingsRoutePageTest {
                 }
             };
             const catalog: any = { ensure: async () => ({ id: 's1' }) };
-            const page = new AgentWebSettingsPageComponent(elementRef, host, catalog, { localeState: { locale: 'en' } } as any);
+            const page = new WebSettingsPageComponent(elementRef, host, catalog, { localeState: { locale: 'en' } } as any);
             await page.onAfterViewInit();
             expect(selected).toEqual(['skills']);
             await page.onDestroy();
@@ -78,7 +78,7 @@ export class AgentWebSettingsRoutePageTest {
                 state: { settingsPageSectionAction: async () => undefined }
             };
             const catalog: any = { ensure: async () => ({ id: 's1' }) };
-            const page = new AgentWebSettingsPageComponent({ nativeElement: route } as any, host, catalog, { localeState: { locale: 'en' } } as any);
+            const page = new WebSettingsPageComponent({ nativeElement: route } as any, host, catalog, { localeState: { locale: 'en' } } as any);
             await page.onAfterViewInit();
             expect(mountedInto.length).toEqual(1);
             expect(mountedInto[0].options).toEqual({ sessionId: 's1', settings: true });
@@ -111,7 +111,7 @@ export class AgentWebSettingsRoutePageTest {
                 dispose: async () => undefined
             };
             const catalog: any = { ensure: async () => ({ id: 's1' }) };
-            const page = new AgentWebSettingsPageComponent(elementRef, host, catalog, { localeState: { locale: 'en' } } as any);
+            const page = new WebSettingsPageComponent(elementRef, host, catalog, { localeState: { locale: 'en' } } as any);
             await page.onAfterViewInit();
             expect(mounted).toEqual([{ sessionId: 's1', settings: true }]);
             expect(dom.window.document.title).toEqual('Settings · TSDI Agent');

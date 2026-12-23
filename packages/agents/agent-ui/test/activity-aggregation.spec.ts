@@ -4,9 +4,9 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { TuiRenderer, TuiTerminalSurface, TuiTemplateModule } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
-import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
-import { runDisplayCommand } from '../src/AgentConsoleDisplayCommands';
+import { AgentComponent, AgentUiModule } from '../src';
+import { AgentSessionState } from '../src/AgentSessionState';
+import { runDisplayCommand } from '../src/DisplayCommands';
 
 async function settle(times = 64): Promise<void> {
     for (let index = 0; index < times; index++) {
@@ -42,17 +42,17 @@ function assistantMessage(id: string, content = 'done'): any {
 }
 
 @Suite('agent console activity aggregation')
-export class AgentConsoleActivityAggregationTest {
+export class ActivityAggregationTest {
     /** Fresh state per test: suites share the instance and the projection cache. */
-    protected state(verbosity: 'low' | 'medium' | 'high' = 'medium'): AgentConsoleSessionState {
-        const state = new AgentConsoleSessionState();
+    protected state(verbosity: 'low' | 'medium' | 'high' = 'medium'): AgentSessionState {
+        const state = new AgentSessionState();
         state.consoleOptions = { ...state.consoleOptions, activityVerbosity: verbosity };
         return state;
     }
 
     @Test('default verbosity collapses finished step runs')
     defaultVerbosityAggregates() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         expect(state.activityVerbosity).toEqual('medium');
         state.messages = [userMessage('u'), toolEvent('t1', 'read'), toolEvent('t2', 'grep'), assistantMessage('a')];
         expect(state.displayMessages.map(message => message.id)).toEqual(['u', '__activity__t1', 'a']);
@@ -157,7 +157,7 @@ export class AgentConsoleActivityAggregationTest {
 }
 
 @Suite('agent console activity rendering')
-export class AgentConsoleActivityRenderingTest {
+export class ActivityRenderingTest {
     ctx!: ApplicationContext;
 
     @Before()
@@ -174,7 +174,7 @@ export class AgentConsoleActivityRenderingTest {
 
     @Test('the transcript shows one expandable activity row and reveals steps when expanded')
     async rendersActivityRow() {
-        const ref: ComponentRef<AgentConsoleComponent> = this.ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: this.ctx });
+        const ref: ComponentRef<AgentComponent> = this.ctx.get(ComponentFactory).create(AgentComponent, { injector: this.ctx });
         await ref.render();
         const instance: any = ref.instance;
         const state: any = instance.sessionState;

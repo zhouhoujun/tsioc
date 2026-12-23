@@ -1,10 +1,10 @@
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
-import { consumeStreamEventChunkView } from '../src/AgentConsoleTurnStreamController';
+import { AgentSessionState } from '../src';
+import { consumeStreamEventChunkView } from '../src/TurnStreamController';
 
-function makeHost(state: AgentConsoleSessionState) {
+function makeHost(state: AgentSessionState) {
     const activities: Array<{ kind: string; message: string }> = [];
     return {
         activities,
@@ -25,8 +25,8 @@ function makeHost(state: AgentConsoleSessionState) {
     };
 }
 
-function makeState(): AgentConsoleSessionState {
-    return new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function makeState(): AgentSessionState {
+    return new AgentSessionState(new InMemoryCommandExecutionControl());
 }
 
 @Suite('turn stream approval chunks')

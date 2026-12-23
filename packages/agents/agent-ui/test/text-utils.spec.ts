@@ -1,9 +1,9 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { fillTemplate, truncateByDisplayWidth } from '../src/AgentConsoleText';
+import { fillTemplate, truncateByDisplayWidth } from '../src/Text';
 
 @Suite('agent console text utilities')
-export class AgentConsoleTextUtilitiesTest {
+export class TextUtilitiesTest {
     @Test('fills placeholder templates without touching unknown keys')
     fillsPlaceholders() {
         expect(fillTemplate('{count} files in {name}', { count: 2, name: 'src' })).toEqual('2 files in src');

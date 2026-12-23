@@ -3,10 +3,10 @@ import { Suite, Test } from '@tsdi/unit';
 import { createConsole, RuntimeStub, SchedulerStub } from './_helpers';
 import {
     AGENT_CONSOLE_HIGHLIGHTS_VERSION,
-    buildAgentConsoleHighlightLines,
+    buildHighlightLines,
     maybeShowHighlights
-} from '../src/AgentConsoleHighlights';
-import { restoreSettings } from '../src/AgentConsoleSettingsRuntime';
+} from '../src/Highlights';
+import { restoreSettings } from '../src/SettingsRuntime';
 
 @Suite('release highlights')
 export class HighlightsTest {
@@ -53,7 +53,7 @@ export class HighlightsTest {
 
     @Test('highlight lines keep a dash-prefixed, localized list')
     localizesLines() {
-        const lines = buildAgentConsoleHighlightLines({
+        const lines = buildHighlightLines({
             translate: (key: string) => key === 'highlightsItemLsp' ? 'LSP 面板' : key
         } as any);
         expect(lines.length).toEqual(4);

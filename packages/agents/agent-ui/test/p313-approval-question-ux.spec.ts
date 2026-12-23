@@ -3,14 +3,14 @@ import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
-    AgentConsoleApprovalsPanelComponent,
-    AgentConsolePendingQuestionPanelComponent,
-    AgentConsoleSessionState
+    ApprovalsPanelComponent,
+    PendingQuestionPanelComponent,
+    AgentSessionState
 } from '../src';
-import { consumeApprovalFeedbackView } from '../src/AgentConsoleApprovalFeedback';
+import { consumeApprovalFeedbackView } from '../src/ApprovalFeedback';
 
-function makeState(): AgentConsoleSessionState {
-    return new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function makeState(): AgentSessionState {
+    return new AgentSessionState(new InMemoryCommandExecutionControl());
 }
 
 function approval(overrides: Record<string, any> = {}): any {
@@ -121,7 +121,7 @@ export class P313ApprovalQuestionUxTest {
         state.setPendingApprovals([approval({ id: 'approval-2' })]);
         state.setApprovalsFocused(true);
         state.setSelectedApprovalId('approval-2');
-        const panel = new AgentConsoleApprovalsPanelComponent(state);
+        const panel = new ApprovalsPanelComponent(state);
         expect(panel.approvalsTitleLabel).toContain('Allow terminal?');
         expect(panel.selectedApprovalRequestLabel).toEqual('$ npm test');
         expect(panel.selectedApprovalDetailLabel).toContain('Reason: Shell execution requires approval.');
@@ -143,7 +143,7 @@ export class P313ApprovalQuestionUxTest {
             questionId: 'q1', sessionId: state.sessionId, question: 'Pick', options: ['one'],
             severity: 'medium', createdAt: 1, updatedAt: 1, status: 'pending'
         });
-        const panel = new AgentConsolePendingQuestionPanelComponent(state);
+        const panel = new PendingQuestionPanelComponent(state);
         expect(panel.pendingQuestionHeader).toContain('Awaiting your answer');
         expect(panel.pendingQuestionCustomHint).toContain('type your own answer');
 

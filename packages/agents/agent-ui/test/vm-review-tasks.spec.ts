@@ -22,31 +22,31 @@ import {
     normalizeAgentWorkspaceIdentity
 } from '@tsdi/agent';
 import {
-    AgentConsoleComponent,
-    AgentConsoleEventBridge,
-    AgentConsoleInputHistoryStore,
-    AgentConsoleInputPanelComponent,
-    AgentConsoleSelectPanelComponent,
-    AgentConsoleStatusPanelComponent,
-    AgentConsoleApprovalRequest,
-    AgentConsoleSessionService,
-    AgentConsoleSessionState,
-    AgentConsoleSessionChoice,
-    AgentConsoleSessionProjectGroup,
-    AgentConsoleWorkspaceMentionsProvider,
-    AgentConsoleKeymap,
-    AgentConsoleKeymapStore,
-    AgentConsoleSettingsStore,
-    AgentConsoleThemeStore,
-    agentConsoleThemes,
+    AgentComponent,
+    EventBridge,
+    InputHistoryStore,
+    InputPanelComponent,
+    SelectPanelComponent,
+    StatusPanelComponent,
+    ApprovalRequest,
+    SessionService,
+    AgentSessionState,
+    SessionChoice,
+    SessionProjectGroup,
+    WorkspaceMentionsProvider,
+    Keymap,
+    KeymapStore,
+    SettingsStore,
+    ThemeStore,
+    consoleThemes,
     AGENT_CONSOLE_COMMAND_OUTPUT_RING_CAP,
     AGENT_CONSOLE_COMMAND_EXECUTION_RING_CAP,
-    reduceAgentConsoleCommandExecution,
+    reduceAgentCommandExecution,
     createBeginCommandExecutionAction,
     createCompleteCommandExecutionAction,
     createFailCommandExecutionAction,
     createLinkCommandOutputAction,
-    AgentConsoleCommandExecution
+    AgentCommandExecution
 } from '../src';
 import { runAgentUiOrmApp } from '../testing/agent-orm';
 import {TestFileAdapter, AudioCaptureStub, AudioPlaybackStub, RuntimeStub, FailingRuntimeStub, SchedulerStub, ToolRegistryStub, EventMulticasterStub, ApplicationContextStub, AppRpcStub, SessionServiceStub, createDeferred, createConsole, createConsoleParts, ApprovalManagerStub, waitForCondition, createReviewTask, createCancelableTask, createRetryableTask} from './_helpers';
@@ -137,7 +137,7 @@ export class VmReviewTasksTest {
 
     @Test('session state starts submit without waiting for model turn completion')
     async sessionStateStartsSubmitWithoutWaitingForTurnCompletion() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         let releaseSubmit!: () => void;
         let completed = false;
         state.submitAction = async () => {
@@ -1557,7 +1557,7 @@ export class VmReviewTasksTest {
 
     @Test('escape rejects a pending approval instead of cancelling the turn')
     async escapeRejectsApproval() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const resolved: Array<{ decision: 'approve' | 'deny'; requestId: string }> = [];
         state.setStatus('running');
         state.setPendingApprovals([{
@@ -1590,7 +1590,7 @@ export class VmReviewTasksTest {
 
     @Test('focused approval panel accepts letter shortcuts from terminal input')
     async focusedApprovalPanelAcceptsLetterShortcuts() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const resolved: Array<{ decision: 'approve' | 'deny'; requestId: string }> = [];
         state.setPendingApprovals([
             {
@@ -1708,7 +1708,7 @@ export class VmReviewTasksTest {
 
     @Test('session state supports focused approval list navigation')
     sessionStateSupportsFocusedApprovalListNavigation() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setPendingApprovals([
             {
                 id: 'approval-1',
@@ -1749,7 +1749,7 @@ export class VmReviewTasksTest {
 
     @Test('session state supports coding task review focus, file navigation, and scroll')
     async sessionStateSupportsCodingTaskReviewFocusFileNavigationAndScroll() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const reviewTask = createReviewTask();
         (reviewTask as any).metadata = {
             ...(reviewTask.metadata || {}),
@@ -1880,7 +1880,7 @@ export class VmReviewTasksTest {
 
     @Test('review detail flags risks for failed tasks without rollback')
     reviewDetailFlagsRisksForFailedTasksWithoutRollback() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const failedTask = {
             ...createReviewTask(),
             status: 'failed',
@@ -1928,7 +1928,7 @@ export class VmReviewTasksTest {
 
     @Test('review detail folds and expands hunks with the f key')
     async reviewDetailFoldsAndExpandsHunks() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.openReview(createReviewTask() as any, {
             executionMode: 'parallel',
             diff: {
@@ -1996,7 +1996,7 @@ export class VmReviewTasksTest {
 
     @Test('review detail toggles side-by-side patch rendering with the s key')
     async reviewDetailTogglesSideBySide() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.openReview(createReviewTask() as any, {
             executionMode: 'parallel',
             diff: {
@@ -2056,7 +2056,7 @@ export class VmReviewTasksTest {
 
     @Test('review detail keeps large diffs scoped to the selected file')
     reviewDetailKeepsLargeDiffsScopedToSelectedFile() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const fileCount = 24;
         const diffLines: string[] = [];
         for (let index = 0; index < fileCount; index++) {
@@ -2429,7 +2429,7 @@ export class VmReviewTasksTest {
 
     @Test('session state isolates review annotations for duplicate task ids across sessions')
     sessionStateIsolatesReviewAnnotationsForDuplicateTaskIdsAcrossSessions() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const taskA = { id: 'task-1', title: 'Task A', sourceSessionId: 'chat-a', status: 'running' };
         const taskB = { id: 'task-1', title: 'Task B', sourceSessionId: 'chat-b', status: 'running' };
 
@@ -2467,7 +2467,7 @@ export class VmReviewTasksTest {
 
     @Test('handleFocusKey approval navigation routes through controller (P266)')
     async handleFocusKeyApprovalRoutesThroughController() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setPendingApprovals([
             { id: 'a1', toolName: 't1', sessionId: 's', reason: 'r1', summary: 's1', hasInput: false, createdAt: 1, timeoutMs: 1000, expiresAt: 2 },
             { id: 'a2', toolName: 't2', sessionId: 's', reason: 'r2', summary: 's2', hasInput: false, createdAt: 1, timeoutMs: 1000, expiresAt: 2 },
@@ -2741,7 +2741,7 @@ export class VmReviewTasksTest {
         try {
             const component = createConsole(new RuntimeStub(), new SchedulerStub(), new ToolRegistryStub());
             component.configure({ workspace });
-            const store = new AgentConsoleSettingsStore(new TestFileAdapter());
+            const store = new SettingsStore(new TestFileAdapter());
             (component as any).settingsStore = store;
             const approval = new ApprovalManagerStub();
             (component as any).approvalManager = approval;

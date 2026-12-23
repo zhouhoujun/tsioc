@@ -50,7 +50,7 @@ describe('Web console dialog scrolling', () => {
         expect(approvalBody).toContain('overflow: auto');
         expect(approvalBody).toContain('min-height: 0');
 
-        const listBody = rule('#agent-console agent-console-pending-question-panel .console-panel.list-panel > .list,');
+        const listBody = rule('#agent-console agent-pending-question-panel .console-panel.list-panel > .list,');
         expect(listBody).toContain('flex: 1 1 auto');
     });
 });

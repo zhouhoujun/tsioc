@@ -1,12 +1,12 @@
 import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
+import { AgentSessionState } from '../src/AgentSessionState';
 
 @Suite('P230 plan interaction action model')
 export class PlanActionSuite {
-    protected createState(): AgentConsoleSessionState {
-        return new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    protected createState(): AgentSessionState {
+        return new AgentSessionState(new InMemoryCommandExecutionControl());
     }
 
     @Test('requestPlanAction for a destructive action opens a confirmation prompt and does not apply yet')

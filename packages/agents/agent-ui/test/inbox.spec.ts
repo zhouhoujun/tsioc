@@ -1,11 +1,11 @@
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
-import { buildInboxItems, runInboxCommandView } from '../src/AgentConsoleInbox';
+import { AgentSessionState } from '../src';
+import { buildInboxItems, runInboxCommandView } from '../src/Inbox';
 
-function createState(): AgentConsoleSessionState {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function createState(): AgentSessionState {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: 'root', workspace: '' });
     return state;
 }

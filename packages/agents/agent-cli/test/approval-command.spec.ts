@@ -12,7 +12,7 @@ import {
     runAgentApprovalDecision,
     runAgentApprovalList
 } from '../src/approval-command';
-import { runAgentConsole } from '../src/run-console';
+import { runAgent } from '../src/run-console';
 
 interface Recorded {
     method: string;
@@ -165,7 +165,7 @@ export class ApprovalCommandTest {
         try {
             let thrown: any = null;
             try {
-                await runAgentConsole({ root, workspace: root, gatewayPort: '43210' } as any);
+                await runAgent({ root, workspace: root, gatewayPort: '43210' } as any);
             } catch (error) {
                 thrown = error;
             }

@@ -15,5 +15,5 @@ function fail(error: unknown): void {
 }
 
 if (typeof document !== 'undefined' && document.getElementById('agent-console')) {
-    void import('./shell-boot').then(module => module.runAgentWebShell()).catch(fail);
+    void import('./shell-boot').then(module => module.runWebShell()).catch(fail);
 }

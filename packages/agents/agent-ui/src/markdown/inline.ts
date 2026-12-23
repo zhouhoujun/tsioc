@@ -1,4 +1,4 @@
-import type { AgentConsoleMarkdownToken, AgentConsoleMarkdownTone } from './model';
+import type { MarkdownToken, MarkdownTone } from './model';
 
 /**
  * Inline Markdown: images, links, strong, strikethrough, code spans, emphasis.
@@ -40,12 +40,12 @@ export function sanitizeMarkdownImageSrc(value: string): string | undefined {
     return scheme === 'http' || scheme === 'https' ? src : undefined;
 }
 
-export function tokenizeMarkdownInline(value: string, baseTone?: AgentConsoleMarkdownTone): AgentConsoleMarkdownToken[] {
+export function tokenizeMarkdownInline(value: string, baseTone?: MarkdownTone): MarkdownToken[] {
     const input = String(value || '');
     if (!input) {
         return [];
     }
-    const tokens: AgentConsoleMarkdownToken[] = [];
+    const tokens: MarkdownToken[] = [];
     let lastIndex = 0;
     INLINE_MARKDOWN_RE.lastIndex = 0;
     let match = INLINE_MARKDOWN_RE.exec(input);

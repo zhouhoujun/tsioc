@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { defaultAgentConsoleStatusline, defaultAgentConsoleTitle } from '../src';
+import { defaultStatusline, defaultTitle } from '../src';
 import { createRpcConsoleSettingsStore, createRpcConsoleStores } from '../web-console';
 
 interface RpcCall {
@@ -55,8 +55,8 @@ export class WebConsoleStoresTest {
         const rpc = fakeRpc([], { 'theme.json': { theme: 'nope' } });
         const stores = createRpcConsoleStores(rpc);
         expect(await stores.theme.load('/work')).toEqual(undefined);
-        expect(await stores.statusline.load('/work')).toEqual(defaultAgentConsoleStatusline);
-        expect(await stores.title.load('/work')).toEqual(defaultAgentConsoleTitle);
+        expect(await stores.statusline.load('/work')).toEqual(defaultStatusline);
+        expect(await stores.title.load('/work')).toEqual(defaultTitle);
         expect(await stores.rawMode.load('/work')).toEqual(false);
         expect(await stores.keymap.load('/work')).toEqual({});
         expect(await stores.keymap.loadContexts('/work')).toEqual({});
@@ -69,8 +69,8 @@ export class WebConsoleStoresTest {
         });
         await stores.theme.save('/work', 'light');
         expect(await stores.theme.load('/work')).toEqual(undefined);
-        expect(await stores.statusline.load('/work')).toEqual(defaultAgentConsoleStatusline);
-        expect(await stores.title.load('/work')).toEqual(defaultAgentConsoleTitle);
+        expect(await stores.statusline.load('/work')).toEqual(defaultStatusline);
+        expect(await stores.title.load('/work')).toEqual(defaultTitle);
         expect(await stores.rawMode.load('/work')).toEqual(false);
         expect(await stores.keymap.load('/work')).toEqual({});
     }

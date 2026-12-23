@@ -1,9 +1,9 @@
 import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleComponent, AgentConsoleEventBridge, AgentConsoleSessionService, AgentConsoleSessionState } from '../src';
-import { AgentConsoleStatusPanelComponent } from '../src/AgentConsolePanels';
-import { AgentConsoleStatuslineStore, defaultAgentConsoleStatusline, normalizeAgentConsoleStatusline } from '../src/AgentConsoleStatusline';
+import { AgentComponent, EventBridge, SessionService, AgentSessionState } from '../src';
+import { StatusPanelComponent } from '../src/Panels';
+import { StatuslineStore, defaultStatusline, normalizeStatusline } from '../src/Statusline';
 
 class RuntimeStub {
     async runTurn(sessionId: string, input: string): Promise<any> {
@@ -38,7 +38,7 @@ class FakeAppRpc {
     }
 }
 
-class MemoryStatuslineStore extends AgentConsoleStatuslineStore {
+class MemoryStatuslineStore extends StatuslineStore {
     saved: Array<{ workspace: string; statusline: string[] }> = [];
     value?: string[];
 
@@ -53,18 +53,18 @@ class MemoryStatuslineStore extends AgentConsoleStatuslineStore {
 }
 
 function createStatuslineConsole(ui?: any): {
-    state: AgentConsoleSessionState;
-    component: AgentConsoleComponent;
+    state: AgentSessionState;
+    component: AgentComponent;
     store: MemoryStatuslineStore;
 } {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: 'active-1' } as any);
     const runtime = new RuntimeStub() as any;
     const rpc = new FakeAppRpc();
-    const sessionService = new AgentConsoleSessionService(rpc as any, null);
-    const bridge = new AgentConsoleEventBridge(state, runtime, null, rpc as any, null);
+    const sessionService = new SessionService(rpc as any, null);
+    const bridge = new EventBridge(state, runtime, null, rpc as any, null);
     const store = new MemoryStatuslineStore(null);
-    const component = new AgentConsoleComponent(
+    const component = new AgentComponent(
         state,
         runtime,
         new SchedulerStub() as any,
@@ -97,7 +97,7 @@ export class StatuslineCommandTest {
     @Test('default statusline is the full field sequence')
     async defaultSequence() {
         const { state } = createStatuslineConsole();
-        expect(state.statusline).toEqual([...defaultAgentConsoleStatusline]);
+        expect(state.statusline).toEqual([...defaultStatusline]);
     }
 
     @Test('ui.statusline option overrides the default sequence')
@@ -131,17 +131,17 @@ export class StatuslineCommandTest {
         const { state, component, store } = createStatuslineConsole();
         const result = await (component as any).handleCommand('/statusline set model,bogus');
         expect(result).toEqual(true);
-        expect(state.statusline).toEqual([...defaultAgentConsoleStatusline]);
+        expect(state.statusline).toEqual([...defaultStatusline]);
         expect(state.notice).toContain('Unknown statusline field "bogus"');
         expect(store.saved.length).toEqual(0);
     }
 
     @Test('/statusline set ignores duplicates and blanks')
     async setNormalizes() {
-        const normalized = normalizeAgentConsoleStatusline(['model', 'MODEL', '', 'tokens', 'model']);
+        const normalized = normalizeStatusline(['model', 'MODEL', '', 'tokens', 'model']);
         expect(normalized).toEqual(['model', 'tokens']);
-        expect(normalizeAgentConsoleStatusline([])).toEqual([]);
-        expect(normalizeAgentConsoleStatusline(undefined)).toEqual([...defaultAgentConsoleStatusline]);
+        expect(normalizeStatusline([])).toEqual([]);
+        expect(normalizeStatusline(undefined)).toEqual([...defaultStatusline]);
     }
 
     @Test('/statusline unset removes a field and persists')
@@ -159,7 +159,7 @@ export class StatuslineCommandTest {
         const { state, component, store } = createStatuslineConsole();
         const result = await (component as any).handleCommand('/statusline unset bogus');
         expect(result).toEqual(true);
-        expect(state.statusline).toEqual([...defaultAgentConsoleStatusline]);
+        expect(state.statusline).toEqual([...defaultStatusline]);
         expect(store.saved.length).toEqual(0);
         expect(state.notice).toContain('is not in the statusline');
     }
@@ -171,7 +171,7 @@ export class StatuslineCommandTest {
         state.setModel('deepseek-v4-flash');
         state.setTokenUsage({ promptTokens: 120, completionTokens: 1080, totalTokens: 1200 });
 
-        const panel = new AgentConsoleStatusPanelComponent(state);
+        const panel = new StatusPanelComponent(state);
 
         expect(panel.shouldShow).toEqual(true);
         const lines = panel.statusLines;
@@ -185,7 +185,7 @@ export class StatuslineCommandTest {
         const { state } = createStatuslineConsole({ statusline: ['session'] });
         state.sessionId = 'chat-1234567890';
         state.setSessions([{ id: 'chat-1234567890', title: '旁白分段', current: true }] as any);
-        const panel = new AgentConsoleStatusPanelComponent(state);
+        const panel = new StatusPanelComponent(state);
         const line = panel.statusLines.join(' ');
         expect(line).toContain('旁白分段');
         expect(line).not.toContain('chat-1234567890');
@@ -197,7 +197,7 @@ export class StatuslineCommandTest {
         const { state } = createStatuslineConsole({ statusline: ['session'] });
         state.sessionId = 'chat-untitled';
         state.setSessions([{ id: 'chat-untitled', title: '', current: true }] as any);
-        const panel = new AgentConsoleStatusPanelComponent(state);
+        const panel = new StatusPanelComponent(state);
         const line = panel.statusLines.join(' ');
         expect(line).toContain('New session');
         expect(line).not.toContain('chat-untitled');
@@ -208,7 +208,7 @@ export class StatuslineCommandTest {
         const { state } = createStatuslineConsole({ statusline: ['model', 'tokens'] });
         state.setProvider('deepseek');
         state.setModel('deepseek-v4-flash');
-        const panel = new AgentConsoleStatusPanelComponent(state);
+        const panel = new StatusPanelComponent(state);
         const line = panel.statusLines.join(' · ');
         expect(line).toContain('deepseek/deepseek-v4-flash');
         expect(line).not.toContain('tok');
@@ -217,7 +217,7 @@ export class StatuslineCommandTest {
     @Test('status panel hides when no fields, notice, or approvals')
     async panelHiddenByDefault() {
         const { state } = createStatuslineConsole({ statusline: [] });
-        const panel = new AgentConsoleStatusPanelComponent(state);
+        const panel = new StatusPanelComponent(state);
         expect(panel.shouldShow).toEqual(false);
         expect(panel.statusLines).toEqual([]);
     }
@@ -227,7 +227,7 @@ export class StatuslineCommandTest {
         const { state } = createStatuslineConsole({ statusline: ['workspace'] });
         state.setWorkspace('/work/demo');
         state.setNotice('ready');
-        const panel = new AgentConsoleStatusPanelComponent(state);
+        const panel = new StatusPanelComponent(state);
         expect(panel.shouldShow).toEqual(true);
         const lines = panel.statusLines;
         expect(lines.some(line => line.includes('demo'))).toEqual(true);
@@ -240,7 +240,7 @@ export class StatuslineCommandTest {
         state.setProvider('deepseek');
         state.setModel('deepseek-v4-flash');
         state.contextPreparation = { summary: 'context pruned · 7→7 msgs · 6064→2453 tok' } as any;
-        const panel = new AgentConsoleStatusPanelComponent(state);
+        const panel = new StatusPanelComponent(state);
         const lines = panel.statusLines;
         expect(lines.length).toEqual(1);
         expect(lines[0].split('context pruned').length - 1).toEqual(1);
@@ -251,7 +251,7 @@ export class StatuslineCommandTest {
         const { state } = createStatuslineConsole({ statusline: ['agent'] });
         state.setTitle('Visual audit');
         state.setActiveArchetype('plan');
-        const panel = new AgentConsoleStatusPanelComponent(state);
+        const panel = new StatusPanelComponent(state);
         const lines = panel.statusLines;
         expect(lines.some(line => line.includes('@plan'))).toEqual(true);
         expect(lines.some(line => line.includes('Visual audit'))).toEqual(false);

@@ -15,12 +15,12 @@ import {
  *
  * The web console never runs turns locally: every turn and state read goes
  * through the gateway App RPC. Booting `AgentModule` in a browser still
- * constructs `AgentRuntime`, and the real `DefaultAgentRuntime` requires its
+ * constructs `Runtime`, and the real `DefaultRuntime` requires its
  * TypeORM-backed stores (there is intentionally no TypeORM adapter in the
  * browser). This no-op runtime keeps the component graph working without
  * dragging Node persistence into the bundle.
  */
-export class AgentConsoleRemoteRuntime extends AgentRuntime {
+export class RemoteRuntime extends AgentRuntime {
     async runTurn(): Promise<AgentTurnResult> {
         throw new Error('The web console runs turns through the gateway App RPC.');
     }
@@ -67,7 +67,7 @@ export class AgentConsoleRemoteRuntime extends AgentRuntime {
 }
 
 /** Minimal App RPC surface the browser scheduler needs (typed in `@tsdi/agent`). */
-export interface AgentConsoleRemoteSchedulerRpc {
+export interface RemoteSchedulerRpc {
     request(method: string, params?: any): Promise<any>;
 }
 
@@ -79,10 +79,10 @@ export interface AgentConsoleRemoteSchedulerRpc {
  * rendering `/jobs`). Mutations round-trip and update the cache from the task
  * the gateway returns, so the panel never shows stale pause/run state.
  */
-export class AgentConsoleRemoteScheduler extends AgentScheduler {
+export class RemoteScheduler extends AgentScheduler {
     private cached: ScheduledAgentTask[] = [];
 
-    constructor(private readonly rpc?: AgentConsoleRemoteSchedulerRpc | null) {
+    constructor(private readonly rpc?: RemoteSchedulerRpc | null) {
         super();
     }
 

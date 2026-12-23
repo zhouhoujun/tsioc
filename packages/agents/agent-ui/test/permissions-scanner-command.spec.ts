@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { runPermissionsCommand } from '../src/AgentConsolePolicyCommands';
+import { runPermissionsCommand } from '../src/PolicyCommands';
 
 function buildHost(initial = false) {
     const options: any = { policy: { approval: { readOnlyShell: initial } } };
@@ -20,7 +20,7 @@ function buildHost(initial = false) {
         },
         notify: (message: string) => notices.push(message),
         rpcRequestContext: () => ({}),
-        getSessionDelegationMode: async () => 'default',
+        getSessionAgentDelegationMode: async () => 'default',
         getSessionSandboxMode: async () => 'default',
         setSessionSandboxMode: async () => undefined,
         runPlanCommand: async () => undefined,

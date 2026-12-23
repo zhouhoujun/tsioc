@@ -1,7 +1,7 @@
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState, renderAgentConsoleMessageItems } from '../src';
+import { AgentSessionState, renderMessageItems } from '../src';
 import { agentUiChinese, agentUiEnglish } from '../src/agent-ui.i18n';
 
 function translateFrom(bundle: typeof agentUiEnglish) {
@@ -24,8 +24,8 @@ function translateFrom(bundle: typeof agentUiEnglish) {
 const zh = { translate: translateFrom(agentUiChinese as any) } as any;
 const en = { translate: translateFrom(agentUiEnglish as any) } as any;
 
-function state(): AgentConsoleSessionState {
-    return new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function state(): AgentSessionState {
+    return new AgentSessionState(new InMemoryCommandExecutionControl());
 }
 
 /**
@@ -37,7 +37,7 @@ function state(): AgentConsoleSessionState {
 export class TimelineOpencodeMainlineTest {
     @Test('the final answer renders without a status glyph')
     finalAnswerIsPlain() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'a1',
             role: 'assistant',
             content: 'Here is the summary.',
@@ -49,7 +49,7 @@ export class TimelineOpencodeMainlineTest {
 
     @Test('preamble prose renders without a status glyph')
     preambleIsPlain() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'a1',
             role: 'assistant',
             content: 'Let me check the workspace first.',
@@ -61,7 +61,7 @@ export class TimelineOpencodeMainlineTest {
 
     @Test('tool rows keep their status glyph')
     toolRowsKeepGlyph() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'e1',
             role: 'assistant',
             content: '读取文件 · README.md',
@@ -73,7 +73,7 @@ export class TimelineOpencodeMainlineTest {
 
     @Test('failed tool rows show a localized retry hint')
     failedToolRetryIsLocalized() {
-        const text = (translator: any) => renderAgentConsoleMessageItems([{
+        const text = (translator: any) => renderMessageItems([{
             id: 'e1',
             role: 'assistant',
             content: '读取文件未完成：Path does not exist',
@@ -106,7 +106,7 @@ export class TimelineOpencodeMainlineTest {
 
     @Test('hidden-event summaries render as a quiet collapsed row')
     summaryRowIsQuiet() {
-        const item = renderAgentConsoleMessageItems([{
+        const item = renderMessageItems([{
             id: '__timeline_hidden_summary__',
             role: 'assistant',
             content: '已隐藏 7 条事件 · 紧凑模式仅显示当前步骤与错误',

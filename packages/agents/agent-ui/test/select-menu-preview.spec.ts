@@ -1,13 +1,13 @@
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
-import { cancelSelectMenu, confirmSelectMenu, moveSelectMenu } from '../src/AgentConsoleSelectMenuState';
+import { AgentSessionState } from '../src';
+import { cancelSelectMenu, confirmSelectMenu, moveSelectMenu } from '../src/SelectMenuState';
 
 @Suite('select menu live preview')
 export class SelectMenuPreviewTest {
     private open() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const previews: string[] = [];
         const undos: string[] = [];
         state.openSelectMenu('Theme', [

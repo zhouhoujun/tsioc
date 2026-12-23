@@ -2,15 +2,15 @@ import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
-    AgentConsoleSessionState,
-    renderAgentConsoleMessageItems,
+    AgentSessionState,
+    renderMessageItems,
     resolveTimelineEventActionLabel,
     truncateTimelineEventRowContent,
     TIMELINE_EVENT_ROW_CONTENT_MAX
 } from '../src';
 
 function upsertEvent(
-    state: AgentConsoleSessionState,
+    state: AgentSessionState,
     key: string,
     eventType: string,
     status: 'running' | 'success' | 'failed' | 'error' | undefined,
@@ -31,7 +31,7 @@ export class P237EventRowSummaryTest {
 
     @Test('event rows keep a single state point: glyph in status, words in aria, meta factual')
     eventRowsKeepSingleStatePoint() {
-        const running = renderAgentConsoleMessageItems([{
+        const running = renderMessageItems([{
             id: 'e1', role: 'assistant', content: 'Reading files', createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_invoked', status: 'running' }
         }] as any);
@@ -39,7 +39,7 @@ export class P237EventRowSummaryTest {
         expect(running[0].lines[0].meta).not.toContain('正在执行');
         expect(running[0].lines[0].ariaLabel).toContain('正在执行');
 
-        const completed = renderAgentConsoleMessageItems([{
+        const completed = renderMessageItems([{
             id: 'e2', role: 'assistant', content: 'Read files', createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_completed', status: 'success', durationMs: 1250 }
         }] as any);
@@ -48,7 +48,7 @@ export class P237EventRowSummaryTest {
         expect(completed[0].status).toContain('✓');
         expect(completed[0].lines[0].ariaLabel).toContain('成功');
 
-        const failed = renderAgentConsoleMessageItems([{
+        const failed = renderMessageItems([{
             id: 'e3', role: 'assistant', content: 'Read failed', createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_failed', status: 'error' }
         }] as any);
@@ -68,7 +68,7 @@ export class P237EventRowSummaryTest {
             ['blocked', '⊘']
         ];
         for (const [status, glyph] of cases) {
-            const items = renderAgentConsoleMessageItems([{
+            const items = renderMessageItems([{
                 id: `g-${status}`, role: 'assistant', content: 'event', createdAt: 1,
                 metadata: { uiKind: 'event', uiEventType: 'tool_invoked', status }
             }] as any);
@@ -78,7 +78,7 @@ export class P237EventRowSummaryTest {
 
     @Test('blocked events render ⊘ with aria label and a factual meta')
     blockedEventSinglePoint() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'b1', role: 'assistant', content: 'Step blocked', createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'plan_step_blocked', status: 'blocked' }
         }] as any);
@@ -94,7 +94,7 @@ export class P237EventRowSummaryTest {
             id: 'e4', role: 'assistant', content: longContent, createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_completed', status: 'success', durationMs: 1250 }
         };
-        const items = renderAgentConsoleMessageItems([message] as any);
+        const items = renderMessageItems([message] as any);
         expect(items[0].lines[0].content.length).toBeLessThanOrEqual(TIMELINE_EVENT_ROW_CONTENT_MAX + 1);
         expect(items[0].lines[0].content).toEqual(`${'x'.repeat(TIMELINE_EVENT_ROW_CONTENT_MAX)}…`);
         expect(items[0].lines[0].tokens.at(-1)?.text).toContain('1.3s');
@@ -108,7 +108,7 @@ export class P237EventRowSummaryTest {
             id: 'e5', role: 'assistant', content: longContent, createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_failed', status: 'error', durationMs: 40 }
         };
-        const items = renderAgentConsoleMessageItems([message] as any);
+        const items = renderMessageItems([message] as any);
         expect(items[0].lines[0].content).toEqual(`${'x'.repeat(TIMELINE_EVENT_ROW_CONTENT_MAX)}…`);
         expect(message.content).toEqual(longContent);
         expect(items[0].lines[0].tokens.map(token => token.text).join('')).toContain('重试');
@@ -142,7 +142,7 @@ export class P237EventRowSummaryTest {
 
     @Test('inspector opens for failure, blocked-step and approval timeline events')
     inspectorAcceptsFailedBlockedApproval() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.configure({ sessionId: 's1' });
 
         const failed = upsertEvent(state, 'evt-fail', 'tool_failed', 'error');

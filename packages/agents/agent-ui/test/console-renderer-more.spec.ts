@@ -7,26 +7,26 @@ import { ConsoleElement, ConsoleRenderer, ConsoleTemplateModule, TuiRenderer, Tu
 import { AgentModule } from '@tsdi/agent';
 
 import {
-    AgentConsoleActivityPanelComponent,
-    AgentConsoleApprovalsPanelComponent,
-    AgentConsoleComponent,
-    AgentConsoleInputPanelComponent,
-    AgentConsoleMessagePanelComponent,
-    AgentConsoleMessagesPanelComponent,
-    AgentConsolePendingQuestionPanelComponent,
-    AgentConsoleReviewPanelComponent,
-    AgentConsoleSettingsCenterPanelComponent,
-    AgentConsoleSessionsPanelComponent,
-    AgentConsoleStatusPanelComponent,
-    AgentConsoleJobsPanelComponent,
-    AgentConsoleTasksPanelComponent,
-    AgentConsoleTextOverlayPanelComponent,
-    AgentConsoleToolRunsPanelComponent,
-    AgentConsoleToolsPanelComponent,
-    AgentConsoleWorkingPanelComponent,
+    ActivityPanelComponent,
+    ApprovalsPanelComponent,
+    AgentComponent,
+    InputPanelComponent,
+    MessagePanelComponent,
+    MessagesPanelComponent,
+    PendingQuestionPanelComponent,
+    ReviewPanelComponent,
+    SettingsCenterPanelComponent,
+    SessionsPanelComponent,
+    StatusPanelComponent,
+    JobsPanelComponent,
+    TasksPanelComponent,
+    TextOverlayPanelComponent,
+    ToolRunsPanelComponent,
+    ToolsPanelComponent,
+    WorkingPanelComponent,
     AgentUiModule
 } from '../src';
-import { DEFAULT_TIMELINE_LABELS } from '../src/AgentConsoleTimelineWindow';
+import { DEFAULT_TIMELINE_LABELS } from '../src/TimelineWindow';
 
 async function settleDynamicMessages(ref?: ComponentRef<unknown>): Promise<void> {
     void ref;
@@ -41,7 +41,7 @@ async function settleDynamicMessages(ref?: ComponentRef<unknown>): Promise<void>
  * so pin the locale overrides instead of depending on the machine environment.
  */
 function pinChineseConsoleCopy(ctx: ApplicationContext): void {
-    const ref = ctx?.runners?.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent> | undefined;
+    const ref = ctx?.runners?.getRef(AgentComponent) as ComponentRef<AgentComponent> | undefined;
     const state = ref?.instance?.sessionState as any;
     if (!state) {
         return;
@@ -54,12 +54,12 @@ function pinChineseConsoleCopy(ctx: ApplicationContext): void {
 }
 
 @Suite('Agent Console Review Renderer')
-export class AgentConsoleReviewRendererTest {
+export class ReviewRendererTest {
     ctx!: ApplicationContext;
 
     @Before()
     async init() {
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, ConsoleTemplateModule, ComponentsModule]
         });
         pinChineseConsoleCopy(this.ctx);
@@ -70,7 +70,7 @@ export class AgentConsoleReviewRendererTest {
 
     @Test('renders coding task review panel with diff and worker details')
     async renderCodingTaskReviewPanel() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setReviewTasks([{
             id: 'task-0',
             title: 'Initial patch',
@@ -136,7 +136,7 @@ export class AgentConsoleReviewRendererTest {
         await Promise.resolve();
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const reviewPanel = ref.hostView.query(AgentConsoleReviewPanelComponent) as ComponentRef<AgentConsoleReviewPanelComponent>;
+        const reviewPanel = ref.hostView.query(ReviewPanelComponent) as ComponentRef<ReviewPanelComponent>;
         const reviewLines = renderer.renderToLines(reviewPanel.hostView.rootNodes[0]);
 
         expect(reviewLines.some(line => line.includes('task-1'))).toBe(true);
@@ -159,7 +159,7 @@ export class AgentConsoleReviewRendererTest {
 
     @Test('renders folded review hunks in the coding task review panel')
     async renderCodingTaskReviewPanelWithFoldedHunks() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.openReview({
             id: 'task-fold',
             title: 'Folded hunks',
@@ -190,7 +190,7 @@ export class AgentConsoleReviewRendererTest {
         await Promise.resolve();
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const reviewPanel = ref.hostView.query(AgentConsoleReviewPanelComponent) as ComponentRef<AgentConsoleReviewPanelComponent>;
+        const reviewPanel = ref.hostView.query(ReviewPanelComponent) as ComponentRef<ReviewPanelComponent>;
         const reviewLines = renderer.renderToLines(reviewPanel.hostView.rootNodes[0]);
 
         expect(reviewLines.some(line => line.includes('folded hunk +1 -1'))).toBe(true);
@@ -200,7 +200,7 @@ export class AgentConsoleReviewRendererTest {
 
     @Test('folding a hunk repaints without a manual render')
     async foldRepaintsThroughBindings() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.openReview({
             id: 'task-fold-live',
             title: 'Folded live',
@@ -228,7 +228,7 @@ export class AgentConsoleReviewRendererTest {
         await ref.render();
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const reviewPanel = ref.hostView.query(AgentConsoleReviewPanelComponent) as ComponentRef<AgentConsoleReviewPanelComponent>;
+        const reviewPanel = ref.hostView.query(ReviewPanelComponent) as ComponentRef<ReviewPanelComponent>;
         const totalLines = (): number => {
             const painted = renderer.renderToLines(reviewPanel.hostView.rootNodes[0]).join('\n');
             const match = painted.match(/lines \d+-\d+ \/ (\d+)/);
@@ -249,7 +249,7 @@ export class AgentConsoleReviewRendererTest {
 
     @Test('renders side-by-side review hunks in the coding task review panel')
     async renderCodingTaskReviewPanelWithSideBySide() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.openReview({
             id: 'task-sxs',
             title: 'Side by side',
@@ -276,7 +276,7 @@ export class AgentConsoleReviewRendererTest {
         await Promise.resolve();
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const reviewPanel = ref.hostView.query(AgentConsoleReviewPanelComponent) as ComponentRef<AgentConsoleReviewPanelComponent>;
+        const reviewPanel = ref.hostView.query(ReviewPanelComponent) as ComponentRef<ReviewPanelComponent>;
         const reviewLines = renderer.renderToLines(reviewPanel.hostView.rootNodes[0]);
 
         expect(reviewLines.some(line => line.includes('old first │ new first'))).toBe(true);
@@ -286,7 +286,7 @@ export class AgentConsoleReviewRendererTest {
 
     @Test('renders coding task inspector panel with task summary')
     async renderCodingTaskInspectorPanel() {
-            const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+            const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
             ref.instance.sessionState.setTaskRecords([{
                 id: 'task-0',
                 sourceSessionId: 'chat-b',
@@ -382,7 +382,7 @@ export class AgentConsoleReviewRendererTest {
             } as any]);
             ref.instance.sessionState.setSelectedReviewTaskId('task-1');
             ref.instance.sessionState.setTasksFocused(true);
-            const tasksPanel = ref.hostView.query(AgentConsoleTasksPanelComponent) as ComponentRef<AgentConsoleTasksPanelComponent>;
+            const tasksPanel = ref.hostView.query(TasksPanelComponent) as ComponentRef<TasksPanelComponent>;
 
             expect(tasksPanel.instance.tasksSummaryLabel.includes('tasks 2')).toBe(true);
             expect(tasksPanel.instance.taskListLabel.includes('task-0 · Initial patch')).toBe(true);
@@ -407,7 +407,7 @@ export class AgentConsoleReviewRendererTest {
 
     @Test('tasks panel falls back to coding tasks when plan todos are completed')
     async tasksPanelFallsBackToCodingTasksWhenPlanIsCompleted() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setPlanTodos([
             { id: 'p1', content: 'Design architecture', status: 'completed' },
             { id: 'p2', content: 'Generate project structure', status: 'completed' }
@@ -421,7 +421,7 @@ export class AgentConsoleReviewRendererTest {
         } as any]);
         ref.instance.sessionState.setSelectedReviewTaskId('task-1');
         ref.instance.sessionState.setTasksFocused(true);
-        const tasksPanel = ref.hostView.query(AgentConsoleTasksPanelComponent) as ComponentRef<AgentConsoleTasksPanelComponent>;
+        const tasksPanel = ref.hostView.query(TasksPanelComponent) as ComponentRef<TasksPanelComponent>;
 
         expect(tasksPanel.instance.tasksSummaryLabel.includes('计划 2')).toBe(false);
         expect(tasksPanel.instance.tasksSummaryLabel.includes('tasks 1/1')).toBe(true);
@@ -431,7 +431,7 @@ export class AgentConsoleReviewRendererTest {
 
     @Test('renders scheduled jobs panel with task details')
     async renderScheduledJobsPanel() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setScheduledTasks([{
             id: 'job-1',
             sessionId: 'console',
@@ -444,7 +444,7 @@ export class AgentConsoleReviewRendererTest {
         } as any]);
         ref.instance.sessionState.setSelectedScheduledTaskId('job-1');
         ref.instance.sessionState.setJobsFocused(true);
-        const jobsPanel = ref.hostView.query(AgentConsoleJobsPanelComponent) as ComponentRef<AgentConsoleJobsPanelComponent>;
+        const jobsPanel = ref.hostView.query(JobsPanelComponent) as ComponentRef<JobsPanelComponent>;
         await jobsPanel.render();
 
         const renderer = this.ctx.get(ConsoleRenderer);
@@ -459,12 +459,12 @@ export class AgentConsoleReviewRendererTest {
 }
 
 @Suite('Agent Console TUI Renderer')
-export class AgentConsoleTuiRendererTest {
+export class TuiRendererTest {
     ctx!: ApplicationContext;
 
     @Before()
     async init() {
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, ConsoleTemplateModule, ComponentsModule]
         });
         pinChineseConsoleCopy(this.ctx);
@@ -480,10 +480,10 @@ export class AgentConsoleTuiRendererTest {
         });
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(TuiRenderer);
-            const inputPanel = consoleRef.hostView.query(AgentConsoleInputPanelComponent) as ComponentRef<AgentConsoleInputPanelComponent>;
+            const inputPanel = consoleRef.hostView.query(InputPanelComponent) as ComponentRef<InputPanelComponent>;
             inputPanel.instance.input = 'hello';
             await Promise.resolve();
             const inputLines = renderer.renderToTuiLines(inputPanel.hostView.rootNodes[0], { width: 36 });
@@ -491,8 +491,8 @@ export class AgentConsoleTuiRendererTest {
             expect(inputLines.some((line: string) => line.includes('hello'))).toBe(true);
             expect(inputLines.some((line: string) => line.includes('>'))).toBe(true);
             expect(inputLines.some((line: string) => line.includes('\x1b['))).toBe(true);
-            expect(consoleRef.hostView.query(AgentConsoleWorkingPanelComponent)).toBeTruthy();
-            expect(consoleRef.hostView.query(AgentConsoleStatusPanelComponent)).toBeTruthy();
+            expect(consoleRef.hostView.query(WorkingPanelComponent)).toBeTruthy();
+            expect(consoleRef.hostView.query(StatusPanelComponent)).toBeTruthy();
         } finally {
             await tuiCtx.close();
         }
@@ -506,7 +506,7 @@ export class AgentConsoleTuiRendererTest {
         });
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(TuiRenderer);
             const state = consoleRef.instance.sessionState as any;
@@ -540,7 +540,7 @@ export class AgentConsoleTuiRendererTest {
         });
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(TuiRenderer);
             const state = consoleRef.instance.sessionState as any;
@@ -579,7 +579,7 @@ export class AgentConsoleTuiRendererTest {
         });
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(TuiRenderer);
             const state = consoleRef.instance.sessionState as any;
@@ -622,7 +622,7 @@ export class AgentConsoleTuiRendererTest {
         });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const state: any = consoleRef.instance.sessionState;
             const resolved: Array<{ decision: string; requestId: string }> = [];
@@ -685,7 +685,7 @@ export class AgentConsoleTuiRendererTest {
         });
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(TuiRenderer);
 
@@ -707,7 +707,7 @@ export class AgentConsoleTuiRendererTest {
         });
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(TuiRenderer);
             consoleRef.instance.sessionState.setInput('draft-text');
@@ -734,7 +734,7 @@ export class AgentConsoleTuiRendererTest {
         });
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(TuiRenderer);
             const state = consoleRef.instance.sessionState;
@@ -752,7 +752,7 @@ export class AgentConsoleTuiRendererTest {
             ]);
             await settleDynamicMessages(consoleRef);
 
-            const panel = consoleRef.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+            const panel = consoleRef.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
             expect(panel.instance.visibleMessages.map(message => message.id)).toContain('a2');
             const visible = renderer.renderToTuiLines(panel.hostView.rootNodes[0], { width: 100 })
                 .map(line => line.replace(/\x1b\[[0-9;]*m/g, ''));
@@ -772,10 +772,10 @@ export class AgentConsoleTuiRendererTest {
         });
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(TuiRenderer);
-            const messagesPanel = consoleRef.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+            const messagesPanel = consoleRef.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
 
             consoleRef.instance.sessionState.setMessages([
                 {
@@ -808,10 +808,10 @@ export class AgentConsoleTuiRendererTest {
         });
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(TuiRenderer);
-            const messagesPanel = consoleRef.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+            const messagesPanel = consoleRef.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
 
             consoleRef.instance.sessionState.setMessages([
                 {
@@ -843,10 +843,10 @@ export class AgentConsoleTuiRendererTest {
         });
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(ConsoleRenderer);
-            const activityPanel = consoleRef.hostView.query(AgentConsoleActivityPanelComponent) as ComponentRef<AgentConsoleActivityPanelComponent>;
+            const activityPanel = consoleRef.hostView.query(ActivityPanelComponent) as ComponentRef<ActivityPanelComponent>;
 
             consoleRef.instance.sessionState.pushActivity('turn', 'hello');
             consoleRef.instance.sessionState.pushActivity('error', 'submit failed');
@@ -868,10 +868,10 @@ export class AgentConsoleTuiRendererTest {
         });
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(ConsoleRenderer);
-            const activityPanel = consoleRef.hostView.query(AgentConsoleActivityPanelComponent) as ComponentRef<AgentConsoleActivityPanelComponent>;
+            const activityPanel = consoleRef.hostView.query(ActivityPanelComponent) as ComponentRef<ActivityPanelComponent>;
 
             consoleRef.instance.sessionState.pushActivity('tool', 'Inspect   directory');
             consoleRef.instance.sessionState.pushActivity('tool', 'Inspect directory');
@@ -896,7 +896,7 @@ export class AgentConsoleTuiRendererTest {
         let surface: TuiTerminalSurface | undefined;
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(TuiRenderer);
             surface = new TuiTerminalSurface({
@@ -950,10 +950,10 @@ export class AgentConsoleTuiRendererTest {
         });
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(TuiRenderer);
-            const messagesPanel = consoleRef.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+            const messagesPanel = consoleRef.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
 
             consoleRef.instance.sessionState.setMessages([
                 { id: 'u1', role: 'user', content: 'keep-me', createdAt: 1 } as any,
@@ -980,7 +980,7 @@ export class AgentConsoleTuiRendererTest {
         });
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(TuiRenderer);
 
@@ -1028,7 +1028,7 @@ export class AgentConsoleTuiRendererTest {
         });
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(TuiRenderer);
 
@@ -1057,7 +1057,7 @@ export class AgentConsoleTuiRendererTest {
         });
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(TuiRenderer);
 
@@ -1079,7 +1079,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('renders focused session selection beyond the first page')
     async renderScrolledSessionWindow() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setSessions(Array.from({ length: 10 }, (_value, index) => ({
             id: `chat-${index + 1}`,
             current: index === 0,
@@ -1097,7 +1097,7 @@ export class AgentConsoleTuiRendererTest {
         await Promise.resolve();
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const sessionsPanel = ref.hostView.query(AgentConsoleSessionsPanelComponent) as ComponentRef<AgentConsoleSessionsPanelComponent>;
+        const sessionsPanel = ref.hostView.query(SessionsPanelComponent) as ComponentRef<SessionsPanelComponent>;
         const sessionLines = renderer.renderToLines(sessionsPanel.hostView.rootNodes[0]);
 
         expect(sessionLines.some(line => line.includes('sessions 10 · 9/10'))).toBe(true);
@@ -1114,7 +1114,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('setPlanTodos appends inline plan message to messages panel')
     async planTodoInlineMessageAppearsInMessagesPanel() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setMessages([
             { id: 'u1', role: 'user', content: 'build feature X', createdAt: 1 } as any,
             { id: 'a1', role: 'assistant', content: 'Starting work', createdAt: 2 } as any
@@ -1126,7 +1126,7 @@ export class AgentConsoleTuiRendererTest {
         ] as any);
         await Promise.resolve();
 
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const messages = messagesPanel.instance.messages;
         const planMessage = messages.find(m => (m as any).id === '__plan_todo_inline__');
 
@@ -1145,7 +1145,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('failed plan step can be reset with retry shortcut')
     async failedPlanStepRetriesFromTasksFocus() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         const state = ref.instance.sessionState;
         state.setPlanTodos([
             { id: 'p1', content: 'Broken step', status: 'failed', error: 'test failed', blockedBy: ['p0'], elapsedMs: 1200 },
@@ -1163,7 +1163,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('collapses long inline plans and expands them with Enter')
     async longInlinePlanTogglesWithEnter() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setPlanTodos(Array.from({ length: 13 }, (_, index) => ({
             id: `p${index + 1}`, content: `Step ${index + 1}`, status: index < 2 ? 'completed' : 'pending'
         })) as any);
@@ -1183,7 +1183,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('inline plan card sits right after the latest user request')
     async inlinePlanCardSitsAfterLatestUserRequest() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setMessages([
             { id: 'u1', role: 'user', content: 'first request', createdAt: 1 } as any,
             { id: 'a1', role: 'assistant', content: 'working on it', createdAt: 2 } as any,
@@ -1202,7 +1202,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('expanded plan stays fully visible when messages are not focused')
     async expandedPlanStaysVisibleWhenUnfocused() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setPlanTodos(Array.from({ length: 13 }, (_, index) => ({
             id: `p${index + 1}`, content: `Step ${index + 1}`, status: index < 2 ? 'completed' : 'pending'
         })) as any);
@@ -1211,7 +1211,7 @@ export class AgentConsoleTuiRendererTest {
         expect(await ref.instance.sessionState.handleFocusKey('enter', navigationFor(ref.instance.sessionState))).toEqual(true);
         navigationFor(ref.instance.sessionState).setFocused(false);
 
-        const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const rendered = (panel.instance as any).renderedMessageItems as Array<{ lines: Array<{ messageId?: string; content: string }> }>;
         const planItem = rendered.find(item => item.lines.some(line => line.messageId === '__plan_todo_inline__'));
         const contents = planItem!.lines.map(line => line.content).join('\n');
@@ -1225,7 +1225,7 @@ export class AgentConsoleTuiRendererTest {
             deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
         });
         try {
-            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(TuiRenderer);
             const state: any = consoleRef.instance.sessionState;
@@ -1251,10 +1251,10 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('/keymap list opens a scrollable overlay that Esc closes')
     async keymapListOpensScrollableOverlay() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         await (ref.instance as any).handleCommand('/keymap list');
         expect(ref.instance.sessionState.hasTextOverlayFocus()).toBe(true);
-        const panel = ref.hostView.query(AgentConsoleTextOverlayPanelComponent) as ComponentRef<AgentConsoleTextOverlayPanelComponent>;
+        const panel = ref.hostView.query(TextOverlayPanelComponent) as ComponentRef<TextOverlayPanelComponent>;
         expect(panel).toBeTruthy();
         expect((panel.instance as any).visibleLines.length).toBeGreaterThan(0);
 
@@ -1278,7 +1278,7 @@ export class AgentConsoleTuiRendererTest {
         });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const state: any = consoleRef.instance.sessionState;
             state.openTextOverlay('pairing · 5 min', [
@@ -1300,7 +1300,7 @@ export class AgentConsoleTuiRendererTest {
             });
             surface.render();
 
-            const panelRef = consoleRef.hostView.query(AgentConsoleTextOverlayPanelComponent) as ComponentRef<AgentConsoleTextOverlayPanelComponent>;
+            const panelRef = consoleRef.hostView.query(TextOverlayPanelComponent) as ComponentRef<TextOverlayPanelComponent>;
             const panelElement = panelRef.elementRef.nativeElement;
             const insidePanel = (node: any) => {
                 let current = node;
@@ -1334,7 +1334,7 @@ export class AgentConsoleTuiRendererTest {
         });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const state: any = consoleRef.instance.sessionState;
             state.openTextOverlay('pairing · 5 min', ['QR-ROW-1', 'QR-ROW-2'], 3);
@@ -1377,7 +1377,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('long notices open a text overlay instead of the status strip')
     async longNoticeOpensTextOverlay() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         (ref.instance as any).notify('line1\nline2\nline3\nline4\nline5');
         expect(ref.instance.sessionState.hasTextOverlayFocus()).toBe(true);
         expect(ref.instance.sessionState.textOverlay!.title).toEqual('notice');
@@ -1390,7 +1390,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('ask_user surfaces a pending question card and fills the composer')
     async pendingQuestionCardFillsComposer() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         expect(ref.instance.showPendingQuestionPanel).toEqual(false);
 
         ref.instance.sessionState.setPendingQuestion({
@@ -1403,7 +1403,7 @@ export class AgentConsoleTuiRendererTest {
         });
         expect(ref.instance.showPendingQuestionPanel).toEqual(true);
 
-        const panel = new AgentConsolePendingQuestionPanelComponent(ref.instance.sessionState);
+        const panel = new PendingQuestionPanelComponent(ref.instance.sessionState);
         expect(panel.pendingQuestionTitle).toEqual('[high] ? Which database should we use?');
         expect(panel.pendingQuestionContext).toEqual('affects schema migrations');
         expect(panel.pendingQuestionOptionItems.map(item => item.label)).toEqual(['1. postgres', '2. sqlite']);
@@ -1421,7 +1421,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('pending question supports keyboard selection and dismissal')
     async pendingQuestionKeyboardSelection() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         const state = ref.instance.sessionState;
         state.setPendingQuestion({ questionId: 'keyboard-question', sessionId: state.sessionId, question: 'Pick one', options: ['alpha', 'beta', 'gamma'], severity: 'medium', createdAt: Date.now(), updatedAt: Date.now(), status: 'pending' });
         await state.handleFocusKey('down', navigationFor(state));
@@ -1438,7 +1438,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('working detail includes the active plan step when no tool is running')
     async workingDetailIncludesActivePlanStep() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setStatus('running');
         ref.instance.sessionState.setPlanTodos([
             { id: 'p1', content: 'Design architecture', status: 'completed' },
@@ -1447,18 +1447,18 @@ export class AgentConsoleTuiRendererTest {
         ] as any);
         await Promise.resolve();
 
-        const workingPanel = ref.hostView.query(AgentConsoleWorkingPanelComponent) as ComponentRef<AgentConsoleWorkingPanelComponent>;
+        const workingPanel = ref.hostView.query(WorkingPanelComponent) as ComponentRef<WorkingPanelComponent>;
         expect(workingPanel.instance.workingDetail).toContain('计划 2/3: Implement API');
     }
 
     @Test('working detail exposes background terminal controls')
     async workingDetailExposesBackgroundTerminalControls() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setStatus('running');
         ref.instance.sessionState.setRunningTool('shell_exec');
         await Promise.resolve();
 
-        const workingPanel = ref.hostView.query(AgentConsoleWorkingPanelComponent) as ComponentRef<AgentConsoleWorkingPanelComponent>;
+        const workingPanel = ref.hostView.query(WorkingPanelComponent) as ComponentRef<WorkingPanelComponent>;
         expect(workingPanel.instance.workingDetail).toContain('1 background terminal(s) running');
         expect(workingPanel.instance.workingDetail).toContain('/ps to view');
         expect(workingPanel.instance.workingDetail).toContain('/ps stop to close');
@@ -1466,7 +1466,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('clearPlanTodos removes inline plan message from displayMessages')
     async clearPlanTodosRemovesInlineMessage() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setMessages([
             { id: 'u1', role: 'user', content: 'build feature X', createdAt: 1 } as any
         ]);
@@ -1485,7 +1485,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('completed inline plan includes a completion summary')
     async completedPlanIncludesSummary() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setPlanTodos([
             { id: 'p1', content: 'Design architecture', status: 'completed' },
             { id: 'p2', content: 'Implement API', status: 'completed' }
@@ -1498,7 +1498,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('review diff appends an inline file change summary')
     async reviewDiffAppendsInlineFileChangeSummary() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.openReview({ id: 'task-1', title: 'Task one' }, {
             diff: 'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n+new line\n-old line'
         });
@@ -1509,7 +1509,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('file change summary supports keyboard file selection and opens review')
     async fileChangeSummaryKeyboardNavigation() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.openReview({ id: 'task-2', title: 'Task two' }, {
             diff: [
                 'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n+one',
@@ -1528,7 +1528,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('inline plan reports goal criteria coverage')
     async inlinePlanReportsGoalCriteriaCoverage() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setGoalSummary({
             id: 'g1', title: 'Release', successCriteria: ['tests pass', 'build clean']
         });
@@ -1542,7 +1542,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('timeline mode keeps a structural plan boundary without changing selection')
     async timelineModeKeepsPlanBoundary() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setMessages([{ id: 'a1', role: 'assistant', content: 'working', createdAt: 1 } as any]);
         ref.instance.sessionState.setPlanTodos([
             { id: 'p1', content: 'Design', status: 'completed' },
@@ -1556,7 +1556,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('explicit dynamic timeline mode keeps a bounded scan window and summarizes hidden history')
     timelineModeBoundsHistory() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setConsoleOptions({ messagesVisibleItems: 3, messageLayout: 'viewport', timelineLabels: DEFAULT_TIMELINE_LABELS });
         ref.instance.sessionState.setMessages(Array.from({ length: 8 }, (_, index) => ({
             id: `event-${index + 1}`,
@@ -1566,7 +1566,7 @@ export class AgentConsoleTuiRendererTest {
             metadata: { uiKind: 'event', uiEventType: 'tool_completed', status: 'success' }
         })) as any);
         ref.instance.sessionState.setTimelineMode('steps');
-        const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const visible = panel.instance.visibleMessages;
         expect(visible[0].id).toEqual('__timeline_session_header__');
         expect(visible[1].id).toEqual('__timeline_hidden_summary__');
@@ -1578,7 +1578,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('switching timeline view mode invalidates the rendered message cache')
     timelineViewModeInvalidatesMessageItemsCache() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setConsoleOptions({ messagesVisibleItems: 3, messageLayout: 'viewport', timelineLabels: DEFAULT_TIMELINE_LABELS });
         ref.instance.sessionState.setMessages(Array.from({ length: 8 }, (_, index) => ({
             id: `event-${index + 1}`,
@@ -1587,7 +1587,7 @@ export class AgentConsoleTuiRendererTest {
             createdAt: index + 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_completed', status: 'success' }
         })) as any);
-        const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         ref.instance.sessionState.setTimelineMode('steps');
         const stepsItems = panel.instance.messageItems;
         const stepsText = stepsItems.flatMap(item => item.lines.map(line => line.content)).join('\n');
@@ -1603,7 +1603,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('explicit stream layout remains unbounded')
     async largeStreamRendersWindowedSlice() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setTimelineMode('off');
         ref.instance.sessionState.setConsoleOptions({ messagesVisibleItems: 4, messageLayout: 'scrollback' });
         ref.instance.sessionState.setMessages(Array.from({ length: 120 }, (_, index) => ({
@@ -1615,7 +1615,7 @@ export class AgentConsoleTuiRendererTest {
         await ref.render();
         await Promise.resolve();
 
-        const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const visible = panel.instance.visibleMessages;
         expect(visible.length).toBeGreaterThanOrEqual(120);
         expect(visible.some(item => item.id === 'msg-1')).toBe(true);
@@ -1628,7 +1628,7 @@ export class AgentConsoleTuiRendererTest {
 
     @Test('setMessages does not auto-select synthetic plan message')
     async setMessagesDoesNotSelectPlanMessage() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setPlanTodos([
             { id: 'p1', content: 'Design architecture', status: 'in_progress' }
         ] as any);
@@ -1644,7 +1644,7 @@ export class AgentConsoleTuiRendererTest {
 }
 
 @Suite('Agent Console Surface Re-attach Regression')
-export class AgentConsoleSurfaceReattachRegressionTest {
+export class SurfaceReattachRegressionTest {
 
     @Test('each fresh surface first paint clears the viewport so re-attach cannot stack the brand box')
     async freshSurfaceFirstPaintClearsViewport() {
@@ -1654,7 +1654,7 @@ export class AgentConsoleSurfaceReattachRegressionTest {
         let surface: TuiTerminalSurface | undefined;
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(TuiRenderer);
 

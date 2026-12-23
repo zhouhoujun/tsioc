@@ -1,5 +1,5 @@
 import {
-    AgentConsoleCommandOutputHistoryEntry,
+    AgentCommandOutputHistoryEntry,
     CommandOutputQuery,
     MemoryCommandOutputStore,
     redactCommandOutputEntry
@@ -29,7 +29,7 @@ function createCommandOutputStore(host: CommandOutputRpcHost, params: any, conte
     return new MemoryCommandOutputStore(host.memory, createCommandOutputRecordId(workspace, principalId, sessionId), undefined, host.options.policy);
 }
 
-function redact(entry: AgentConsoleCommandOutputHistoryEntry): AgentConsoleCommandOutputHistoryEntry {
+function redact(entry: AgentCommandOutputHistoryEntry): AgentCommandOutputHistoryEntry {
     return redactCommandOutputEntry(entry);
 }
 
@@ -58,7 +58,7 @@ export async function appendCommandOutput(host: CommandOutputRpcHost, params: an
     if (!raw || typeof raw !== 'object') throw new AppRpcError(-32602, 'command_output.append: entry is required');
     const id = requireString(raw.id, 'entry.id');
     const command = requireString(raw.command, 'entry.command');
-    const entry: AgentConsoleCommandOutputHistoryEntry = redact({
+    const entry: AgentCommandOutputHistoryEntry = redact({
         id,
         command,
         text: String(raw.text || ''),

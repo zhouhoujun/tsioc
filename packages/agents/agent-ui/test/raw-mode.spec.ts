@@ -2,14 +2,14 @@ import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
-    AgentConsoleComponent,
-    AgentConsoleEventBridge,
-    AgentConsoleSessionService,
-    AgentConsoleSessionState,
-    renderAgentConsoleMessageItems
+    AgentComponent,
+    EventBridge,
+    SessionService,
+    AgentSessionState,
+    renderMessageItems
 } from '../src';
-import { AgentConsoleRawModeStore } from '../src/AgentConsoleRawMode';
-import { mergeAgentTuiConfig, normalizeAgentTuiConfig } from '../src/AgentTuiConfig';
+import { RawModeStore } from '../src/RawMode';
+import { mergeTuiConfig, normalizeTuiConfig } from '../src/TuiConfig';
 
 class RuntimeStub {
     async runTurn(sessionId: string, input: string): Promise<any> {
@@ -44,7 +44,7 @@ class FakeAppRpc {
     }
 }
 
-class MemoryRawModeStore extends AgentConsoleRawModeStore {
+class MemoryRawModeStore extends RawModeStore {
     saved: Array<{ workspace: string; rawMode: boolean }> = [];
     value?: boolean;
 
@@ -59,19 +59,19 @@ class MemoryRawModeStore extends AgentConsoleRawModeStore {
 }
 
 function createRawModeConsole(ui?: any, storeValue?: boolean): {
-    state: AgentConsoleSessionState;
-    component: AgentConsoleComponent;
+    state: AgentSessionState;
+    component: AgentComponent;
     store: MemoryRawModeStore;
 } {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: 'active-1' } as any);
     const runtime = new RuntimeStub() as any;
     const rpc = new FakeAppRpc();
-    const sessionService = new AgentConsoleSessionService(rpc as any, null);
-    const bridge = new AgentConsoleEventBridge(state, runtime, null, rpc as any, null);
+    const sessionService = new SessionService(rpc as any, null);
+    const bridge = new EventBridge(state, runtime, null, rpc as any, null);
     const store = new MemoryRawModeStore(null);
     store.value = storeValue;
-    const component = new AgentConsoleComponent(
+    const component = new AgentComponent(
         state,
         runtime,
         new SchedulerStub() as any,
@@ -104,11 +104,11 @@ function createRawModeConsole(ui?: any, storeValue?: boolean): {
 }
 
 @Suite('raw scrollback mode (P131)')
-export class AgentConsoleRawModeTest {
+export class RawModeTest {
 
     @Test('raw mode renders markdown content as plain text')
     rawRendersPlainText() {
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             {
                 id: 'a1',
                 role: 'assistant',
@@ -123,7 +123,7 @@ export class AgentConsoleRawModeTest {
 
     @Test('default mode still renders markdown')
     defaultRendersMarkdown() {
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             {
                 id: 'a1',
                 role: 'assistant',
@@ -138,7 +138,7 @@ export class AgentConsoleRawModeTest {
 
     @Test('raw mode bypasses tool output summarization')
     rawKeepsFullToolOutput() {
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             {
                 id: 't1',
                 role: 'tool',
@@ -159,7 +159,7 @@ export class AgentConsoleRawModeTest {
 
     @Test('default mode summarizes tool output')
     defaultSummarizesToolOutput() {
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             {
                 id: 't1',
                 role: 'tool',
@@ -180,19 +180,19 @@ export class AgentConsoleRawModeTest {
 
     @Test('tui config defaults rawMode to false')
     tuiConfigDefaults() {
-        expect(normalizeAgentTuiConfig().rawMode).toEqual(false);
+        expect(normalizeTuiConfig().rawMode).toEqual(false);
     }
 
     @Test('tui config merge honors rawMode layers')
     tuiConfigMerge() {
-        expect(mergeAgentTuiConfig({ rawMode: true }).rawMode).toEqual(true);
-        expect(mergeAgentTuiConfig({}, { rawMode: false }).rawMode).toEqual(false);
-        expect(mergeAgentTuiConfig({ rawMode: true }, { rawMode: false }).rawMode).toEqual(false);
+        expect(mergeTuiConfig({ rawMode: true }).rawMode).toEqual(true);
+        expect(mergeTuiConfig({}, { rawMode: false }).rawMode).toEqual(false);
+        expect(mergeTuiConfig({ rawMode: true }, { rawMode: false }).rawMode).toEqual(false);
     }
 
     @Test('tui config normalize falls back to false for invalid rawMode')
     tuiConfigInvalidRawMode() {
-        expect(normalizeAgentTuiConfig({ rawMode: 'yes' as any }).rawMode).toEqual(false);
+        expect(normalizeTuiConfig({ rawMode: 'yes' as any }).rawMode).toEqual(false);
     }
 
     @Test('constructor initializes rawMode from ui options')

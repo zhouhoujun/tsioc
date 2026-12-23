@@ -2,13 +2,13 @@ import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
-    AgentConsoleComponent,
-    AgentConsoleEventBridge,
-    AgentConsoleSessionState,
-    AgentConsoleRemoteEventBridge,
+    AgentComponent,
+    EventBridge,
+    AgentSessionState,
+    RemoteEventBridge,
 } from '../src';
-import { formatReviewFileStrip } from '../src/AgentConsoleReviewPanelFormat';
-import { cycleWorktreeDiffScope, nextWorktreeDiffScope } from '../src/AgentConsoleReviewWorkflow';
+import { formatReviewFileStrip } from '../src/ReviewPanelFormat';
+import { cycleWorktreeDiffScope, nextWorktreeDiffScope } from '../src/ReviewWorkflow';
 
 class RuntimeStub {
     readonly eventMulticaster = { addListener() { }, removeListener() { } };
@@ -66,7 +66,7 @@ class AppRpcStub {
     }
 }
 
-function openReview(state: AgentConsoleSessionState): void {
+function openReview(state: AgentSessionState): void {
     (state as any).reviewTask = {
         id: 'task-1',
         title: 'Test task',
@@ -93,7 +93,7 @@ function openReview(state: AgentConsoleSessionState): void {
     (state as any).selectedReviewHunkIndex = 0;
 }
 
-function openTwoFileReview(state: AgentConsoleSessionState): void {
+function openTwoFileReview(state: AgentSessionState): void {
     openReview(state);
     (state as any).reviewDiff = {
         text: [
@@ -114,13 +114,13 @@ function openTwoFileReview(state: AgentConsoleSessionState): void {
     };
 }
 
-function createComponent(appRpc?: AppRpcStub): { component: AgentConsoleComponent; state: AgentConsoleSessionState; appRpc: AppRpcStub } {
+function createComponent(appRpc?: AppRpcStub): { component: AgentComponent; state: AgentSessionState; appRpc: AppRpcStub } {
     const runtime = new RuntimeStub();
     const scheduler = new SchedulerStub();
     const rpc = appRpc || new AppRpcStub();
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
-    const bridge = new AgentConsoleEventBridge(state, runtime as any, new ToolRegistryStub() as any, rpc as any, undefined);
-    const component = new AgentConsoleComponent(
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
+    const bridge = new EventBridge(state, runtime as any, new ToolRegistryStub() as any, rpc as any, undefined);
+    const component = new AgentComponent(
         state,
         runtime as any,
         scheduler as any,
@@ -283,7 +283,7 @@ export class P209DisconnectRecoverySuite {
             syncCurrentReviewAnnotationCache() { },
             getAnnotationCache() { return {}; }
         };
-        const bridge = new AgentConsoleRemoteEventBridge(mockState as any, {
+        const bridge = new RemoteEventBridge(mockState as any, {
             baseUrl: 'http://localhost:3100',
             onReconnected: () => { reconnected = true; }
         });
@@ -441,7 +441,7 @@ export class P209ReviewCommentComposeSuite {
     }
 }
 
-function stubReviewDetailLines(state: AgentConsoleSessionState, count: number): void {
+function stubReviewDetailLines(state: AgentSessionState, count: number): void {
     const lines = Array.from({ length: count }, (_, i) => `line-${i}`);
     Object.defineProperty(state, 'reviewDetailLines', { get() { return lines; }, configurable: true });
 }

@@ -4,7 +4,7 @@ import { Application, ApplicationContext, ApplicationRunners } from '@tsdi/core'
 import { ComponentsModule } from '@tsdi/components';
 import { TuiConsoleModule, ConsoleTerminalSurfaceAccessor as PlatformConsoleTerminalSurfaceAccessor } from '@tsdi/components/console';
 import { AgentModule, AgentToolCompletedEvent } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
+import { AgentComponent, AgentUiModule } from '../src';
 import { ConsoleTerminalSurfaceAccessor } from '../src/console-ports';
 
 /**
@@ -32,7 +32,7 @@ export class AskUserQuestionSurfacingUiTest {
                         useFactory: (surface: PlatformConsoleTerminalSurfaceAccessor) => surface
                     }
                 ],
-                bootstrap: [AgentConsoleComponent]
+                bootstrap: [AgentComponent]
             }
         });
     }
@@ -43,8 +43,8 @@ export class AskUserQuestionSurfacingUiTest {
         if (global.gc) global.gc();
     }
 
-    protected console(): AgentConsoleComponent {
-        const ref = this.ctx.get(ApplicationRunners).getRef(AgentConsoleComponent);
+    protected console(): AgentComponent {
+        const ref = this.ctx.get(ApplicationRunners).getRef(AgentComponent);
         expect(ref).toBeDefined();
         return ref!.instance;
     }

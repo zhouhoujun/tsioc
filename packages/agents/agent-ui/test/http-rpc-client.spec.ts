@@ -199,7 +199,7 @@ export class HttpAgentConsoleAppRpcTest {
         expect(thrown.message).toEqual('boom');
     }
 
-    @Test('factory createHttpAgentConsoleAppRpc returns AgentConsoleAppRpc')
+    @Test('factory createHttpAgentConsoleAppRpc returns AgentAppRpc')
     factoryReturnsRpc() {
         const rpc = createHttpAgentConsoleAppRpc({ baseUrl: 'http://localhost:8080' });
         expect(typeof rpc.request).toEqual('function');

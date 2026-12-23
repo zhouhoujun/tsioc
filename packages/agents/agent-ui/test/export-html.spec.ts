@@ -1,11 +1,11 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { FileAdapter } from '@tsdi/common';
-import { runExportCommand, parseExportArgs } from '../src/AgentConsoleExportHandlers';
+import { runExportCommand, parseExportArgs } from '../src/ExportHandlers';
 import {
     createExportResult,
     serializeSessionExportHtml
-} from '../src/AgentConsoleSessionExport';
+} from '../src/SessionExport';
 
 @Suite('session HTML export')
 export class SessionHtmlExportTest {

@@ -2,43 +2,43 @@ import { Component, OnDestroy, OnInit, ViewChild } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { catchError, combineLatest, defer, from, map, of, shareReplay, switchMap, type Observable } from 'rxjs';
 import { Router } from '@tsdi/components/router';
-import { AgentWebSessionCatalogService, AgentWebPendingApproval, AgentWebSessionSummary } from '../../web-console/session-catalog';
-import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
-import { createAgentWebTranslator, setAgentWebDocumentTitle, type AgentWebTranslator } from '../web-i18n';
-import { AgentHomeComponent } from '../../src/AgentHomeComponent';
-import type { AgentHomeAdapter, AgentHomeApprovalSummary, AgentHomeProjectOverview, AgentHomeSession, AgentHomeViewData } from '../../src/AgentHomeAdapter';
-import { AgentWebWorkspaceService } from '../../web-console/workspace-service';
-import { agentWebProjectSettingsUrl } from '../project-menu';
-import { loadAgentWebProjectMetadata, loadAgentWebProjectOverview } from '../../src/AgentProjectMenuModel';
+import { WebSessionCatalogService, WebPendingApproval, WebSessionSummary } from '../../web-console/session-catalog';
+import { WEB_CONFIG, WebConfig } from '../../web-console/web-config';
+import { createWebTranslator, setWebDocumentTitle, type WebTranslator } from '../web-i18n';
+import { HomeComponent } from '../../src/HomeComponent';
+import type { HomeAdapter, HomeApprovalSummary, HomeProjectOverview, HomeSession, HomeViewData } from '../../src/HomeAdapter';
+import { WebWorkspaceService } from '../../web-console/workspace-service';
+import { webProjectSettingsUrl } from '../project-menu';
+import { loadWebProjectMetadata, loadWebProjectOverview } from '../../src/ProjectMenuModel';
 
 /** Web home route: thin platform adapter around the shared Home component. */
 @Component({
     selector: 'agent-web-home-page',
-    imports: [AgentHomeComponent],
+    imports: [HomeComponent],
     template: `
     <div class="agent-web-home agent-web-route-page">
         <agent-home :workspace="workspacePath" :adapter="homeAdapter" :labels="homeLabels" :locale="homeLocale"></agent-home>
     </div>`
 })
-export class AgentWebHomePageComponent implements OnInit, OnDestroy {
-    @ViewChild(AgentHomeComponent) private homeRef?: AgentHomeComponent;
+export class WebHomePageComponent implements OnInit, OnDestroy {
+    @ViewChild(HomeComponent) private homeRef?: HomeComponent;
     private disposeFocusRefresh?: () => void;
-    readonly webTranslator: AgentWebTranslator;
-    readonly homeAdapter: AgentHomeAdapter;
-    readonly config: AgentWebConfig;
+    readonly webTranslator: WebTranslator;
+    readonly homeAdapter: HomeAdapter;
+    readonly config: WebConfig;
 
     constructor(
         private router: Router,
-        private catalog: AgentWebSessionCatalogService,
-        @Inject(AGENT_WEB_CONFIG) config: AgentWebConfig,
-        @Optional() private workspaceService?: AgentWebWorkspaceService
+        private catalog: WebSessionCatalogService,
+        @Inject(WEB_CONFIG) config: WebConfig,
+        @Optional() private workspaceService?: WebWorkspaceService
     ) {
         this.config = config;
-        this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
+        this.webTranslator = createWebTranslator(config.localeState || config.locale);
         this.homeAdapter = this.createAdapter();
     }
 
-    private createAdapter(): AgentHomeAdapter {
+    private createAdapter(): HomeAdapter {
         return {
             listSessions: (options) => this.catalog.list(options),
             pendingApprovals: () => this.loadApprovals(),
@@ -49,12 +49,12 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
             setArchived: (sessionId, archived) => this.catalog.setArchived(sessionId, archived),
             route: (projectId, sessionId) => this.catalog.route(projectId, sessionId),
             navigate: (url) => { void this.router.navigateByUrl(url); },
-            openProjectSettings: (workspace) => { void this.router.navigateByUrl(agentWebProjectSettingsUrl(workspace)); },
+            openProjectSettings: (workspace) => { void this.router.navigateByUrl(webProjectSettingsUrl(workspace)); },
             observeHome: () => this.observeHomeData()
         };
     }
 
-    private approvalSummary(pending: readonly AgentWebPendingApproval[]): AgentHomeApprovalSummary {
+    private approvalSummary(pending: readonly WebPendingApproval[]): HomeApprovalSummary {
         const sessionCounts: Record<string, number> = {};
         for (const approval of pending) {
             if (approval.sessionId) sessionCounts[approval.sessionId] = (sessionCounts[approval.sessionId] || 0) + 1;
@@ -62,22 +62,22 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
         return { count: pending.length, sessionCounts };
     }
 
-    private observeApprovalSummary(): Observable<AgentHomeApprovalSummary> {
+    private observeApprovalSummary(): Observable<HomeApprovalSummary> {
         const catalog: any = this.catalog;
-        const empty: AgentHomeApprovalSummary = { count: 0, sessionCounts: {} };
+        const empty: HomeApprovalSummary = { count: 0, sessionCounts: {} };
         const source = typeof catalog.pendingApprovals$ === 'function'
-            ? catalog.pendingApprovals$().pipe(map((pending: AgentWebPendingApproval[]) => this.approvalSummary(Array.isArray(pending) ? pending : [])))
+            ? catalog.pendingApprovals$().pipe(map((pending: WebPendingApproval[]) => this.approvalSummary(Array.isArray(pending) ? pending : [])))
             : defer(() => from(this.loadApprovals()));
         return source.pipe(catchError(() => of(empty)));
     }
 
-    private observeHomeData(): Observable<AgentHomeViewData> {
+    private observeHomeData(): Observable<HomeViewData> {
         const catalog: any = this.catalog;
-        const sessions$: Observable<AgentWebSessionSummary[]> = (typeof catalog.list$ === 'function'
+        const sessions$: Observable<WebSessionSummary[]> = (typeof catalog.list$ === 'function'
             ? catalog.list$()
             : defer(() => from(this.catalog.list()))
         ).pipe(shareReplay({ bufferSize: 1, refCount: true }));
-        const emptyOverview: AgentHomeProjectOverview = { metadata: {}, details: {} };
+        const emptyOverview: HomeProjectOverview = { metadata: {}, details: {} };
         const approvals$ = this.observeApprovalSummary();
         const overview$ = sessions$.pipe(
             switchMap(sessions => defer(() => from(this.loadProjectOverview(sessions)))
@@ -93,33 +93,33 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
         );
     }
 
-    private async loadApprovals(): Promise<AgentHomeApprovalSummary> {
+    private async loadApprovals(): Promise<HomeApprovalSummary> {
         const catalog: any = this.catalog;
         const result = typeof catalog.pendingApprovals === 'function'
-            ? await catalog.pendingApprovals().catch(() => [] as AgentWebPendingApproval[])
+            ? await catalog.pendingApprovals().catch(() => [] as WebPendingApproval[])
             : typeof catalog.pendingApprovalCount === 'function'
                 ? await catalog.pendingApprovalCount().catch(() => 0)
                 : 0;
         if (Array.isArray(result)) {
-            return this.approvalSummary(result as AgentWebPendingApproval[]);
+            return this.approvalSummary(result as WebPendingApproval[]);
         }
         return { count: Number(result) || 0, sessionCounts: {} };
     }
 
-    private async loadProjectOverview(sessions: readonly AgentHomeSession[]): Promise<AgentHomeProjectOverview> {
+    private async loadProjectOverview(sessions: readonly HomeSession[]): Promise<HomeProjectOverview> {
         const service = this.workspaceService;
         if (!service) {
             return { metadata: {}, details: {} };
         }
-        const summary = sessions as AgentWebSessionSummary[];
+        const summary = sessions as WebSessionSummary[];
         if (typeof service.info === 'function') {
-            const overview = await loadAgentWebProjectOverview(summary, workspace => service.info(workspace));
+            const overview = await loadWebProjectOverview(summary, workspace => service.info(workspace));
             return { metadata: overview.metadata, details: overview.details };
         }
         if (typeof service.projectMetadata !== 'function') {
             return { metadata: {}, details: {} };
         }
-        const metadata = await loadAgentWebProjectMetadata(summary, workspace => service.projectMetadata(workspace));
+        const metadata = await loadWebProjectMetadata(summary, workspace => service.projectMetadata(workspace));
         return { metadata, details: {} };
     }
 
@@ -151,7 +151,7 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
     }
 
     async onInit(): Promise<void> {
-        setAgentWebDocumentTitle(this.webTranslator, 'home');
+        setWebDocumentTitle(this.webTranslator, 'home');
         const doc = (globalThis as any)?.document;
         const win = doc?.defaultView ?? (globalThis as any)?.window;
         const onFocus = (): void => { void this.reload(); };

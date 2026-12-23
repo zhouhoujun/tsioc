@@ -1,16 +1,16 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { normalizeAgentWebOpenSessionIds } from '../web-console/ui-prefs';
+import { normalizeWebOpenSessionIds } from '../web-console/ui-prefs';
 import { resolveWebShellTabs, dropWebShellTab, endWebShellTabDrag, overWebShellTabDrag, startWebShellTabDrag, renameWebShellTab, openWebShellTabContext, runWebShellTabContext, closeWebShellTabs, closeWebShellTab, reopenClosedWebShellTab, cycleWebShellTab, selectWebShellTabIndex, handleWebShellTabShortcut } from '../web/shell-tabs';
 
 @Suite('web shell tab projection')
 export class WebShellTabProjectionTest {
     @Test('normalizes the workspace open-tab list')
     normalizesStoredIds(): void {
-        expect(normalizeAgentWebOpenSessionIds(null)).toEqual([]);
-        expect(normalizeAgentWebOpenSessionIds('not a list')).toEqual([]);
-        expect(normalizeAgentWebOpenSessionIds([' s1 ', '', 's2', 's1', 7])).toEqual(['s1', 's2']);
-        expect(normalizeAgentWebOpenSessionIds(Array.from({ length: 60 }, (_, index) => `s${index}`))).toHaveLength(50);
+        expect(normalizeWebOpenSessionIds(null)).toEqual([]);
+        expect(normalizeWebOpenSessionIds('not a list')).toEqual([]);
+        expect(normalizeWebOpenSessionIds([' s1 ', '', 's2', 's1', 7])).toEqual(['s1', 's2']);
+        expect(normalizeWebOpenSessionIds(Array.from({ length: 60 }, (_, index) => `s${index}`))).toHaveLength(50);
     }
 
     @Test('keeps the routed session first and drops stale ids')

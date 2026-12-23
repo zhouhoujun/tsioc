@@ -5,7 +5,7 @@ import { ComponentRef, ComponentsModule } from '@tsdi/components';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
+import { AgentComponent, AgentUiModule } from '../src';
 
 /**
  * P314: approval prompts are rendered from events, but resolving one needs the
@@ -20,7 +20,7 @@ export class ApprovalRuntimeManagerTest {
 
     @BeforeEach()
     async init() {
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
             providers: [{
                 provide: DOCUMENT,
@@ -34,7 +34,7 @@ export class ApprovalRuntimeManagerTest {
 
     @Test('the console resolves a pending approval through the runtime manager when no manager is injected')
     async resolvesViaRuntimeManager() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         await ref.render();
         const component = ref.instance as any;
         const runtimeManager = component.runtime.approvalManager;

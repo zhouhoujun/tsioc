@@ -638,10 +638,10 @@ agent-web-console-chrome,
     pointer-events: none;
 }
 
-#agent-console .agent-console > [renderregion="dialog"] agent-console-text-overlay-panel > .console-panel,
+#agent-console .agent-console > [renderregion="dialog"] agent-text-overlay-panel > .console-panel,
 #agent-console .agent-console > [renderregion="dialog"] dialog-panel > .console-panel,
-#agent-console .agent-console > [renderregion="dialog"] agent-console-pending-question-panel > .console-panel,
-#agent-console .agent-console > [renderregion="dialog"] agent-console-approvals-panel > .console-panel {
+#agent-console .agent-console > [renderregion="dialog"] agent-pending-question-panel > .console-panel,
+#agent-console .agent-console > [renderregion="dialog"] approvals-panel > .console-panel {
     margin: 0;
     pointer-events: auto;
 }
@@ -665,18 +665,18 @@ agent-web-console-chrome,
     color: var(--agent-web-text);
 }
 
-#agent-console agent-console-select-panel .select-core {
+#agent-console agent-select-panel .select-core {
     display: none !important;
 }
 
-#agent-console agent-console-select-panel .select-rows {
+#agent-console agent-select-panel .select-rows {
     display: flex;
     flex-direction: column;
     gap: 2px;
     min-width: 0;
 }
 
-#agent-console agent-console-select-panel .select-title {
+#agent-console agent-select-panel .select-title {
     display: block;
     padding: 0 28px 8px 0;
     border-bottom: 1px solid var(--agent-web-border);
@@ -686,24 +686,24 @@ agent-web-console-chrome,
     font-size: 13.5px;
 }
 
-#agent-console agent-console-select-panel .select-meta {
+#agent-console agent-select-panel .select-meta {
     display: block;
     color: var(--agent-web-muted);
     font-size: 11.5px;
     margin-bottom: 6px;
 }
 
-#agent-console agent-console-select-panel .select-search { width: 100%; box-sizing: border-box; margin: 0 0 8px; padding: 6px 9px; border: 1px solid var(--agent-web-border); border-radius: 7px; background: var(--agent-web-panel-raised); color: var(--agent-web-text); font: inherit; }
-#agent-console agent-console-select-panel .select-loading { padding: 4px 10px; color: var(--agent-web-muted); font-size: 11.5px; }
-#agent-console agent-console-select-panel .select-error { padding: 4px 10px; color: var(--agent-web-danger); font-size: 11.5px; }
-#agent-console agent-console-select-panel .select-row { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-#agent-console agent-console-select-panel .select-group { padding: 4px 10px 2px; color: var(--agent-web-muted); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-#agent-console agent-console-select-panel .select-values { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 8px; }
-#agent-console agent-console-select-panel .select-value { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid var(--agent-web-border); border-radius: 999px; color: var(--agent-web-text); font-size: 11.5px; }
-#agent-console agent-console-select-panel .select-value-remove,
-#agent-console agent-console-select-panel .select-clear { cursor: pointer; color: var(--agent-web-muted); }
-#agent-console agent-console-select-panel .select-clear { margin-left: 4px; font-size: 11.5px; }
-#agent-console agent-console-select-panel .select-option {
+#agent-console agent-select-panel .select-search { width: 100%; box-sizing: border-box; margin: 0 0 8px; padding: 6px 9px; border: 1px solid var(--agent-web-border); border-radius: 7px; background: var(--agent-web-panel-raised); color: var(--agent-web-text); font: inherit; }
+#agent-console agent-select-panel .select-loading { padding: 4px 10px; color: var(--agent-web-muted); font-size: 11.5px; }
+#agent-console agent-select-panel .select-error { padding: 4px 10px; color: var(--agent-web-danger); font-size: 11.5px; }
+#agent-console agent-select-panel .select-row { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#agent-console agent-select-panel .select-group { padding: 4px 10px 2px; color: var(--agent-web-muted); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+#agent-console agent-select-panel .select-values { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 8px; }
+#agent-console agent-select-panel .select-value { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid var(--agent-web-border); border-radius: 999px; color: var(--agent-web-text); font-size: 11.5px; }
+#agent-console agent-select-panel .select-value-remove,
+#agent-console agent-select-panel .select-clear { cursor: pointer; color: var(--agent-web-muted); }
+#agent-console agent-select-panel .select-clear { margin-left: 4px; font-size: 11.5px; }
+#agent-console agent-select-panel .select-option {
     display: flex;
     align-items: baseline;
     gap: 12px;
@@ -714,30 +714,30 @@ agent-web-console-chrome,
     transition: background-color 120ms ease, color 120ms ease;
 }
 
-#agent-console agent-console-select-panel .select-option:hover {
+#agent-console agent-select-panel .select-option:hover {
     background: var(--agent-web-hover);
 }
 
-#agent-console agent-console-select-panel .select-option.is-selected {
+#agent-console agent-select-panel .select-option.is-selected {
     background: var(--agent-web-panel-raised);
     color: var(--agent-web-strong);
     font-weight: 600;
 }
 
-#agent-console agent-console-select-panel .select-option-label {
+#agent-console agent-select-panel .select-option-label {
     white-space: pre;
     font-family: var(--agent-web-mono);
     font-size: 12.5px;
 }
 
-#agent-console agent-console-select-panel .select-option-description {
+#agent-console agent-select-panel .select-option-description {
     min-width: 0;
     color: var(--agent-web-muted);
     font-size: 11.5px;
     overflow-wrap: anywhere;
 }
 
-#agent-console agent-console-select-panel .select-detail {
+#agent-console agent-select-panel .select-detail {
     display: block;
     margin-top: 8px;
     padding-top: 8px;
@@ -748,14 +748,14 @@ agent-web-console-chrome,
     overflow-wrap: anywhere;
 }
 
-#agent-console agent-console-select-panel .select-hint {
+#agent-console agent-select-panel .select-hint {
     display: block;
     margin-top: 8px;
     color: var(--agent-web-muted);
     font-size: 11.5px;
 }
 
-#agent-console agent-console-select-panel .select-empty {
+#agent-console agent-select-panel .select-empty {
     display: block;
     color: var(--agent-web-muted);
     font-size: 12px;
@@ -764,9 +764,9 @@ agent-web-console-chrome,
 
 /* Panels that hosts append after the footer still float above the composer
    instead of pushing the layout or rendering below the input area. */
-#agent-console .agent-console > agent-console-outputs-panel,
-#agent-console .agent-console > agent-console-which-key-panel,
-#agent-console .agent-console > agent-console-health-popover {
+#agent-console .agent-console > agent-outputs-panel,
+#agent-console .agent-console > agent-which-key-panel,
+#agent-console .agent-console > agent-health-popover {
     position: fixed;
     left: 0;
     right: 0;
@@ -780,9 +780,9 @@ agent-web-console-chrome,
     pointer-events: none;
 }
 
-#agent-console .agent-console > agent-console-outputs-panel > .console-panel,
-#agent-console .agent-console > agent-console-which-key-panel > .console-panel,
-#agent-console .agent-console > agent-console-health-popover > .console-panel {
+#agent-console .agent-console > agent-outputs-panel > .console-panel,
+#agent-console .agent-console > agent-which-key-panel > .console-panel,
+#agent-console .agent-console > agent-health-popover > .console-panel {
     pointer-events: auto;
     margin: 0;
     max-height: calc(100vh - var(--agent-web-footer-height, 96px) - 120px);
@@ -863,7 +863,7 @@ agent-web-console-chrome,
 #agent-console .message-line,
 #agent-console .message-body,
 #agent-console .message-content,
-#agent-console agent-console-routed-tokens {
+#agent-console agent-routed-tokens {
     white-space: normal;
 }
 
@@ -1811,13 +1811,13 @@ agent-web-console-chrome,
    the composer-attached band; the browser has room for the open card. */
 #agent-console [renderregion="menu"] > .console-panel,
 #agent-console [renderregion="dialog"] > .console-panel,
-#agent-console [renderregion="menu"] agent-console-approvals-panel > .console-panel,
-#agent-console [renderregion="dialog"] agent-console-approvals-panel > .console-panel,
+#agent-console [renderregion="menu"] approvals-panel > .console-panel,
+#agent-console [renderregion="dialog"] approvals-panel > .console-panel,
 #agent-console dialog-panel > .console-panel,
-#agent-console agent-console-pending-question-panel .console-panel.list-panel,
-#agent-console agent-console-approvals-panel .console-panel.list-panel,
-#agent-console agent-console-select-panel .console-panel.select-list,
-#agent-console agent-console-text-overlay-panel > .console-panel {
+#agent-console agent-pending-question-panel .console-panel.list-panel,
+#agent-console approvals-panel .console-panel.list-panel,
+#agent-console agent-select-panel .console-panel.select-list,
+#agent-console agent-text-overlay-panel > .console-panel {
     position: relative;
     width: fit-content;
     min-width: min(360px, 100%);
@@ -1841,10 +1841,10 @@ agent-web-console-chrome,
 /* Dialogs and menus keep their title/actions fixed; only the body, list or
    select rows scroll. */
 #agent-console dialog-panel > .console-panel > .dialog-body,
-#agent-console agent-console-text-overlay-panel > .console-panel > .dialog-body,
-#agent-console agent-console-pending-question-panel .console-panel.list-panel > .list,
-#agent-console agent-console-approvals-panel .console-panel.list-panel > .list,
-#agent-console agent-console-select-panel .console-panel.select-list > .select-shell > .select-rows,
+#agent-console agent-text-overlay-panel > .console-panel > .dialog-body,
+#agent-console agent-pending-question-panel .console-panel.list-panel > .list,
+#agent-console approvals-panel .console-panel.list-panel > .list,
+#agent-console agent-select-panel .console-panel.select-list > .select-shell > .select-rows,
 #agent-console [renderregion="menu"] .console-panel > .list,
 #agent-console [renderregion="menu"] .console-panel.select-list > .select-shell > .select-rows,
 #agent-console .settings-center-panel > .settings-rows {
@@ -1853,17 +1853,17 @@ agent-web-console-chrome,
 }
 
 #agent-console [renderregion="menu"] .console-panel.select-list > .select-shell,
-#agent-console agent-console-select-panel .console-panel.select-list > .select-shell {
+#agent-console agent-select-panel .console-panel.select-list > .select-shell {
     display: flex;
     flex-direction: column;
     min-height: 0;
 }
 
 #agent-console dialog-panel > .console-panel > .dialog-close,
-#agent-console agent-console-text-overlay-panel .dialog-close,
-#agent-console agent-console-pending-question-panel .dialog-close,
-#agent-console agent-console-approvals-panel .dialog-close,
-#agent-console agent-console-select-panel .dialog-close {
+#agent-console agent-text-overlay-panel .dialog-close,
+#agent-console agent-pending-question-panel .dialog-close,
+#agent-console approvals-panel .dialog-close,
+#agent-console agent-select-panel .dialog-close {
     position: absolute;
     top: 8px;
     right: 10px;
@@ -1882,7 +1882,7 @@ agent-web-console-chrome,
 }
 
 #agent-console dialog-panel > .console-panel > .dialog-title,
-#agent-console agent-console-text-overlay-panel > .console-panel > .dialog-title {
+#agent-console agent-text-overlay-panel > .console-panel > .dialog-title {
     padding: 0 28px 8px 0;
     margin-bottom: 8px;
     color: var(--agent-web-strong);
@@ -2721,12 +2721,12 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
 
 /* The browser keeps the settings popup above the composer but gives it the
    same card skin as the other dialogs instead of an inline flow row. */
-#agent-console .agent-console > [renderregion="dialog"] agent-console-settings-center-panel {
+#agent-console .agent-console > [renderregion="dialog"] agent-settings-center-panel {
     width: 100%;
     pointer-events: auto;
 }
 
-#agent-console .agent-console > [renderregion="dialog"] agent-console-settings-center-panel > .settings-center-panel {
+#agent-console .agent-console > [renderregion="dialog"] agent-settings-center-panel > .settings-center-panel {
     position: relative;
     width: min(760px, 100%);
     max-height: min(72vh, 660px);
@@ -2738,7 +2738,7 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
 }
 
-#agent-console .agent-console > [renderregion="dialog"] agent-console-settings-center-panel .dialog-close {
+#agent-console .agent-console > [renderregion="dialog"] agent-settings-center-panel .dialog-close {
     position: absolute;
     top: 8px;
     right: 10px;
@@ -2876,7 +2876,7 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
    must participate as a flex column with min-height:0. Otherwise the host's
    flex min-height:auto keeps the full content height, the fixed-height route
    surface clips it, and the internal scroll pane never gets a scrollbar. */
-#agent-console .agent-web-settings-mount > agent-console-settings-page {
+#agent-console .agent-web-settings-mount > agent-settings-page {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
@@ -3027,7 +3027,7 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
 
 /* The page hosts the rules card as a child component; the wrapper is only a
    mount point and must not create a line box of its own. */
-#agent-console agent-console-settings-approval-rules {
+#agent-console agent-settings-approval-rules {
     display: contents;
 }
 
@@ -3066,7 +3066,7 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
 }
 
 /* Data section: per-toolset schema compaction switches. */
-#agent-console agent-console-settings-tool-compaction {
+#agent-console agent-settings-tool-compaction {
     display: contents;
 }
 
@@ -3085,7 +3085,7 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
 }
 
 /* Data section: resolved runtime config card (same projection as /debug-config). */
-#agent-console agent-console-settings-diagnostics {
+#agent-console agent-settings-diagnostics {
     display: contents;
 }
 
@@ -3165,7 +3165,7 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
 }
 
 /* Integrations section: MCP servers card (list + inline settings.json editor). */
-#agent-console agent-console-settings-mcp {
+#agent-console agent-settings-mcp {
     display: contents;
 }
 
@@ -3209,7 +3209,7 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
 }
 
 /* Integrations section: hooks card (list + inline hooks.json editor). */
-#agent-console agent-console-settings-hooks {
+#agent-console agent-settings-hooks {
     display: contents;
 }
 
@@ -4291,13 +4291,13 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 
 #agent-console [renderregion="menu"] > .console-panel,
 #agent-console [renderregion="dialog"] > .console-panel,
-#agent-console [renderregion="menu"] agent-console-approvals-panel > .console-panel,
-#agent-console [renderregion="dialog"] agent-console-approvals-panel > .console-panel,
+#agent-console [renderregion="menu"] approvals-panel > .console-panel,
+#agent-console [renderregion="dialog"] approvals-panel > .console-panel,
 #agent-console dialog-panel > .console-panel,
-#agent-console agent-console-pending-question-panel .console-panel.list-panel,
-#agent-console agent-console-approvals-panel .console-panel.list-panel,
-#agent-console agent-console-select-panel .console-panel.select-list,
-#agent-console agent-console-text-overlay-panel > .console-panel {
+#agent-console agent-pending-question-panel .console-panel.list-panel,
+#agent-console approvals-panel .console-panel.list-panel,
+#agent-console agent-select-panel .console-panel.select-list,
+#agent-console agent-text-overlay-panel > .console-panel {
     border-radius: var(--agent-web-radius-lg) !important;
     box-shadow: var(--agent-web-shadow-pop);
 }
@@ -5795,7 +5795,7 @@ agent-web-workspace-files {
     min-width: 0;
     min-height: 0;
 }
-.agent-web-side-panel > agent-console-sidebar { display: contents; }
+.agent-web-side-panel > agent-sidebar { display: contents; }
 .agent-session-sidebar {
     flex: 1;
     min-width: 0;
@@ -7505,7 +7505,7 @@ agent-web-code-preview {
 
 /* Web renders the shared DOM review side panel; the terminal-only console
    review panel would duplicate every diff as raw text in the transcript. */
-#agent-console agent-console-review-panel {
+#agent-console agent-review-panel {
     display: none !important;
 }
 

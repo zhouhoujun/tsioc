@@ -7,9 +7,9 @@
  * documentElement). CSS variables cover the shell ink/surfaces; category hues
  * get a restrained per-scheme palette inspired by opencode's Context tab.
  */
-export type AgentWebContextColorMap = Record<string, string>;
+export type WebContextColorMap = Record<string, string>;
 
-export interface AgentWebContextTheme {
+export interface WebContextTheme {
     name: string;
     dark: boolean;
     bg: string;
@@ -29,8 +29,8 @@ export interface AgentWebContextTheme {
     tooltipBackground: string;
     tooltipBorder: string;
     tooltipShadow: string;
-    categoryColors: AgentWebContextColorMap;
-    breakdownColors: AgentWebContextColorMap;
+    categoryColors: WebContextColorMap;
+    breakdownColors: WebContextColorMap;
 }
 
 interface ThemeTokens {
@@ -73,35 +73,35 @@ const HIGH_CONTRAST_TOKENS: ThemeTokens = {
     accent: '#ff9900', success: '#00ff66', warning: '#ffdd00', danger: '#ff4d4d'
 };
 
-const DARK_CATEGORIES: AgentWebContextColorMap = {
+const DARK_CATEGORIES: WebContextColorMap = {
     compaction: '#7c93a1', shell: '#86b89a', agents: '#b096d6', codemode: '#90a6bd',
     files: '#7ba6d9', media: '#c094d6', chat: '#86c2d1', reasoning: '#d2aa6e',
     notices: '#9aa5b1', skills: '#d19bbf', cm_catalog: '#93a4d8', mcp: '#82c1b7',
     agents_local: '#d0ad74', agents_global: '#d0ad74', baseline: '#8f97a1', unattributed: '#6f7680'
 };
 
-const LIGHT_CATEGORIES: AgentWebContextColorMap = {
+const LIGHT_CATEGORIES: WebContextColorMap = {
     compaction: '#3f697b', shell: '#1f7a4d', agents: '#6a4fa3', codemode: '#44657f',
     files: '#1b6ec2', media: '#8a3fa8', chat: '#14798c', reasoning: '#9a6700',
     notices: '#57606a', skills: '#a23a7a', cm_catalog: '#4a5ea3', mcp: '#1b7a70',
     agents_local: '#8c5a00', agents_global: '#8c5a00', baseline: '#57606a', unattributed: '#6e7781'
 };
 
-const SOLARIZED_CATEGORIES: AgentWebContextColorMap = {
+const SOLARIZED_CATEGORIES: WebContextColorMap = {
     compaction: '#2aa198', shell: '#859900', agents: '#6c71c4', codemode: '#268bd2',
     files: '#268bd2', media: '#d33682', chat: '#2aa198', reasoning: '#b58900',
     notices: '#93a1a1', skills: '#d33682', cm_catalog: '#268bd2', mcp: '#2aa198',
     agents_local: '#b58900', agents_global: '#b58900', baseline: '#839496', unattributed: '#657b83'
 };
 
-const HIGH_CONTRAST_CATEGORIES: AgentWebContextColorMap = {
+const HIGH_CONTRAST_CATEGORIES: WebContextColorMap = {
     compaction: '#88ddff', shell: '#00ff66', agents: '#cc99ff', codemode: '#66ccff',
     files: '#66b3ff', media: '#ff99ff', chat: '#66ffee', reasoning: '#ffdd00',
     notices: '#dddddd', skills: '#ff99cc', cm_catalog: '#99bbff', mcp: '#66ffcc',
     agents_local: '#ffcc66', agents_global: '#ffcc66', baseline: '#ffffff', unattributed: '#aaaaaa'
 };
 
-function breakdownColors(categories: AgentWebContextColorMap, tokens: ThemeTokens): AgentWebContextColorMap {
+function breakdownColors(categories: WebContextColorMap, tokens: ThemeTokens): WebContextColorMap {
     return {
         system: categories.cm_catalog,
         user: categories.shell || tokens.success,
@@ -147,12 +147,12 @@ function readVar(style: CSSStyleDeclaration | null | undefined, name: string, fa
     }
 }
 
-export interface AgentWebContextThemeOptions {
+export interface WebContextThemeOptions {
     themeName?: string;
     document?: Document | null;
 }
 
-export function resolveAgentWebContextTheme(options: AgentWebContextThemeOptions = {}): AgentWebContextTheme {
+export function resolveWebContextTheme(options: WebContextThemeOptions = {}): WebContextTheme {
     const doc = options.document ?? (globalThis as { document?: Document }).document ?? null;
     const html = doc?.documentElement as HTMLElement | null | undefined;
     const attrTheme = String(html?.getAttribute?.('data-agent-theme') || '').trim();

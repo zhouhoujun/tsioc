@@ -6,7 +6,7 @@ import { NestedMessages } from '@tsdi/i18n';
  *
  * Kept apart from `agent-ui.i18n.panel.ts` so both catalogs stay inside the
  * source-size budget. Values mirror the English fallbacks used by
- * `AgentConsoleApprovalPanel`, so a host without a translator still renders
+ * `AgentApprovalPanel`, so a host without a translator still renders
  * the same copy.
  */
 export const AGENT_UI_APPROVAL_EN: NestedMessages = {

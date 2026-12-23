@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { bootstrapConsole } from '../src/AgentConsoleBootstrap';
+import { bootstrapConsole } from '../src/Bootstrap';
 
 /**
  * Regression for the browser mount: `app.state` mints (and tracks) a fresh

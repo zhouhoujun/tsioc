@@ -22,31 +22,31 @@ import {
     normalizeAgentWorkspaceIdentity
 } from '@tsdi/agent';
 import {
-    AgentConsoleComponent,
-    AgentConsoleEventBridge,
-    AgentConsoleInputHistoryStore,
-    AgentConsoleInputPanelComponent,
-    AgentConsoleSelectPanelComponent,
-    AgentConsoleStatusPanelComponent,
-    AgentConsoleApprovalRequest,
-    AgentConsoleSessionService,
-    AgentConsoleSessionState,
-    AgentConsoleSessionChoice,
-    AgentConsoleSessionProjectGroup,
-    AgentConsoleWorkspaceMentionsProvider,
-    AgentConsoleKeymap,
-    AgentConsoleKeymapStore,
-    AgentConsoleSettingsStore,
-    AgentConsoleThemeStore,
-    agentConsoleThemes,
+    AgentComponent,
+    EventBridge,
+    InputHistoryStore,
+    InputPanelComponent,
+    SelectPanelComponent,
+    StatusPanelComponent,
+    ApprovalRequest,
+    SessionService,
+    AgentSessionState,
+    SessionChoice,
+    SessionProjectGroup,
+    WorkspaceMentionsProvider,
+    Keymap,
+    KeymapStore,
+    SettingsStore,
+    ThemeStore,
+    consoleThemes,
     AGENT_CONSOLE_COMMAND_OUTPUT_RING_CAP,
     AGENT_CONSOLE_COMMAND_EXECUTION_RING_CAP,
-    reduceAgentConsoleCommandExecution,
+    reduceAgentCommandExecution,
     createBeginCommandExecutionAction,
     createCompleteCommandExecutionAction,
     createFailCommandExecutionAction,
     createLinkCommandOutputAction,
-    AgentConsoleCommandExecution
+    AgentCommandExecution
 } from '../src';
 import { runAgentUiOrmApp } from '../testing/agent-orm';
 import {TestFileAdapter, AudioCaptureStub, AudioPlaybackStub, RuntimeStub, FailingRuntimeStub, SchedulerStub, ToolRegistryStub, EventMulticasterStub, ApplicationContextStub, AppRpcStub, SessionServiceStub, createDeferred, createConsole, createConsoleParts, waitForCondition} from './_helpers';
@@ -62,7 +62,7 @@ export class VmVimKeymapTest {
 
     @Test('vim mode is disabled by default and does not intercept keys')
     async vimModeDisabledByDefault() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         expect(state.vimMode).toEqual(false);
         expect(state.inputMode).toEqual('insert');
         expect(state.handleVimKey('h')).toEqual(false);
@@ -71,7 +71,7 @@ export class VmVimKeymapTest {
 
     @Test('vim normal mode executes cursor and edit actions')
     async vimNormalModeExecutesCursorAndEditActions() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setVimMode(true);
         state.setInputMode('normal');
         state.setInput('abc');
@@ -93,7 +93,7 @@ export class VmVimKeymapTest {
 
     @Test('vim dd pending sequence deletes the input line')
     async vimDdPendingSequenceDeletesLine() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setVimMode(true);
         state.setInputMode('normal');
         state.setInput('abc');
@@ -110,7 +110,7 @@ export class VmVimKeymapTest {
 
     @Test('vim broken pending sequence resets without acting')
     async vimBrokenPendingSequenceResets() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setVimMode(true);
         state.setInputMode('normal');
         state.setInput('abc', 1);
@@ -124,7 +124,7 @@ export class VmVimKeymapTest {
 
     @Test('vim normal mode navigates input history with k and j')
     async vimNormalModeNavigatesHistory() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setVimMode(true);
         state.setInputMode('normal');
         state.inputHistoryController.push('first');
@@ -140,7 +140,7 @@ export class VmVimKeymapTest {
 
     @Test('vim insert mode passes keys through and exit returns to normal')
     async vimInsertModePassesThrough() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setVimMode(true);
         expect(state.inputMode).toEqual('insert');
         expect(state.handleVimKey('h')).toEqual(false);
@@ -159,7 +159,7 @@ export class VmVimKeymapTest {
 
     @Test('vim insert actions reposition the cursor before entering insert mode')
     async vimInsertActionsRepositionCursor() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setVimMode(true);
         state.setInputMode('normal');
         state.setInput('abc');
@@ -188,7 +188,7 @@ export class VmVimKeymapTest {
 
     @Test('terminal escape in vim insert mode returns to normal mode')
     async terminalEscapeReturnsToNormalMode() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setVimMode(true);
         expect(state.inputMode).toEqual('insert');
 
@@ -209,7 +209,7 @@ export class VmVimKeymapTest {
 
     @Test('terminal escape without vim keeps existing escape behavior')
     async terminalEscapeWithoutVimKeepsEscapeBehavior() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setInputMode('normal');
         expect(state.inputMode).toEqual('insert');
 
@@ -230,9 +230,9 @@ export class VmVimKeymapTest {
 
     @Test('input panel prompt shows a vim mode badge with the current mode')
     async inputPromptShowsVimBadge() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.inputPrompt = '>';
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const panel = new InputPanelComponent(state);
         expect(panel.inputPrompt).toEqual('>');
 
         state.setVimMode(true);
@@ -247,7 +247,7 @@ export class VmVimKeymapTest {
 
     @Test('vim custom keymap overrides, unsets, and resets bindings')
     async vimCustomKeymapOverrideUnsetReset() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setVimMode(true);
 
         expect(state.effectiveVimBindings.h).toEqual('cursor-left');
@@ -268,7 +268,7 @@ export class VmVimKeymapTest {
 
     @Test('vim binding setter rejects unknown actions')
     async vimBindingSetterRejectsUnknownActions() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         expect(state.setVimBinding('q', 'bogus-action')).toEqual(false);
         expect(state.setVimBinding('', 'delete-line')).toEqual(false);
         expect(state.effectiveVimBindings.q).toEqual(undefined);
@@ -315,7 +315,7 @@ export class VmVimKeymapTest {
 
     @Test('global keymap resolves defaults overrides and disabled defaults')
     async globalKeymapResolvesOverrides() {
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         expect(keymap.resolve('ctrl+x s')).toEqual('status');
         expect(keymap.resolve('ctrl+p')).toEqual('command-palette');
         expect(keymap.resolve('ctrl+x t')).toEqual('toggle-thinking');
@@ -333,7 +333,7 @@ export class VmVimKeymapTest {
     async globalKeymapStorePersistsWorkspaceBindings() {
         const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-ui-keymap-'));
         try {
-            const store = new AgentConsoleKeymapStore(new TestFileAdapter());
+            const store = new KeymapStore(new TestFileAdapter());
             await store.save(workspace, { 'ctrl+g': 'status', 'ctrl+x s': null });
             expect(await store.load(workspace)).toEqual({ 'ctrl+g': 'status', 'ctrl+x s': null });
         } finally {
@@ -345,7 +345,7 @@ export class VmVimKeymapTest {
     async themeStorePersistsWorkspaceTheme() {
         const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-ui-theme-'));
         try {
-            const store = new AgentConsoleThemeStore(new TestFileAdapter());
+            const store = new ThemeStore(new TestFileAdapter());
             await store.save(workspace, 'solarized');
             expect(await store.load(workspace)).toEqual('solarized');
         } finally {
@@ -357,7 +357,7 @@ export class VmVimKeymapTest {
     async consoleRestoresPersistedWorkspaceTheme() {
         const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-ui-theme-restore-'));
         try {
-            const store = new AgentConsoleThemeStore(new TestFileAdapter());
+            const store = new ThemeStore(new TestFileAdapter());
             await store.save(workspace, 'solarized');
             const component = createConsole(new RuntimeStub(), new SchedulerStub(), new ToolRegistryStub());
             component.configure({ workspace });
@@ -365,7 +365,7 @@ export class VmVimKeymapTest {
 
             await component.onInit();
 
-            expect(component.sessionState.theme).toEqual(agentConsoleThemes.solarized);
+            expect(component.sessionState.theme).toEqual(consoleThemes.solarized);
         } finally {
             fs.rmSync(workspace, { recursive: true, force: true });
         }
@@ -377,12 +377,12 @@ export class VmVimKeymapTest {
         await component.onInit();
 
         await (component as any).handleCommand('/theme light');
-        expect(component.sessionState.theme).toEqual(agentConsoleThemes.light);
+        expect(component.sessionState.theme).toEqual(consoleThemes.light);
         expect(component.notice).toEqual('Theme set to light.');
 
         await (component as any).handleCommand('/theme ultraviolet');
         expect(component.notice).toContain('Unknown theme');
-        expect(component.sessionState.theme).toEqual(agentConsoleThemes.light);
+        expect(component.sessionState.theme).toEqual(consoleThemes.light);
     }
 
     @Test('theme command opens a preset selector and applies its selection')
@@ -396,7 +396,7 @@ export class VmVimKeymapTest {
         await component.sessionState.confirmSelectMenu('high-contrast');
         await pending;
 
-        expect(component.sessionState.theme).toEqual(agentConsoleThemes['high-contrast']);
+        expect(component.sessionState.theme).toEqual(consoleThemes['high-contrast']);
         expect(component.notice).toEqual('Theme set to high-contrast.');
     }
 
@@ -439,7 +439,7 @@ export class VmVimKeymapTest {
     async settingsStorePersistsWorkspaceSettings() {
         const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-ui-settings-'));
         try {
-            const store = new AgentConsoleSettingsStore(new TestFileAdapter());
+            const store = new SettingsStore(new TestFileAdapter());
             await store.save(workspace, { language: 'zh-CN', vimMode: true, showThinking: false, thinkingLevel: 'high' });
             expect(await store.load(workspace)).toEqual({ language: 'zh-CN', vimMode: true, showThinking: false, thinkingLevel: 'high' });
         } finally {
@@ -451,7 +451,7 @@ export class VmVimKeymapTest {
     async consoleRestoresPersistedWorkspaceSettings() {
         const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-ui-settings-restore-'));
         try {
-            const store = new AgentConsoleSettingsStore(new TestFileAdapter());
+            const store = new SettingsStore(new TestFileAdapter());
             await store.save(workspace, { vimMode: true, showThinking: false });
             const component = createConsole(new RuntimeStub(), new SchedulerStub(), new ToolRegistryStub());
             component.configure({ workspace });
@@ -472,7 +472,7 @@ export class VmVimKeymapTest {
         try {
             const component = createConsole(new RuntimeStub(), new SchedulerStub(), new ToolRegistryStub());
             component.configure({ workspace });
-            const store = new AgentConsoleSettingsStore(new TestFileAdapter());
+            const store = new SettingsStore(new TestFileAdapter());
             (component as any).settingsStore = store;
             await component.onInit();
 
@@ -628,7 +628,7 @@ export class VmVimKeymapTest {
         try {
             const component = createConsole(new RuntimeStub(), new SchedulerStub(), new ToolRegistryStub());
             component.configure({ workspace });
-            const store = new AgentConsoleSettingsStore(new TestFileAdapter());
+            const store = new SettingsStore(new TestFileAdapter());
             (component as any).settingsStore = store;
             await component.onInit();
 
@@ -714,7 +714,7 @@ export class VmVimKeymapTest {
     async statusPanelHoverTriggersHealthPopover() {
         const component = createConsole(new RuntimeStub(), new SchedulerStub(), new ToolRegistryStub());
         await component.onInit();
-        const panel = new AgentConsoleStatusPanelComponent(component.sessionState);
+        const panel = new StatusPanelComponent(component.sessionState);
 
         expect(component.sessionState.healthPopoverVisible).toEqual(false);
         panel.onHoverEnter();
@@ -729,7 +729,7 @@ export class VmVimKeymapTest {
         try {
             const component = createConsole(new RuntimeStub(), new SchedulerStub(), new ToolRegistryStub());
             component.configure({ workspace });
-            const store = new AgentConsoleSettingsStore(new TestFileAdapter());
+            const store = new SettingsStore(new TestFileAdapter());
             (component as any).settingsStore = store;
             await component.onInit();
             expect(component.sessionState.showTimestamps).toEqual(true);
@@ -753,7 +753,7 @@ export class VmVimKeymapTest {
         try {
             const component = createConsole(new RuntimeStub(), new SchedulerStub(), new ToolRegistryStub());
             component.configure({ workspace });
-            const store = new AgentConsoleSettingsStore(new TestFileAdapter());
+            const store = new SettingsStore(new TestFileAdapter());
             (component as any).settingsStore = store;
             await component.onInit();
             expect(component.sessionState.showCriticalMarks).toEqual(false);
@@ -776,7 +776,7 @@ export class VmVimKeymapTest {
         try {
             const component = createConsole(new RuntimeStub(), new SchedulerStub(), new ToolRegistryStub());
             component.configure({ workspace });
-            const store = new AgentConsoleSettingsStore(new TestFileAdapter());
+            const store = new SettingsStore(new TestFileAdapter());
             (component as any).settingsStore = store;
             await component.onInit();
             expect(component.sessionState.timelineMode).toEqual(false);
@@ -807,7 +807,7 @@ export class VmVimKeymapTest {
         try {
             const component = createConsole(new RuntimeStub(), new SchedulerStub(), new ToolRegistryStub());
             component.configure({ workspace });
-            const store = new AgentConsoleSettingsStore(new TestFileAdapter());
+            const store = new SettingsStore(new TestFileAdapter());
             (component as any).settingsStore = store;
             await component.onInit();
 
@@ -833,7 +833,7 @@ export class VmVimKeymapTest {
     async consoleRestoresPersistedDisplayToggles() {
         const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-ui-display-restore-'));
         try {
-            const store = new AgentConsoleSettingsStore(new TestFileAdapter());
+            const store = new SettingsStore(new TestFileAdapter());
             await store.save(workspace, { showTimestamps: false, showToolOutput: false, showUsername: true, timelineMode: true });
             const component = createConsole(new RuntimeStub(), new SchedulerStub(), new ToolRegistryStub());
             component.configure({ workspace });
@@ -897,7 +897,7 @@ export class VmVimKeymapTest {
         expect(cancellations).toEqual(1);
         expect(state.inputMode).toEqual('insert');
 
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const panel = new InputPanelComponent(state);
         await panel.onKeydown({ key: 'Escape', ctrlKey: false, metaKey: false, preventDefault() {} } as KeyboardEvent);
         expect(cancellations).toEqual(2);
     }

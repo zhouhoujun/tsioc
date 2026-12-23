@@ -4,7 +4,7 @@ import {
     deleteReviewLineCommentFromSession,
     loadReviewLineCommentsForScope,
     saveReviewLineCommentToSession
-} from '../src/AgentConsoleReviewCommentHandlers';
+} from '../src/ReviewCommentHandlers';
 
 function createContext() {
     const calls: Array<{ method: string; payload: any }> = [];

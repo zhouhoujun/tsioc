@@ -1,14 +1,14 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { agentUiChinese, agentUiEnglish } from '../src/agent-ui.i18n';
-import { buildSelectedScheduledTaskCopyText, formatScheduledTimestamp } from '../src/AgentConsoleSessionNavigation';
+import { buildSelectedScheduledTaskCopyText, formatScheduledTimestamp } from '../src/SessionNavigation';
 import {
     describeScheduledTaskCron,
     describeScheduledTaskSchedule,
     formatScheduledTaskDetailLines,
     formatScheduledTaskDuration,
     formatScheduledTaskTimestamp
-} from '../src/AgentConsoleScheduledTaskFormat';
+} from '../src/ScheduledTaskFormat';
 
 function translateFrom(bundle: typeof agentUiEnglish) {
     return (key: string, params?: Record<string, any>) => {

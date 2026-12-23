@@ -4,29 +4,30 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentRef, ComponentsModule } from '@tsdi/components';
 import { TuiConsoleModule, TuiRenderer } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
+import { Module } from '@tsdi/ioc';
 import {
-    AgentConsoleComponent,
-    AgentConsoleSettingsCenterPanelComponent,
+    AgentComponent,
+    SettingsCenterPanelComponent,
     AgentUiModule
 } from '../src';
 
 /**
- * `runAgentTUI` mounts the console through an anonymous module that lists
+ * `runTUI` mounts the console through an anonymous module that lists
  * `AgentUiModule` in `imports`. Only the module's `exports` are visible to
  * that module's injector, so a declared panel missing from `exports` compiles
  * as an empty custom element: `/settings` set the state (and swallowed keys)
  * but painted nothing, which read as a frozen composer.
  */
 @Suite('agent console settings center module import')
-export class AgentConsoleSettingsCenterModuleImportTest {
+export class SettingsCenterModuleImportTest {
     ctx!: ApplicationContext;
 
     @Before()
     async init() {
         this.ctx = await Application.run({
             module: {
-                imports: [AgentModule, AgentUiModule, TuiConsoleModule, ComponentsModule],
-                bootstrap: [AgentConsoleComponent]
+                imports: [AgentUiModule, TuiConsoleModule, ComponentsModule],
+                bootstrap: [AgentComponent]
             }
         });
     }
@@ -36,13 +37,13 @@ export class AgentConsoleSettingsCenterModuleImportTest {
 
     @Test('/settings paints the settings dialog through the imported module')
     async rendersSettingsDialog() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setConsoleOptions({ messageLayout: 'viewport' });
         await (ref.instance as any).handleCommand('/settings');
         for (let index = 0; index < 40; index++) await Promise.resolve();
 
         expect(ref.instance.sessionState.settingsCenterOpen).toEqual(true);
-        const panel = ref.hostView.query(AgentConsoleSettingsCenterPanelComponent) as ComponentRef<AgentConsoleSettingsCenterPanelComponent>;
+        const panel = ref.hostView.query(SettingsCenterPanelComponent) as ComponentRef<SettingsCenterPanelComponent>;
         expect(panel).toBeTruthy();
         expect((panel.hostView.rootNodes[0] as any)?.childNodes?.length).toBeGreaterThan(0);
 
@@ -56,7 +57,7 @@ export class AgentConsoleSettingsCenterModuleImportTest {
 
     @Test('message templates and routed tokens survive the imported module')
     async rendersMessageTemplates() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setMessages([
             { id: 'u1', role: 'user', content: 'hello there', createdAt: 1 } as any,
             { id: 'a1', role: 'assistant', content: 'final answer text', createdAt: 2 } as any

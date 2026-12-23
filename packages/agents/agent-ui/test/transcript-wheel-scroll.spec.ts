@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { scrollAgentConsoleTranscript } from '../src/AgentConsoleTranscriptLayout';
+import { scrollTranscript } from '../src/TranscriptLayout';
 
 @Suite('transcript wheel scroll')
 export class TranscriptWheelScrollTest {
@@ -11,7 +11,7 @@ export class TranscriptWheelScrollTest {
             scroll: (delta: number) => { navigationCalls.push(delta); return true; }
         };
         let synced = 0;
-        scrollAgentConsoleTranscript(
+        scrollTranscript(
             { scrollViewport: () => false },
             navigation,
             () => { synced += 1; },
@@ -28,7 +28,7 @@ export class TranscriptWheelScrollTest {
         const navigation: any = {
             scroll: (delta: number) => { navigationCalls.push(delta); return true; }
         };
-        scrollAgentConsoleTranscript(
+        scrollTranscript(
             { scrollViewport: (value: number) => { rows.push(value); return true; } },
             navigation,
             () => undefined,
@@ -44,7 +44,7 @@ export class TranscriptWheelScrollTest {
         const navigation: any = {
             scroll: (delta: number) => { navigationCalls.push(delta); return true; }
         };
-        scrollAgentConsoleTranscript(undefined, navigation, () => undefined, -1);
+        scrollTranscript(undefined, navigation, () => undefined, -1);
         expect(navigationCalls).toEqual([-1]);
     }
 }

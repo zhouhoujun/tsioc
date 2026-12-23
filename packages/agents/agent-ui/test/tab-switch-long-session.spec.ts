@@ -4,7 +4,7 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { TuiRenderer, TuiTerminalSurface, TuiTemplateModule } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
+import { AgentComponent, AgentUiModule } from '../src';
 
 async function settle(times = 64): Promise<void> {
     for (let index = 0; index < times; index++) {
@@ -27,9 +27,9 @@ function messages(prefix: string, count: number): any[] {
  * the wall-clock numbers are printed as an advisory for humans.
  */
 @Suite('agent console long session tab switch budget')
-export class AgentConsoleLongSessionTabSwitchBudgetTest {
+export class LongSessionTabSwitchBudgetTest {
     ctx!: ApplicationContext;
-    ref!: ComponentRef<AgentConsoleComponent>;
+    ref!: ComponentRef<AgentComponent>;
     surface!: TuiTerminalSurface;
     instance!: any;
     state!: any;
@@ -41,7 +41,7 @@ export class AgentConsoleLongSessionTabSwitchBudgetTest {
         this.ctx = await Application.run(AgentModule, {
             deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
         });
-        this.ref = this.ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: this.ctx });
+        this.ref = this.ctx.get(ComponentFactory).create(AgentComponent, { injector: this.ctx });
         await this.ref.render();
         this.instance = this.ref.instance;
         this.state = this.instance.sessionState;

@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { resolveAgentToolLabel, formatToolCallLabel, describeStreamEventContent } from '../src/AgentConsoleStreamHelpers';
+import { resolveToolLabel, formatToolCallLabel, describeStreamEventContent } from '../src/StreamHelpers';
 import { agentUiEnglish, agentUiChinese } from '../src/agent-ui.i18n';
 
 function translateFrom(bundle: typeof agentUiEnglish) {
@@ -31,21 +31,21 @@ const zh = { translate: translateFrom(agentUiChinese) };
  * fallback. Labels must never render a raw `agent.tool.*` key.
  */
 @Suite('agent-ui tool label i18n (no raw key leak)')
-export class AgentUiToolLabelI18nTest {
+export class UiToolLabelI18nTest {
     @Test('maps known tools and humanizes unknown ones instead of leaking the key')
     labels() {
-        expect(resolveAgentToolLabel(en, 'read_file')).toEqual('Read file');
-        expect(resolveAgentToolLabel(en, 'parallel_spawn')).toEqual('Run parallel tasks');
-        expect(resolveAgentToolLabel(zh, 'parallel_spawn')).toEqual('并行执行任务');
+        expect(resolveToolLabel(en, 'read_file')).toEqual('Read file');
+        expect(resolveToolLabel(en, 'parallel_spawn')).toEqual('Run parallel tasks');
+        expect(resolveToolLabel(zh, 'parallel_spawn')).toEqual('并行执行任务');
 
         // Unknown/dynamic tool (e.g. an MCP tool): humanized, never the raw key.
-        const unknown = resolveAgentToolLabel(en, 'mcp.demo.echo');
+        const unknown = resolveToolLabel(en, 'mcp.demo.echo');
         expect(unknown).not.toContain('agent.tool.');
         expect(unknown).toEqual('mcp demo echo');
 
         // No translator at all: still humanized, never empty.
-        expect(resolveAgentToolLabel(undefined, 'parallel_spawn')).toEqual('parallel spawn');
-        expect(resolveAgentToolLabel(en, '')).toEqual('');
+        expect(resolveToolLabel(undefined, 'parallel_spawn')).toEqual('parallel spawn');
+        expect(resolveToolLabel(en, '')).toEqual('');
     }
 
     @Test('tool rows never render a raw agent.tool key')

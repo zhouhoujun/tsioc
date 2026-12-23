@@ -1,8 +1,8 @@
 import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleComponent, AgentConsoleEventBridge, AgentConsoleSessionService, AgentConsoleSessionState } from '../src';
-import { AgentEditorBridge } from '../src/AgentEditorBridge';
+import { AgentComponent, EventBridge, SessionService, AgentSessionState } from '../src';
+import { EditorBridge } from '../src/EditorBridge';
 
 class RuntimeStub {
     async runTurn(sessionId: string, input: string): Promise<any> {
@@ -37,7 +37,7 @@ class FakeAppRpc {
     }
 }
 
-class FakeEditorBridge implements AgentEditorBridge {
+class FakeEditorBridge implements EditorBridge {
     readonly available: boolean;
     opened: string[] = [];
     result: { content?: string; cancelled?: boolean } = { content: 'edited-draft' };
@@ -53,17 +53,17 @@ class FakeEditorBridge implements AgentEditorBridge {
 }
 
 function createEditorConsole(editor: FakeEditorBridge | null): {
-    state: AgentConsoleSessionState;
-    component: AgentConsoleComponent;
+    state: AgentSessionState;
+    component: AgentComponent;
     editor: FakeEditorBridge | null;
 } {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: 'active-1' } as any);
     const runtime = new RuntimeStub() as any;
     const rpc = new FakeAppRpc();
-    const sessionService = new AgentConsoleSessionService(rpc as any, null);
-    const bridge = new AgentConsoleEventBridge(state, runtime, null, rpc as any, null);
-    const component = new AgentConsoleComponent(
+    const sessionService = new SessionService(rpc as any, null);
+    const bridge = new EventBridge(state, runtime, null, rpc as any, null);
+    const component = new AgentComponent(
         state,
         runtime,
         new SchedulerStub() as any,

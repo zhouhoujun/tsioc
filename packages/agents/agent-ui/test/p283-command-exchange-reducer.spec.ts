@@ -1,19 +1,19 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
-    reduceAgentConsoleCommandExecution,
+    reduceAgentCommandExecution,
     createBeginCommandExecutionAction,
     createCompleteCommandExecutionAction,
     createFailCommandExecutionAction,
     InMemoryCommandExecutionControl,
-    AgentConsoleCommandExecution,
+    AgentCommandExecution,
     normalizeCommandExchangeEnvelope,
     commandExchangeKey
 } from '@tsdi/agent';
-import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
+import { AgentSessionState } from '../src/AgentSessionState';
 
-function createState(): AgentConsoleSessionState {
-    return new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function createState(): AgentSessionState {
+    return new AgentSessionState(new InMemoryCommandExecutionControl());
 }
 
 @Suite('P283 command exchange reducer')
@@ -21,8 +21,8 @@ export class P283CommandExchangeReducerTest {
 
     @Test('begin stamps sequence, attempt=1, and sessionEpoch on fresh entry')
     beginStampsEnvelopeFields() {
-        let state: AgentConsoleCommandExecution[] = [];
-        state = reduceAgentConsoleCommandExecution(
+        let state: AgentCommandExecution[] = [];
+        state = reduceAgentCommandExecution(
             state,
             createBeginCommandExecutionAction('cmd-1', '/usage', '', 'session-A', Date.now(), 7, 3)
         );
@@ -35,18 +35,18 @@ export class P283CommandExchangeReducerTest {
 
     @Test('retry increments attempt and resets to running without duplicating')
     retryIncrementsAttempt() {
-        let state: AgentConsoleCommandExecution[] = [];
-        state = reduceAgentConsoleCommandExecution(
+        let state: AgentCommandExecution[] = [];
+        state = reduceAgentCommandExecution(
             state,
             createBeginCommandExecutionAction('cmd-1', '/usage', 'old', 'session-A', 1000, 1, 1)
         );
-        state = reduceAgentConsoleCommandExecution(
+        state = reduceAgentCommandExecution(
             state,
             createCompleteCommandExecutionAction('cmd-1', 'succeeded', 2000)
         );
         expect(state[0].status).toEqual('succeeded');
 
-        state = reduceAgentConsoleCommandExecution(
+        state = reduceAgentCommandExecution(
             state,
             createBeginCommandExecutionAction('cmd-1', '/usage', 'new', 'session-A', 3000, 5, 2)
         );
@@ -63,18 +63,18 @@ export class P283CommandExchangeReducerTest {
 
     @Test('retry after failed also increments attempt')
     retryAfterFailedIncrementsAttempt() {
-        let state: AgentConsoleCommandExecution[] = [];
-        state = reduceAgentConsoleCommandExecution(
+        let state: AgentCommandExecution[] = [];
+        state = reduceAgentCommandExecution(
             state,
             createBeginCommandExecutionAction('cmd-1', '/search', 'q', 's', 1000, 1, 0)
         );
-        state = reduceAgentConsoleCommandExecution(
+        state = reduceAgentCommandExecution(
             state,
             createFailCommandExecutionAction('cmd-1', 'network error', true, 2000)
         );
         expect(state[0].status).toEqual('failed');
 
-        state = reduceAgentConsoleCommandExecution(
+        state = reduceAgentCommandExecution(
             state,
             createBeginCommandExecutionAction('cmd-1', '/search', 'q', 's', 3000, 4, 0)
         );
@@ -87,18 +87,18 @@ export class P283CommandExchangeReducerTest {
 
     @Test('retry after cancelled also increments attempt')
     retryAfterCancelledIncrementsAttempt() {
-        let state: AgentConsoleCommandExecution[] = [];
-        state = reduceAgentConsoleCommandExecution(
+        let state: AgentCommandExecution[] = [];
+        state = reduceAgentCommandExecution(
             state,
             createBeginCommandExecutionAction('cmd-1', '/ping', '', 's', 1000, 1, 0)
         );
-        state = reduceAgentConsoleCommandExecution(
+        state = reduceAgentCommandExecution(
             state,
             createCompleteCommandExecutionAction('cmd-1', 'cancelled', 2000)
         );
         expect(state[0].status).toEqual('cancelled');
 
-        state = reduceAgentConsoleCommandExecution(
+        state = reduceAgentCommandExecution(
             state,
             createBeginCommandExecutionAction('cmd-1', '/ping', '', 's', 3000, 2, 0)
         );
@@ -108,12 +108,12 @@ export class P283CommandExchangeReducerTest {
 
     @Test('begin with same requestId while running is a no-op')
     duplicateRunningIsNoOp() {
-        let state: AgentConsoleCommandExecution[] = [];
-        state = reduceAgentConsoleCommandExecution(
+        let state: AgentCommandExecution[] = [];
+        state = reduceAgentCommandExecution(
             state,
             createBeginCommandExecutionAction('cmd-1', '/usage', '', 'session-A', 1000, 1, 0)
         );
-        state = reduceAgentConsoleCommandExecution(
+        state = reduceAgentCommandExecution(
             state,
             createBeginCommandExecutionAction('cmd-1', '/usage', '', 'session-A', 2000, 2, 1)
         );
@@ -124,16 +124,16 @@ export class P283CommandExchangeReducerTest {
 
     @Test('sequence is monotonically increasing across distinct entries')
     sequenceMonotonicallyIncreasing() {
-        let state: AgentConsoleCommandExecution[] = [];
-        state = reduceAgentConsoleCommandExecution(
+        let state: AgentCommandExecution[] = [];
+        state = reduceAgentCommandExecution(
             state,
             createBeginCommandExecutionAction('cmd-1', '/a', '', 's', Date.now(), 1, 0)
         );
-        state = reduceAgentConsoleCommandExecution(
+        state = reduceAgentCommandExecution(
             state,
             createBeginCommandExecutionAction('cmd-2', '/b', '', 's', Date.now(), 2, 0)
         );
-        state = reduceAgentConsoleCommandExecution(
+        state = reduceAgentCommandExecution(
             state,
             createBeginCommandExecutionAction('cmd-3', '/c', '', 's', Date.now(), 3, 0)
         );
@@ -144,17 +144,17 @@ export class P283CommandExchangeReducerTest {
 
     @Test('complete and fail still ignore terminal entries')
     completeStillIgnoresTerminal() {
-        let state: AgentConsoleCommandExecution[] = [];
-        state = reduceAgentConsoleCommandExecution(
+        let state: AgentCommandExecution[] = [];
+        state = reduceAgentCommandExecution(
             state,
             createBeginCommandExecutionAction('cmd-1', '/x', '', 's', Date.now(), 1, 0)
         );
-        state = reduceAgentConsoleCommandExecution(
+        state = reduceAgentCommandExecution(
             state,
             createCompleteCommandExecutionAction('cmd-1', 'succeeded', Date.now())
         );
         const terminal = state[0];
-        state = reduceAgentConsoleCommandExecution(
+        state = reduceAgentCommandExecution(
             state,
             createFailCommandExecutionAction('cmd-1', 'late', true, Date.now())
         );
@@ -164,22 +164,22 @@ export class P283CommandExchangeReducerTest {
 
     @Test('retry clears outputIds from previous attempt')
     retryClearsOutputIds() {
-        let state: AgentConsoleCommandExecution[] = [];
-        state = reduceAgentConsoleCommandExecution(
+        let state: AgentCommandExecution[] = [];
+        state = reduceAgentCommandExecution(
             state,
             createBeginCommandExecutionAction('cmd-1', '/x', '', 's', Date.now(), 1, 0)
         );
-        state = reduceAgentConsoleCommandExecution(
+        state = reduceAgentCommandExecution(
             state,
             { type: 'linkOutput', requestId: 'cmd-1', outputId: 'out-1' }
         );
         expect(state[0].outputIds).toEqual(['out-1']);
 
-        state = reduceAgentConsoleCommandExecution(
+        state = reduceAgentCommandExecution(
             state,
             createCompleteCommandExecutionAction('cmd-1', 'cancelled', Date.now())
         );
-        state = reduceAgentConsoleCommandExecution(
+        state = reduceAgentCommandExecution(
             state,
             createBeginCommandExecutionAction('cmd-1', '/x', '', 's', Date.now(), 2, 0)
         );

@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleComponent, AgentConsoleEventBridge, AgentConsoleSessionService, AgentConsoleSessionState } from '../src';
+import { AgentComponent, EventBridge, SessionService, AgentSessionState } from '../src';
 import { InMemoryCommandExecutionControl, paginateSessionMessages } from '@tsdi/agent';
 
 class RuntimeStub {
@@ -69,17 +69,17 @@ class FakeAppRpc {
 }
 
 function createLifecycleConsole(): {
-    state: AgentConsoleSessionState;
-    component: AgentConsoleComponent;
+    state: AgentSessionState;
+    component: AgentComponent;
     rpc: FakeAppRpc;
 } {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: 'active-1' } as any);
     const runtime = new RuntimeStub() as any;
     const rpc = new FakeAppRpc();
-    const sessionService = new AgentConsoleSessionService(rpc as any, null);
-    const bridge = new AgentConsoleEventBridge(state, runtime, null, rpc as any, null);
-    const component = new AgentConsoleComponent(
+    const sessionService = new SessionService(rpc as any, null);
+    const bridge = new EventBridge(state, runtime, null, rpc as any, null);
+    const component = new AgentComponent(
         state,
         runtime,
         new SchedulerStub() as any,
@@ -116,7 +116,7 @@ export class SessionLifecycleCommandTest {
 
     @Test('a cancelled turn clears the turn clock so the next turn restarts at zero')
     cancelledTurnResetsTurnClock() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setStatus('running');
         expect(state.turnStartedAt).toBeGreaterThan(0);
 
@@ -192,7 +192,7 @@ export class SessionLifecycleCommandTest {
             },
             listSections: async () => [{ id: 'section-1', label: 'Section' }]
         };
-        const service = new AgentConsoleSessionService(null, store as any, null);
+        const service = new SessionService(null, store as any, null);
 
         const tail = await service.loadMessagesPage('s1', undefined, { limit: 2 });
         expect(getCalls).toEqual(0);
@@ -227,7 +227,7 @@ export class SessionLifecycleCommandTest {
             getMessages: async () => { calls.push('runtime.getMessages'); return all; },
             getSessionGoal: async () => ({ goal: 'paged' })
         };
-        const service = new AgentConsoleSessionService(null, store as any, runtime as any);
+        const service = new SessionService(null, store as any, runtime as any);
 
         const page = await service.loadMessagesPage('s1', undefined, { limit: 2 });
         expect(calls).toEqual(['page:{"limit":2}']);
@@ -266,7 +266,7 @@ export class SessionLifecycleCommandTest {
                 return ids ? facts.filter(fact => ids.includes(fact.sessionId)) : facts;
             }
         };
-        const service = new AgentConsoleSessionService(null, store as any, null);
+        const service = new SessionService(null, store as any, null);
 
         const sessions = await service.listSessions('s1');
         expect(sessions.map(session => session.id)).toEqual(['s1', 's2']);

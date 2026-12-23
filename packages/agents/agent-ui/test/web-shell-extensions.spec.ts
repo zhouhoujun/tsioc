@@ -1,13 +1,13 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentWebShellComponent } from '../web/shell';
-import { buildAgentWebExtensionItems } from '../src/AgentSessionMenuModel';
+import { WebShellComponent } from '../web/shell';
+import { buildWebExtensionItems } from '../src/SessionMenuModel';
 
 @Suite('web shell extensions menu')
 export class WebShellExtensionsTest {
     @Test('counts MCP, plugins and skills from live console state with fallbacks')
     counts() {
-        const fromCatalog = buildAgentWebExtensionItems({
+        const fromCatalog = buildWebExtensionItems({
             mentionCatalog: [{ kind: 'skill' }, { kind: 'skill' }, { kind: 'plugin' }],
             tools: [{ name: 'mcp.server_a.list' }, { name: 'terminal' }],
             settingsPlugins: [{ id: 'ignored-because-catalog-wins' }, { id: 'second' }],
@@ -17,7 +17,7 @@ export class WebShellExtensionsTest {
         expect(fromCatalog.map(item => item.count)).toEqual([1, 1, 2]);
         expect(fromCatalog.map(item => item.icon)).toEqual(['mcp', 'puzzle', 'graduation-cap']);
 
-        const fromSettings = buildAgentWebExtensionItems({
+        const fromSettings = buildWebExtensionItems({
             mentionCatalog: [],
             settingsPlugins: [{ id: 'p1' }, { id: 'p2' }],
             settingsSkills: [{ id: 's1' }],
@@ -35,7 +35,7 @@ export class WebShellExtensionsTest {
         const catalog: any = {};
         const workspace: any = {};
         const consoleHost: any = { command: async () => true, hasConsole: false };
-        const shell = new AgentWebShellComponent(router, catalog, workspace, consoleHost, { baseUrl: 'http://rpc.local', workspace: 'test-workspace' } as any);
+        const shell = new WebShellComponent(router, catalog, workspace, consoleHost, { baseUrl: 'http://rpc.local', workspace: 'test-workspace' } as any);
         shell.openExtensions('skills');
         expect(shell.sessionMenuOpen).toEqual(false);
         expect(navigated).toEqual(['/settings?section=skills']);

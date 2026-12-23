@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { handleMessage, handleTeams, resolveCrossSessionTarget } from '../src/AgentConsoleSessionCommandHandlers';
+import { handleMessage, handleTeams, resolveCrossSessionTarget } from '../src/SessionCommandHandlers';
 
 function buildCtx(options: { fail?: boolean; selectValue?: string } = {}) {
     const sent: Array<{ sessionId: string; text: string; wake?: boolean; fromSessionId?: string }> = [];

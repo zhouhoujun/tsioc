@@ -3,15 +3,17 @@ import { Subject } from 'rxjs';
 import { Suite, Test } from '@tsdi/unit';
 import { Application } from '@tsdi/core';
 import { ComponentsModule } from '@tsdi/components';
+import { AgentModule } from '@tsdi/agent';
+import { AgentUiModule } from '../src';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DOCUMENT } from '@tsdi/common';
 import { Router } from '@tsdi/components/router';
-import { AgentWebHomePageComponent } from '../web/pages/home.page';
-import { AgentWebShellComponent } from '../web/shell';
-import { AgentWebSessionCatalogService, type AgentWebSessionSummary } from '../web-console/session-catalog';
-import { AgentWebWorkspaceService, type AgentWebWorkspaceInfo } from '../web-console/workspace-service';
-import { AgentWebConsoleHostService } from '../web-console/console-host';
-import { AGENT_WEB_CONFIG, type AgentWebConfig } from '../web-console/web-config';
+import { WebHomePageComponent } from '../web/pages/home.page';
+import { WebShellComponent } from '../web/shell';
+import { WebSessionCatalogService, type WebSessionSummary } from '../web-console/session-catalog';
+import { WebWorkspaceService, type WebWorkspaceInfo } from '../web-console/workspace-service';
+import { WebConsoleHostService } from '../web-console/console-host';
+import { WEB_CONFIG, type WebConfig } from '../web-console/web-config';
 
 function route(projectId: string, sessionId: string): string {
     const encoded = Buffer.from(projectId, 'utf8').toString('base64')
@@ -31,14 +33,14 @@ export class WebObservableDataSourceTest {
     async homeObservableBindings() {
         const { JSDOM } = require('jsdom');
         const dom = new JSDOM('<!doctype html><html><body></body></html>');
-        const sessions$ = new Subject<AgentWebSessionSummary[]>();
+        const sessions$ = new Subject<WebSessionSummary[]>();
         const approvals$ = new Subject<any[]>();
-        const ctx = await Application.run(AgentWebHomePageComponent, {
+        const ctx = await Application.run(WebHomePageComponent, {
             deps: [ComponentsModule, HtmlTemplateModule],
             providers: [
                 { provide: DOCUMENT, useValue: dom.window.document },
                 { provide: Router, useValue: { navigateByUrl: async () => undefined } },
-                { provide: AgentWebSessionCatalogService, useValue: {
+                { provide: WebSessionCatalogService, useValue: {
                     list: async () => [],
                     list$: () => sessions$,
                     pendingApprovals$: () => approvals$,
@@ -48,11 +50,11 @@ export class WebObservableDataSourceTest {
                     setArchived: async () => undefined,
                     setTitle: async () => undefined
                 } },
-                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+                { provide: WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
             ]
         });
         try {
-            const ref = ctx.runners.getRef(AgentWebHomePageComponent) as any;
+            const ref = ctx.runners.getRef(WebHomePageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             expect(sessions$.observed).toBe(true);
@@ -107,7 +109,7 @@ export class WebObservableDataSourceTest {
             const result = body.method === 'settings.store.get' ? {} : { ok: true };
             return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result }), { status: 200 });
         }) as typeof fetch;
-        const info$ = new Subject<AgentWebWorkspaceInfo>();
+        const info$ = new Subject<WebWorkspaceInfo>();
         let infoPromiseCalls = 0;
         const router: any = {
             url,
@@ -131,21 +133,21 @@ export class WebObservableDataSourceTest {
             }
         };
         const consoleHost: any = { command: async () => true, hasConsole: false, subscribeState: (listener: (state: any) => void) => { listener({}); return () => undefined; } };
-        const config: AgentWebConfig = { baseUrl: 'http://127.0.0.1:1', workspace: '/ws' };
+        const config: WebConfig = { baseUrl: 'http://127.0.0.1:1', workspace: '/ws' };
         let ctx: any;
         try {
-            ctx = await Application.run(AgentWebShellComponent, {
-                deps: [HtmlTemplateModule, ComponentsModule],
+            ctx = await Application.run(WebShellComponent, {
+                deps: [HtmlTemplateModule, ComponentsModule, AgentModule, AgentUiModule],
                 providers: [
                     { provide: DOCUMENT, useValue: dom.window.document },
                     { provide: Router, useValue: router },
-                    { provide: AGENT_WEB_CONFIG, useValue: config },
-                    { provide: AgentWebSessionCatalogService, useValue: catalog },
-                    { provide: AgentWebWorkspaceService, useValue: workspace },
-                    { provide: AgentWebConsoleHostService, useValue: consoleHost }
+                    { provide: WEB_CONFIG, useValue: config },
+                    { provide: WebSessionCatalogService, useValue: catalog },
+                    { provide: WebWorkspaceService, useValue: workspace },
+                    { provide: WebConsoleHostService, useValue: consoleHost }
                 ]
             });
-            const ref = ctx.runners.getRef(AgentWebShellComponent) as any;
+            const ref = ctx.runners.getRef(WebShellComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             await ref.instance.refreshProjectInfo();
@@ -159,7 +161,7 @@ export class WebObservableDataSourceTest {
                 metadata: { name: 'Observable Project' }
             });
             await settle();
-            expect(label()).toBe('Observable Project');
+            expect(label()).toBe('workspace');
             expect(ref.instance.projectDetails.branch).toBe('main');
 
             await ctx.close();

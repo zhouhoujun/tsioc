@@ -7,13 +7,13 @@
  */
 import {
     AgentUiConfigService,
-    AgentConsoleSessionState,
+    AgentSessionState,
     formatAgentUiNoticeFromContext
 } from '@tsdi/agent-ui';
 import {
-    runAgentConsole as runConsoleTui,
+    runAgent as runConsoleTui,
     createDefaultConsoleUi,
-    AgentConsoleLaunchTarget,
+    AgentLaunchTarget,
     notifyConsoleHost
 } from '@tsdi/agent-ui/console';
 import {
@@ -44,7 +44,7 @@ import { tmpdir } from 'os';
 import { join, resolve } from 'path';
 
 // Re-export types for backward compatibility
-export { AgentConsoleLaunchTarget as AgentCliUiTarget } from '@tsdi/agent-ui/console';
+export { AgentLaunchTarget as AgentCliUiTarget } from '@tsdi/agent-ui/console';
 
 export interface AgentAttachOptions extends AgentCliOptions {
     gatewayUrl?: string;
@@ -83,22 +83,22 @@ export async function runAgentAttach(
     explicitUrl: string | undefined,
     options: AgentAttachOptions,
     discoverer?: AgentGatewayDiscoverer,
-    runner: (options: AgentCliOptions) => Promise<any> = runAgentConsole
+    runner: (options: AgentCliOptions) => Promise<any> = runAgent
 ): Promise<string> {
     const gatewayUrl = await resolveAgentAttachUrl(explicitUrl, options, discoverer);
     await runner({ ...options, gatewayUrl } as AgentCliOptions);
     return gatewayUrl;
 }
 
-export function createDefaultAgentCliConsoleUi(): AgentConsoleLaunchTarget {
+export function createDefaultAgentCliConsoleUi(): AgentLaunchTarget {
     return createDefaultConsoleUi();
 }
 
-export async function runAgentConsole(
+export async function runAgent(
     options: AgentCliOptions = {},
     agentOptions: any = {},
     extraProviders: any[] = [],
-    ui: AgentConsoleLaunchTarget = createDefaultConsoleUi()
+    ui: AgentLaunchTarget = createDefaultConsoleUi()
 ): Promise<void> {
     const config = new AgentUiConfigService(new CliAgentUiConfigReader(), options);
     const resolved = config.resolve(options);
@@ -212,7 +212,7 @@ export async function runAgentConsole(
             // Re-enter this launcher in-process once the old app has restored
             // the terminal. A child process would outlive the shell's job and
             // race the interactive shell for the TTY.
-            void runAgentConsole({ ...options, session: sessionId }, agentOptions, extraProviders, ui);
+            void runAgent({ ...options, session: sessionId }, agentOptions, extraProviders, ui);
         }
     });
 
@@ -229,7 +229,7 @@ export async function runAgentConsole(
         const notice = (key: string, params?: Record<string, any>) => {
             const text = formatAgentUiNoticeFromContext(ctx, key, params);
             if (!notifyConsoleHost(ctx, text)) {
-                ctx?.get?.(AgentConsoleSessionState)?.setNotice(text);
+                ctx?.get?.(AgentSessionState)?.setNotice(text);
             }
         };
         if (!manager) {

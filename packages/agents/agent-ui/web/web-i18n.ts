@@ -1,13 +1,13 @@
 import { agentUiChinese, agentUiEnglish } from '../src/agent-ui.i18n';
-import type { AgentUiTranslator } from '../src/agent-ui.i18n';
-import { AGENT_WEB_APP_TITLE, formatAgentWebDocumentTitle } from '../web-console/document-title';
-export { AGENT_WEB_APP_TITLE };
+import type { UiTranslator } from '../src/agent-ui.i18n';
+import { WEB_APP_TITLE, formatWebDocumentTitle } from '../web-console/document-title';
+export { WEB_APP_TITLE };
 
-export type AgentWebLocale = 'en' | 'zh-CN';
+export type WebLocale = 'en' | 'zh-CN';
 
 type Bundle = typeof agentUiEnglish;
 
-function bundleFor(locale: AgentWebLocale): Bundle {
+function bundleFor(locale: WebLocale): Bundle {
     return (locale === 'zh-CN' ? agentUiChinese : agentUiEnglish) as Bundle;
 }
 
@@ -15,25 +15,25 @@ function lookup(bundle: Bundle, key: string): string | undefined {
     return String(key).split('.').reduce<any>((value, part) => value?.[part], bundle.messages)?.toString();
 }
 
-export interface AgentWebTranslator {
-    readonly state: AgentWebLocaleState;
-    readonly locale: AgentWebLocale;
+export interface WebTranslator {
+    readonly state: WebLocaleState;
+    readonly locale: WebLocale;
     text(key: string, params?: Record<string, unknown>): string;
     relativeTime(timestamp: number): string;
 }
 
-export function resolveAgentWebLocale(requested?: string): AgentWebLocale {
+export function resolveWebLocale(requested?: string): WebLocale {
     const value = String(requested || (typeof navigator !== 'undefined' ? navigator.language : '')).toLowerCase();
     return value.startsWith('zh') ? 'zh-CN' : 'en';
 }
 
-export interface AgentWebLocaleState { locale: string; }
+export interface WebLocaleState { locale: string; }
 
-export function createAgentWebTranslator(requested?: string | AgentWebLocaleState): AgentWebTranslator {
-    const state = typeof requested === 'object' ? requested : { locale: resolveAgentWebLocale(requested) };
+export function createWebTranslator(requested?: string | WebLocaleState): WebTranslator {
+    const state = typeof requested === 'object' ? requested : { locale: resolveWebLocale(requested) };
     return {
         state,
-        get locale() { return resolveAgentWebLocale(this.state.locale); },
+        get locale() { return resolveWebLocale(this.state.locale); },
         text(key: string, params?: Record<string, unknown>): string {
             let value = lookup(bundleFor(this.locale), `agent.web.${key}`) || lookup(bundleFor('en'), `agent.web.${key}`) || key;
             for (const [name, replacement] of Object.entries(params || {})) {
@@ -57,7 +57,7 @@ export function createAgentWebTranslator(requested?: string | AgentWebLocaleStat
  * schedule wording) for web pages that reuse panel formatters. Missing keys
  * return undefined so `formatAgentPanelLabel` can use its English fallback.
  */
-export function createAgentWebPanelTranslator(locale: AgentWebLocale): AgentUiTranslator {
+export function createWebPanelTranslator(locale: WebLocale): UiTranslator {
     const bundle = bundleFor(locale);
     return {
         currentLocale: locale,
@@ -77,10 +77,10 @@ export function createAgentWebPanelTranslator(locale: AgentWebLocale): AgentUiTr
  * The session console writes a richer dynamic title through its surface; the
  * top-level pages own the document title so tabs are distinguishable.
  */
-export function setAgentWebDocumentTitle(translator: AgentWebTranslator, key: string): void {
+export function setWebDocumentTitle(translator: WebTranslator, key: string): void {
     const doc = (globalThis as { document?: { title?: string } }).document;
     if (!doc) {
         return;
     }
-    doc.title = formatAgentWebDocumentTitle(translator.text(key));
+    doc.title = formatWebDocumentTitle(translator.text(key));
 }

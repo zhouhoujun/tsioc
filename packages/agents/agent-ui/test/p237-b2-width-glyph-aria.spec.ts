@@ -4,7 +4,7 @@ import {
     getDisplayWidth,
     sliceByDisplayWidth,
     fitByDisplayWidth,
-    renderAgentConsoleMessageItems,
+    renderMessageItems,
     truncateTimelineEventRowContent,
     TIMELINE_EVENT_ROW_CONTENT_MAX
 } from '../src';
@@ -57,20 +57,20 @@ export class P237B2WidthGlyphAriaTest {
 
     @Test('event rows get a default status glyph when no custom symbol is configured')
     eventRowGlyphFallback() {
-        const running = renderAgentConsoleMessageItems([{
+        const running = renderMessageItems([{
             id: 'e1', role: 'assistant', content: 'Reading files', createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_invoked', status: 'running' }
         }] as any);
         expect(running[0].lines[0].status?.trim()).toEqual('●');
         expect(running[0].lines[0].role?.trim()).toEqual('');
 
-        const completed = renderAgentConsoleMessageItems([{
+        const completed = renderMessageItems([{
             id: 'e2', role: 'assistant', content: 'Read files', createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_completed', status: 'success' }
         }] as any);
         expect(completed[0].lines[0].status?.trim()).toEqual('✓');
 
-        const failed = renderAgentConsoleMessageItems([{
+        const failed = renderMessageItems([{
             id: 'e3', role: 'assistant', content: 'Read failed', createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_failed', status: 'error' }
         }] as any);
@@ -79,7 +79,7 @@ export class P237B2WidthGlyphAriaTest {
 
     @Test('timeline events stay compact without a leading rail while failures keep emphasis')
     timelineEventCompactRail() {
-        const completed = renderAgentConsoleMessageItems([{
+        const completed = renderMessageItems([{
             id: 'e1', role: 'assistant', content: 'Read files', createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_completed', status: 'success' }
         }] as any)[0].lines[0];
@@ -87,7 +87,7 @@ export class P237B2WidthGlyphAriaTest {
         expect(completed.itemStyle?.margin).toEqual('0');
         expect(completed.itemStyle?.['border-left']).toBeUndefined();
 
-        const failed = renderAgentConsoleMessageItems([{
+        const failed = renderMessageItems([{
             id: 'e2', role: 'assistant', content: 'Tests failed', createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_failed', status: 'error' }
         }] as any)[0].lines[0];
@@ -95,7 +95,7 @@ export class P237B2WidthGlyphAriaTest {
         expect(failed.itemStyle?.margin).toEqual('0');
         expect(failed.itemStyle?.['border-left']).toBeUndefined();
 
-        const answer = renderAgentConsoleMessageItems([{
+        const answer = renderMessageItems([{
             id: 'a1', role: 'assistant', content: 'Done', createdAt: 1
         }] as any)[0].lines[0];
         expect(answer.itemStyle?.padding).toEqual('0em 1ch 0em 1ch');
@@ -104,7 +104,7 @@ export class P237B2WidthGlyphAriaTest {
 
     @Test('timeline event text hierarchy mutes completion and emphasizes failures')
     timelineEventTextHierarchy() {
-        const render = (status: string, content = 'event') => renderAgentConsoleMessageItems([{
+        const render = (status: string, content = 'event') => renderMessageItems([{
             id: status, role: 'assistant', content, createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_completed', status }
         }] as any)[0].lines[0];
@@ -114,7 +114,7 @@ export class P237B2WidthGlyphAriaTest {
         expect(render('blocked').lineStyle?.color).toEqual('#c4ad77');
         expect(render('error').lineStyle?.color).toEqual('#e1a09a');
 
-        const code = renderAgentConsoleMessageItems([{
+        const code = renderMessageItems([{
             id: 'code', role: 'assistant', content: '`npm test`', createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_completed', status: 'success' }
         }] as any)[0].lines[0];
@@ -124,7 +124,7 @@ export class P237B2WidthGlyphAriaTest {
 
     @Test('custom status symbol wins over the default glyph')
     customSymbolWinsOverGlyph() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'e1', role: 'assistant', content: 'Read files', createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_completed', status: 'success' }
         }] as any, { statusSymbol: '▶' });
@@ -133,7 +133,7 @@ export class P237B2WidthGlyphAriaTest {
 
     @Test('non-event rows keep an empty status outside timeline mode')
     nonTimelineStatusStaysEmpty() {
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             {
                 id: 'a1', role: 'assistant', content: 'world', createdAt: 1
             }
@@ -143,12 +143,12 @@ export class P237B2WidthGlyphAriaTest {
 
     @Test('timeline mode keeps assistant prose plain and marks execution rows')
     timelineModeGlyphFallback() {
-        const prose = renderAgentConsoleMessageItems([{
+        const prose = renderMessageItems([{
             id: 'a1', role: 'assistant', content: 'world', createdAt: 1
         }] as any, { timelineMode: true });
         expect(prose[0].lines[0].status?.trim()).toEqual('');
 
-        const step = renderAgentConsoleMessageItems([{
+        const step = renderMessageItems([{
             id: 'e1', role: 'assistant', content: 'Read files', createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_completed', status: 'success' }
         }] as any, { timelineMode: true });
@@ -157,7 +157,7 @@ export class P237B2WidthGlyphAriaTest {
 
     @Test('command-execution rows reflect running/failed/success instead of always ✓')
     commandExecutionGlyphs() {
-        const render = (status: string) => renderAgentConsoleMessageItems([{
+        const render = (status: string) => renderMessageItems([{
             id: `cmd-${status}`, role: 'assistant', content: `$ /help ${status}`, createdAt: 1,
             metadata: { uiKind: 'command-execution', status }
         }] as any, { timelineMode: true })[0].lines[0];
@@ -168,7 +168,7 @@ export class P237B2WidthGlyphAriaTest {
 
     @Test('event rows expose a text aria label (status + content + meta, never color-only)')
     eventRowAriaLabel() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'e2', role: 'assistant', content: 'Read files', createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_completed', status: 'success', durationMs: 1250 }
         }] as any);
@@ -181,7 +181,7 @@ export class P237B2WidthGlyphAriaTest {
 
     @Test('non-event assistant rows compose status label into aria text')
     assistantAriaLabelHasStatusText() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'a1', role: 'assistant', content: 'hello **world**', createdAt: 1
         }] as any);
         expect(items[0].lines[0].ariaLabel).toContain('成功');
@@ -190,7 +190,7 @@ export class P237B2WidthGlyphAriaTest {
 
     @Test('user rows lean on content for the aria label')
     userAriaLabelIsContent() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'u1', role: 'user', content: 'fix the tests', createdAt: 1
         }] as any);
         expect(items[0].lines[0].ariaLabel).toContain('fix the tests');

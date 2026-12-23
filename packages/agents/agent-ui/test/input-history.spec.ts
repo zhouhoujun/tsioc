@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { DefaultAgentConsoleInputHistoryController, COMMON_INPUT_HISTORY_LIMIT } from '../src/AgentConsoleInputHistory';
+import { DefaultInputHistoryController, COMMON_INPUT_HISTORY_LIMIT } from '../src/InputHistory';
 
 class HistoryState {
     inputHistoryEntries: string[] = [];
@@ -11,11 +11,11 @@ class HistoryState {
 }
 
 @Suite('agent console input history')
-export class AgentConsoleInputHistoryTest {
+export class InputHistoryTest {
     @Test('records prompts, navigates and restores the draft')
     navigatesHistory() {
         const state = new HistoryState();
-        const history = new DefaultAgentConsoleInputHistoryController(state as any);
+        const history = new DefaultInputHistoryController(state as any);
         history.push('first');
         history.push('second');
         state.input = 'draft';
@@ -32,7 +32,7 @@ export class AgentConsoleInputHistoryTest {
     @Test('caps the stored prompt history')
     capsHistory() {
         const state = new HistoryState();
-        const history = new DefaultAgentConsoleInputHistoryController(state as any);
+        const history = new DefaultInputHistoryController(state as any);
         for (let index = 0; index < COMMON_INPUT_HISTORY_LIMIT + 10; index++) {
             history.push(`prompt-${index}`);
         }

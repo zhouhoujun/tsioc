@@ -5,7 +5,7 @@ import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/componen
 import { TuiTemplateModule } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
 
-import { AgentConsoleComponent, AgentConsoleMessagesPanelComponent, AgentUiModule } from '../src';
+import { AgentComponent, MessagesPanelComponent, AgentUiModule } from '../src';
 
 async function settle(): Promise<void> {
     for (let index = 0; index < 48; index++) {
@@ -38,7 +38,7 @@ function longTranscript(count: number): any[] {
  * surface to that row (the viewport keeps following off while browsing).
  */
 @Suite('transcript reveal scrolls the viewport (P322)')
-export class AgentConsoleRevealScrollTest {
+export class RevealScrollTest {
     @Test('PageUp scrolls the viewport, then reveals the selected row once the transcript is focused')
     async pageUpRevealsSelectedMessage() {
         const tuiCtx = await Application.run(AgentModule, {
@@ -46,7 +46,7 @@ export class AgentConsoleRevealScrollTest {
         });
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
 
             consoleRef.instance.sessionState.setConsoleOptions({ messageLayout: 'viewport' });
@@ -77,7 +77,7 @@ export class AgentConsoleRevealScrollTest {
 
             const selectedId = consoleRef.instance.sessionState.selectedMessageId;
             expect(selectedId).toBeDefined();
-            const panel = consoleRef.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+            const panel = consoleRef.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
             const expectedRow = panel.instance.messageRowOffset(selectedId as string);
             expect(expectedRow).toBeGreaterThan(0);
             expect(scrolled).toEqual([expectedRow]);

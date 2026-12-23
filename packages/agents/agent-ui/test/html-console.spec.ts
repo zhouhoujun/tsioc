@@ -7,17 +7,17 @@ import { HtmlTemplateModule } from '@tsdi/components/html';
 import { PanelComponent } from '@tsdi/components/ui/panel';
 import { AgentModule } from '@tsdi/agent';
 import {
-    AgentConsoleActivityPanelComponent,
-    AgentConsoleComponent,
-    AgentConsoleInputPanelComponent,
-    AgentConsoleMessagesPanelComponent,
-    AgentConsoleSessionsPanelComponent,
-    AgentConsoleSelectPanelComponent,
-    AgentConsoleSettingsCenterPanelComponent,
-    AgentConsoleStatusPanelComponent,
-    AgentConsoleToolRunsPanelComponent,
-    AgentConsoleToolsPanelComponent,
-    AgentConsoleWorkingPanelComponent,
+    ActivityPanelComponent,
+    AgentComponent,
+    InputPanelComponent,
+    MessagesPanelComponent,
+    SessionsPanelComponent,
+    SelectPanelComponent,
+    SettingsCenterPanelComponent,
+    StatusPanelComponent,
+    ToolRunsPanelComponent,
+    ToolsPanelComponent,
+    WorkingPanelComponent,
     AgentUiModule
 } from '../src';
 
@@ -59,7 +59,7 @@ export class HtmlConsoleTest {
     async init() {
         const { JSDOM } = require('jsdom');
         this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
             providers: [{ provide: DOCUMENT, useValue: this.dom.window.document }]
         });
@@ -67,7 +67,7 @@ export class HtmlConsoleTest {
 
     @Test('attachment chip labels localize and fall back without a name')
     localizedAttachmentLabel() {
-        const panel = new AgentConsoleInputPanelComponent(undefined, {
+        const panel = new InputPanelComponent(undefined, {
             translate: (key: string) => key === 'agent.message.removeAttachment' ? '移除附件' : ''
         } as any);
         expect(panel.removeAttachmentLabelFor('notes.md')).toEqual('移除附件: notes.md');
@@ -76,7 +76,7 @@ export class HtmlConsoleTest {
 
     @Test('composer toolbar exposes attach, agent, model and send below the input')
     async composerToolbarControls() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         const state = ref.instance.sessionState;
         let attachCalls = 0;
         let agentCalls = 0;
@@ -91,8 +91,8 @@ export class HtmlConsoleTest {
         state.setActiveArchetype('build');
         await settleDynamicMessages();
 
-        const inputPanel = ref.hostView.query(AgentConsoleInputPanelComponent) as ComponentRef<AgentConsoleInputPanelComponent>;
-        const statusPanel = ref.hostView.query(AgentConsoleStatusPanelComponent) as ComponentRef<AgentConsoleStatusPanelComponent>;
+        const inputPanel = ref.hostView.query(InputPanelComponent) as ComponentRef<InputPanelComponent>;
+        const statusPanel = ref.hostView.query(StatusPanelComponent) as ComponentRef<StatusPanelComponent>;
         const inputRoot = inputPanel.hostView.rootNodes[0] as any;
         const statusRoot = statusPanel.hostView.rootNodes[0] as any;
         const toolbar = inputRoot.querySelector('.input-toolbar') as HTMLElement;
@@ -125,7 +125,7 @@ export class HtmlConsoleTest {
 
     @Test('pending attachments render as removable composer chips in DOM hosts')
     async pendingAttachmentChips() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         let attachCalls = 0;
         let interruptCalls = 0;
         ref.instance.sessionState.attachAction = () => { attachCalls += 1; };
@@ -136,7 +136,7 @@ export class HtmlConsoleTest {
             { id: 'a2', kind: 'image', path: 'shot.png', name: 'shot.png', mediaType: 'image/png', dataUrl: 'data:image/png;base64,AAAA' } as any
         ]);
         await settleDynamicMessages();
-        const inputPanel = ref.hostView.query(AgentConsoleInputPanelComponent) as ComponentRef<AgentConsoleInputPanelComponent>;
+        const inputPanel = ref.hostView.query(InputPanelComponent) as ComponentRef<InputPanelComponent>;
         const inputRoot = inputPanel.hostView.rootNodes[0] as any;
         const chips = Array.from(inputRoot.querySelectorAll('.input-attachment')) as HTMLElement[];
         expect(chips.length).toEqual(2);
@@ -171,7 +171,7 @@ export class HtmlConsoleTest {
 
     @Test('renders console component')
     async render() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         const longMessage = 'averylongconversationtoken'.repeat(8);
         const markdownMessage = `**assistant**\n\`\`\`ts\n${longMessage}\n\`\`\``;
         ref.instance.sessionState.setConsoleOptions({ summaryMaxLength: longMessage.length + 16 });
@@ -191,11 +191,11 @@ export class HtmlConsoleTest {
         });
         await settleDynamicMessages();
         const root = ref.hostView.rootNodes[0] as any;
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
-        const inputPanel = ref.hostView.query(AgentConsoleInputPanelComponent) as ComponentRef<AgentConsoleInputPanelComponent>;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
+        const inputPanel = ref.hostView.query(InputPanelComponent) as ComponentRef<InputPanelComponent>;
         const messagesRoot = messagesPanel.hostView.rootNodes[0] as any;
         const inputRoot = inputPanel.hostView.rootNodes[0] as any;
-        const selectPanel = ref.hostView.query(AgentConsoleSelectPanelComponent) as ComponentRef<AgentConsoleSelectPanelComponent> | null;
+        const selectPanel = ref.hostView.query(SelectPanelComponent) as ComponentRef<SelectPanelComponent> | null;
         expect(inputRoot.querySelector('.input-shell')).toBeTruthy();
         expect(inputRoot.querySelector('.input-shell')?.getAttribute('class')).toContain('input-shell');
         expect(inputRoot.querySelector('.input-entry')?.getAttribute('class')).toContain('input-entry');
@@ -204,7 +204,7 @@ export class HtmlConsoleTest {
         expect(inputRoot.querySelector('.agent-input')?.getAttribute('placeholder')).toContain('Ask code or files');
         expect(inputRoot.querySelector('.agent-input')?.getAttribute('class')).toContain('agent-input');
         // Model/token context lives on the compact status rail, not the composer.
-        const statusPanel = ref.hostView.query(AgentConsoleStatusPanelComponent) as ComponentRef<AgentConsoleStatusPanelComponent>;
+        const statusPanel = ref.hostView.query(StatusPanelComponent) as ComponentRef<StatusPanelComponent>;
         const statusRoot = statusPanel.hostView.rootNodes[0] as any;
         expect(statusRoot.textContent).toContain('deepseek-v4-flash');
         expect(statusRoot.textContent).toContain('1.2K');
@@ -229,22 +229,22 @@ export class HtmlConsoleTest {
         expect(messageItems[1]?.getAttribute('class')).toContain('message-line');
         expect(messagesRoot.querySelector('.message-markdown')?.getAttribute('class')).toContain('message-markdown');
         expect(root.querySelector('h1')).toBeFalsy();
-        expect(ref.hostView.query(AgentConsoleStatusPanelComponent)).toBeTruthy();
-        expect(ref.hostView.query(AgentConsoleWorkingPanelComponent)).toBeTruthy();
-        expect(ref.hostView.query(AgentConsoleInputPanelComponent)).toBeTruthy();
-        expect(ref.hostView.query(AgentConsoleSessionsPanelComponent)).toBeTruthy();
-        expect(ref.hostView.query(AgentConsoleToolsPanelComponent)).toBeTruthy();
-        expect(ref.hostView.query(AgentConsoleToolRunsPanelComponent)).toBeTruthy();
-        expect(ref.hostView.query(AgentConsoleMessagesPanelComponent)).toBeTruthy();
-        expect(ref.hostView.query(AgentConsoleActivityPanelComponent)).toBeTruthy();
+        expect(ref.hostView.query(StatusPanelComponent)).toBeTruthy();
+        expect(ref.hostView.query(WorkingPanelComponent)).toBeTruthy();
+        expect(ref.hostView.query(InputPanelComponent)).toBeTruthy();
+        expect(ref.hostView.query(SessionsPanelComponent)).toBeTruthy();
+        expect(ref.hostView.query(ToolsPanelComponent)).toBeTruthy();
+        expect(ref.hostView.query(ToolRunsPanelComponent)).toBeTruthy();
+        expect(ref.hostView.query(MessagesPanelComponent)).toBeTruthy();
+        expect(ref.hostView.query(ActivityPanelComponent)).toBeTruthy();
         const childTags = Array.from(root.children).map((item: any) => item.tagName?.toLowerCase());
-        const messagesIndex = childTags.indexOf('agent-console-messages-panel');
+        const messagesIndex = childTags.indexOf('agent-messages-panel');
         expect(messagesIndex).toBeGreaterThan(-1);
-        expect(root.querySelector('agent-console-input-panel')).toBeTruthy();
-        expect(root.querySelector('agent-console-brand-panel')?.getAttribute('renderRegion')).toEqual('transcript');
-        expect(root.querySelector('agent-console-messages-panel')?.getAttribute('renderRegion')).toEqual('transcript');
+        expect(root.querySelector('agent-input-panel')).toBeTruthy();
+        expect(root.querySelector('agent-brand-panel')?.getAttribute('renderRegion')).toEqual('transcript');
+        expect(root.querySelector('agent-messages-panel')?.getAttribute('renderRegion')).toEqual('transcript');
         if (selectPanel) {
-            expect(root.querySelector('agent-console-select-panel')).toBeTruthy();
+            expect(root.querySelector('agent-select-panel')).toBeTruthy();
         }
 
         ref.instance.sessionState.setInput('hello|');
@@ -255,8 +255,8 @@ export class HtmlConsoleTest {
 
     @Test('meta chips keep badge separators out of the chip text')
     async metaChipsDoNotStartWithSeparator() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
-        const inputPanel = ref.hostView.query(AgentConsoleInputPanelComponent) as ComponentRef<AgentConsoleInputPanelComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
+        const inputPanel = ref.hostView.query(InputPanelComponent) as ComponentRef<InputPanelComponent>;
         const inputRoot = inputPanel.hostView.rootNodes[0] as any;
 
         ref.instance.sessionState.setPlanMode(true);
@@ -279,7 +279,7 @@ export class HtmlConsoleTest {
 
     @Test('clicking a loaded tool event opens the inspector with its raw payload')
     async toolEventInspector() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         const state = ref.instance.sessionState;
         state.toolPayloadLoader = async (toolCallId: string) => `RAW ${toolCallId}`;
         state.setMessages([
@@ -295,7 +295,7 @@ export class HtmlConsoleTest {
         ]);
         await settleDynamicMessages();
 
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const messagesRoot = messagesPanel.hostView.rootNodes[0] as any;
         const row = messagesRoot.querySelector('.message-item-block[data-semantic-kind="tool"] .message-line') as HTMLElement;
         expect(row).toBeTruthy();
@@ -304,14 +304,14 @@ export class HtmlConsoleTest {
         await new Promise(resolve => setTimeout(resolve, 0));
 
         expect(state.timelineEventInspectorOpen).toEqual(true);
-        const inspector = ref.hostView.rootNodes[0].querySelector('agent-console-timeline-event-detail-panel') as HTMLElement;
+        const inspector = ref.hostView.rootNodes[0].querySelector('agent-timeline-event-detail-panel') as HTMLElement;
         expect(inspector?.textContent).toContain('RAW call-1');
     }
 
     @Test('typing does not leak into the composer while an approval owns the keys')
     async approvalBlocksComposerTyping() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
-        const inputPanel = ref.hostView.query(AgentConsoleInputPanelComponent) as ComponentRef<AgentConsoleInputPanelComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
+        const inputPanel = ref.hostView.query(InputPanelComponent) as ComponentRef<InputPanelComponent>;
         const state = ref.instance.sessionState;
         state.upsertPendingApproval({
             id: 'a1', toolName: 'write_file', sessionId: state.sessionId, reason: 'trust', summary: '',
@@ -334,7 +334,7 @@ export class HtmlConsoleTest {
 
     @Test('renders the approval diff preview in the browser DOM')
     async approvalDiffPreview() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         const state = ref.instance.sessionState;
         state.upsertPendingApproval({
             id: 'approval-diff', toolName: 'edit_file', sessionId: state.sessionId,
@@ -346,7 +346,7 @@ export class HtmlConsoleTest {
         state.setApprovalsFocused(true);
         await settleDynamicMessages();
 
-        const panel = ref.hostView.rootNodes[0].querySelector('agent-console-approvals-panel') as HTMLElement;
+        const panel = ref.hostView.rootNodes[0].querySelector('approvals-panel') as HTMLElement;
         const diffRows = panel?.querySelectorAll('.approval-diff-line');
         expect(diffRows?.length).toBeGreaterThan(0);
         expect(panel.textContent).toContain('notes.txt +1 −1');
@@ -360,7 +360,7 @@ export class HtmlConsoleTest {
 
     @Test('does not duplicate message items after repeated message updates')
     async doesNotDuplicateMessageItems() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         const messages = [
             { id: 'u1', role: 'user', content: 'hello', createdAt: 1 } as any,
             { id: 'a1', role: 'assistant', content: 'world', createdAt: 2 } as any
@@ -369,7 +369,7 @@ export class HtmlConsoleTest {
         ref.instance.sessionState.setMessages(messages);
         await settleDynamicMessages();
 
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const messagesRoot = messagesPanel.hostView.rootNodes[0] as any;
         const renderedLines = Array.from(messagesRoot.querySelectorAll('.message-line'));
         expect(renderedLines.length).toEqual(2);
@@ -385,8 +385,8 @@ export class HtmlConsoleTest {
 
     @Test('input panel syncs textarea cursor after history navigation')
     async inputPanelSyncsTextareaCursorAfterHistoryNavigation() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
-        const inputPanel = ref.hostView.query(AgentConsoleInputPanelComponent) as ComponentRef<AgentConsoleInputPanelComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
+        const inputPanel = ref.hostView.query(InputPanelComponent) as ComponentRef<InputPanelComponent>;
         const inputRoot = inputPanel.hostView.rootNodes[0] as any;
         const inputField = inputRoot.querySelector('.agent-input') as HTMLTextAreaElement | null;
 
@@ -413,8 +413,8 @@ export class HtmlConsoleTest {
 
     @Test('input panel gives arrows to an open non-suggestion menu ahead of history')
     async inputPanelMenuWinsOverHistory() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
-        const inputPanel = ref.hostView.query(AgentConsoleInputPanelComponent) as ComponentRef<AgentConsoleInputPanelComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
+        const inputPanel = ref.hostView.query(InputPanelComponent) as ComponentRef<InputPanelComponent>;
         const inputField = inputPanel.hostView.rootNodes[0].querySelector('.agent-input') as HTMLTextAreaElement | null;
         ref.instance.sessionState.inputHistoryController.push('previous command');
         ref.instance.sessionState.setInput('draft', 0);
@@ -444,8 +444,8 @@ export class HtmlConsoleTest {
 
     @Test('a text dialog keeps composer focus, closes on Escape and swallows typing')
     async textDialogEscapeCloses() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
-        const inputPanel = ref.hostView.query(AgentConsoleInputPanelComponent) as ComponentRef<AgentConsoleInputPanelComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
+        const inputPanel = ref.hostView.query(InputPanelComponent) as ComponentRef<InputPanelComponent>;
         const inputField = inputPanel.hostView.rootNodes[0].querySelector('.agent-input') as HTMLTextAreaElement | null;
         ref.instance.sessionState.openTextOverlay('pairing', ['https://example.test/?pair=abc']);
         await settleDynamicMessages();
@@ -466,7 +466,7 @@ export class HtmlConsoleTest {
         expect(ref.instance.sessionState.input).toEqual('draft');
         // The visible close affordance is wired to the overlay action.
         const close = (ref.hostView.rootNodes[0] as any)
-            .querySelector('agent-console-text-overlay-panel .dialog-close') as HTMLElement | null;
+            .querySelector('agent-text-overlay-panel .dialog-close') as HTMLElement | null;
         expect(!!close).toEqual(true);
         close!.dispatchEvent(new (close!.ownerDocument.defaultView as any).MouseEvent('click', { bubbles: true }));
         await settleDynamicMessages();
@@ -475,8 +475,8 @@ export class HtmlConsoleTest {
 
     @Test('input panel leaves arrow keys to an open suggestion menu')
     async inputPanelLeavesArrowsToSuggestionMenu() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
-        const inputPanel = ref.hostView.query(AgentConsoleInputPanelComponent) as ComponentRef<AgentConsoleInputPanelComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
+        const inputPanel = ref.hostView.query(InputPanelComponent) as ComponentRef<InputPanelComponent>;
         const inputField = inputPanel.hostView.rootNodes[0].querySelector('.agent-input') as HTMLTextAreaElement | null;
         ref.instance.sessionState.inputHistoryController.replace(['recent prompt', 'older prompt']);
         ref.instance.sessionState.setInput('draft', 5);
@@ -588,7 +588,7 @@ export class HtmlConsoleTest {
 
     @Test('filters tool transcript rows from the main messages panel')
     async filtersToolTranscriptRowsFromMainMessagesPanel() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setMessages([
             { id: 'u1', role: 'user', content: '查看成都天气', createdAt: 1 } as any,
             { id: 'a1', role: 'assistant', content: '', createdAt: 2, metadata: { toolCalls: [{ id: 'tc1', name: 'weather' }] } } as any,
@@ -597,7 +597,7 @@ export class HtmlConsoleTest {
         ]);
         await settleDynamicMessages();
 
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const messagesRoot = messagesPanel.hostView.rootNodes[0] as any;
         const renderedLines = Array.from(messagesRoot.querySelectorAll('.message-line'));
 
@@ -609,7 +609,7 @@ export class HtmlConsoleTest {
 
     @Test('clicking a collapsed reasoning row expands it inline')
     async clickingCollapsedMessagePreviewTogglesMessageDetail() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setMessages([{
             id: 'a1',
             role: 'assistant',
@@ -619,7 +619,7 @@ export class HtmlConsoleTest {
         } as any]);
         await ref.render();
         await settleDynamicMessages();
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const messagesRoot = messagesPanel.hostView.rootNodes[0] as HTMLElement;
 
         const collapsedLine = messagesRoot.querySelector('.message-line') as HTMLElement;
@@ -642,7 +642,7 @@ export class HtmlConsoleTest {
 
     @Test('default message types stay expanded in the full viewport transcript')
     async defaultMessageTypesStayExpandedInDynamicWindow() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setConsoleOptions({ messagesVisibleItems: 4, messageLayout: 'viewport' });
         ref.instance.sessionState.setMessages([
             { id: 'u1', role: 'user', content: '设计一个在线考试系统', createdAt: 1 },
@@ -657,7 +657,7 @@ export class HtmlConsoleTest {
         ] as any);
         await ref.render();
         await settleDynamicMessages();
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         expect(messagesPanel.instance.visibleMessages.some(line => line.content === 'middle marker')).toEqual(true);
         expect(messagesPanel.instance.renderedLines.some(line => line.messageId === 's1' && line.content === 'line 40')).toEqual(true);
         expect(messagesPanel.instance.renderedLines.some(line => line.messageId === 's1' && line.previewCollapsed)).toEqual(false);
@@ -672,10 +672,10 @@ export class HtmlConsoleTest {
 
     @Test('settings center renders through the HTML console renderer')
     async rendersSettingsCenter() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         await (ref.instance as any).handleCommand('/settings');
         await settleDynamicMessages();
-        const panel = ref.hostView.query(AgentConsoleSettingsCenterPanelComponent) as ComponentRef<AgentConsoleSettingsCenterPanelComponent>;
+        const panel = ref.hostView.query(SettingsCenterPanelComponent) as ComponentRef<SettingsCenterPanelComponent>;
         const text = String(panel.hostView.rootNodes[0]?.textContent || '');
         expect(text).toContain('Settings');
         expect(text).toContain('Steer mode');

@@ -1,15 +1,15 @@
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
-import { explainAgentConsolePermission } from '../src/AgentConsolePermissionInspector';
-import { runPermissionsCommand } from '../src/AgentConsolePolicyCommands';
+import { AgentSessionState } from '../src';
+import { explainPermission } from '../src/PermissionInspector';
+import { runPermissionsCommand } from '../src/PolicyCommands';
 
 @Suite('permission inspector')
 export class PermissionInspectorTest {
     @Test('deny rules win over every permissive layer')
     denyWins() {
-        expect(explainAgentConsolePermission('terminal.exec', {
+        expect(explainPermission('terminal.exec', {
             level: 'full',
             deny: ['terminal*']
         })).toEqual({ effect: 'deny', reason: 'deny-rule', pattern: 'terminal*' });
@@ -17,33 +17,33 @@ export class PermissionInspectorTest {
 
     @Test('read-only profiles deny tools before the level applies')
     readOnly() {
-        expect(explainAgentConsolePermission('write_file', { level: 'auto', readOnly: true }))
+        expect(explainPermission('write_file', { level: 'auto', readOnly: true }))
             .toEqual({ effect: 'deny', reason: 'read-only' });
     }
 
     @Test('an allow list restricts tools but admits matches')
     allowList() {
-        expect(explainAgentConsolePermission('web_search', { level: 'auto', allow: ['read_file', 'grep*'] }))
+        expect(explainPermission('web_search', { level: 'auto', allow: ['read_file', 'grep*'] }))
             .toEqual({ effect: 'deny', reason: 'allow-list', pattern: 'read_file' });
-        expect(explainAgentConsolePermission('grep_tree', { level: 'auto', allow: ['read_file', 'grep*'] }))
+        expect(explainPermission('grep_tree', { level: 'auto', allow: ['read_file', 'grep*'] }))
             .toEqual({ effect: 'allow', reason: 'level' });
     }
 
     @Test('security level maps to allow/ask/deny')
     levels() {
-        expect(explainAgentConsolePermission('terminal', { level: 'read-only' }))
+        expect(explainPermission('terminal', { level: 'read-only' }))
             .toEqual({ effect: 'deny', reason: 'level' });
-        expect(explainAgentConsolePermission('terminal', { level: 'ask' }))
+        expect(explainPermission('terminal', { level: 'ask' }))
             .toEqual({ effect: 'ask', reason: 'default' });
-        expect(explainAgentConsolePermission('terminal', { level: 'auto' }))
+        expect(explainPermission('terminal', { level: 'auto' }))
             .toEqual({ effect: 'allow', reason: 'level' });
-        expect(explainAgentConsolePermission('terminal', { level: 'full' }))
+        expect(explainPermission('terminal', { level: 'full' }))
             .toEqual({ effect: 'allow', reason: 'level' });
     }
 
     @Test('/permissions inspect explains the active profile decision')
     async inspectCommand() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.configure({ sessionId: 'session-1', workspace: '' });
         state.securityLevel = 'ask';
         state.activeArchetype = 'build';
@@ -66,7 +66,7 @@ export class PermissionInspectorTest {
             },
             runtime: {
                 getSessionArchetype: () => 'build',
-                listAgentProfiles: () => [{
+                listProfiles: () => [{
                     name: 'build',
                     mode: 'primary',
                     permissions: { deny: ['terminal*'] }

@@ -12,8 +12,8 @@ import { Suite, Test, Before, After } from '@tsdi/unit';
 import { JSDOM } from 'jsdom';
 
 import { TimelineEventRecord } from '@tsdi/agent';
-import { AgentConsoleSessionState } from '../src';
-import { mountAgentWebConsole } from '../web-console';
+import { AgentSessionState } from '../src';
+import { mountWebConsole } from '../web-console';
 import { FakeAgentGateway } from '../harness/FakeAgentGateway';
 import {
     GatewayScenario,
@@ -199,7 +199,7 @@ export class P285InteractionGateMountTest {
 
     async runScenario(scenario: GatewayScenario): Promise<void> {
         const gateway = new FakeAgentGateway(scenario.buildGatewayOptions());
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         if (scenario.expect.messagesVisibleItems) {
             state.setConsoleOptions({ messagesVisibleItems: scenario.expect.messagesVisibleItems });
         }
@@ -210,7 +210,7 @@ export class P285InteractionGateMountTest {
         // phase, well before the reader parks. Teardown closes the channel to
         // resolve the promise, then disposes the bridge before its reconnect
         // timer fires.
-        const mountedPromise = mountAgentWebConsole({
+        const mountedPromise = mountWebConsole({
             baseUrl: gateway.clientBaseUrl,
             sessionId: scenario.mount.sessionId,
             reconnectDelayMs: scenario.mount.reconnectDelayMs,
@@ -288,7 +288,7 @@ export class P285InteractionGateMountTest {
         expect(metrics.layout.measured).toBe(false);
     }
 
-    assertWireState(gateway: FakeAgentGateway, state: AgentConsoleSessionState, expected: ScenarioExpect): void {
+    assertWireState(gateway: FakeAgentGateway, state: AgentSessionState, expected: ScenarioExpect): void {
         expect(state.timelineSeedCount).toBe(expected.timelineSeedCount);
         expect(state.commandExchangeSeedCount).toBe(expected.commandExchangeSeedCount);
         expect(state.navSeedCount).toBe(expected.navSeedCount);

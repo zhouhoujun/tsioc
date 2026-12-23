@@ -7,26 +7,26 @@ import { ConsoleElement, ConsoleRenderer, ConsoleTemplateModule, TuiRenderer, Tu
 import { AgentModule } from '@tsdi/agent';
 
 import {
-    AgentConsoleActivityPanelComponent,
-    AgentConsoleApprovalsPanelComponent,
-    AgentConsoleComponent,
-    AgentConsoleInputPanelComponent,
-    AgentConsoleMessagePanelComponent,
-    AgentConsoleMessagesPanelComponent,
-    AgentConsolePendingQuestionPanelComponent,
-    AgentConsoleReviewPanelComponent,
-    AgentConsoleSettingsCenterPanelComponent,
-    AgentConsoleSessionsPanelComponent,
-    AgentConsoleStatusPanelComponent,
-    AgentConsoleJobsPanelComponent,
-    AgentConsoleTasksPanelComponent,
-    AgentConsoleTextOverlayPanelComponent,
-    AgentConsoleToolRunsPanelComponent,
-    AgentConsoleToolsPanelComponent,
-    AgentConsoleWorkingPanelComponent,
+    ActivityPanelComponent,
+    ApprovalsPanelComponent,
+    AgentComponent,
+    InputPanelComponent,
+    MessagePanelComponent,
+    MessagesPanelComponent,
+    PendingQuestionPanelComponent,
+    ReviewPanelComponent,
+    SettingsCenterPanelComponent,
+    SessionsPanelComponent,
+    StatusPanelComponent,
+    JobsPanelComponent,
+    TasksPanelComponent,
+    TextOverlayPanelComponent,
+    ToolRunsPanelComponent,
+    ToolsPanelComponent,
+    WorkingPanelComponent,
     AgentUiModule
 } from '../src';
-import { DEFAULT_TIMELINE_LABELS } from '../src/AgentConsoleTimelineWindow';
+import { DEFAULT_TIMELINE_LABELS } from '../src/TimelineWindow';
 
 async function settleDynamicMessages(ref?: ComponentRef<unknown>): Promise<void> {
     void ref;
@@ -41,7 +41,7 @@ async function settleDynamicMessages(ref?: ComponentRef<unknown>): Promise<void>
  * so pin the locale overrides instead of depending on the machine environment.
  */
 function pinChineseConsoleCopy(ctx: ApplicationContext): void {
-    const ref = ctx?.runners?.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent> | undefined;
+    const ref = ctx?.runners?.getRef(AgentComponent) as ComponentRef<AgentComponent> | undefined;
     const state = ref?.instance?.sessionState as any;
     if (!state) {
         return;
@@ -54,12 +54,12 @@ function pinChineseConsoleCopy(ctx: ApplicationContext): void {
 }
 
 @Suite('Agent Console Dashboard Renderer')
-export class AgentConsoleDashboardRendererTest {
+export class DashboardRendererTest {
     ctx!: ApplicationContext;
 
     @Before()
     async init() {
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, ConsoleTemplateModule, ComponentsModule]
         });
         pinChineseConsoleCopy(this.ctx);
@@ -70,7 +70,7 @@ export class AgentConsoleDashboardRendererTest {
 
     @Test('renders agent console through console template module')
     async render() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setMessages([
             { id: 'u1', role: 'user', content: 'hello', createdAt: 1 } as any,
             { id: 'a1', role: 'assistant', content: 'world', createdAt: 2 } as any
@@ -89,32 +89,32 @@ export class AgentConsoleDashboardRendererTest {
         await settleDynamicMessages(ref);
         const renderer = this.ctx.get(ConsoleRenderer);
         const root = ref.hostView.rootNodes[0] as ConsoleElement;
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
-        const inputPanel = ref.hostView.query(AgentConsoleInputPanelComponent) as ComponentRef<AgentConsoleInputPanelComponent>;
-        const statusPanel = ref.hostView.query(AgentConsoleStatusPanelComponent) as ComponentRef<AgentConsoleStatusPanelComponent>;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
+        const inputPanel = ref.hostView.query(InputPanelComponent) as ComponentRef<InputPanelComponent>;
+        const statusPanel = ref.hostView.query(StatusPanelComponent) as ComponentRef<StatusPanelComponent>;
         const lines = renderer.renderToLines(root);
-        const sessionsPanel = ref.hostView.query(AgentConsoleSessionsPanelComponent) as ComponentRef<AgentConsoleSessionsPanelComponent>;
-        const workingPanel = ref.hostView.query(AgentConsoleWorkingPanelComponent) as ComponentRef<AgentConsoleWorkingPanelComponent>;
+        const sessionsPanel = ref.hostView.query(SessionsPanelComponent) as ComponentRef<SessionsPanelComponent>;
+        const workingPanel = ref.hostView.query(WorkingPanelComponent) as ComponentRef<WorkingPanelComponent>;
         const sessionLines = renderer.renderToLines(sessionsPanel.hostView.rootNodes[0]);
         const messageLines = renderer.renderToLines(messagesPanel.hostView.rootNodes[0]);
         const inputLines = renderer.renderToLines(inputPanel.hostView.rootNodes[0]);
 
         expect(root.tagName).toEqual('div');
         expect(lines.some(line => line.includes('@build'))).toBe(true);
-        expect(ref.hostView.query(AgentConsoleStatusPanelComponent)).toBeTruthy();
+        expect(ref.hostView.query(StatusPanelComponent)).toBeTruthy();
         expect(workingPanel).toBeTruthy();
         const workingLines = renderer.renderToLines(workingPanel.hostView.rootNodes[0]);
         expect(workingLines.some(line => line.includes('Working'))).toBe(true);
         expect(workingLines.some(line => line.includes('1.2K tokens'))).toBe(true);
         expect(messageLines.some(line => line.includes('›') && line.includes('hello'))).toBe(true);
         expect(messageLines.some(line => line.includes('world') && !line.includes('•'))).toBe(true);
-        expect(ref.hostView.query(AgentConsoleSessionsPanelComponent)).toBeTruthy();
-        expect(ref.hostView.query(AgentConsoleInputPanelComponent)).toBeTruthy();
-        expect(ref.hostView.query(AgentConsoleWorkingPanelComponent)).toBeTruthy();
-        expect(ref.hostView.query(AgentConsoleToolsPanelComponent)).toBeTruthy();
-        expect(ref.hostView.query(AgentConsoleToolRunsPanelComponent)).toBeTruthy();
-        expect(ref.hostView.query(AgentConsoleMessagesPanelComponent)).toBeTruthy();
-        expect(ref.hostView.query(AgentConsoleActivityPanelComponent)).toBeTruthy();
+        expect(ref.hostView.query(SessionsPanelComponent)).toBeTruthy();
+        expect(ref.hostView.query(InputPanelComponent)).toBeTruthy();
+        expect(ref.hostView.query(WorkingPanelComponent)).toBeTruthy();
+        expect(ref.hostView.query(ToolsPanelComponent)).toBeTruthy();
+        expect(ref.hostView.query(ToolRunsPanelComponent)).toBeTruthy();
+        expect(ref.hostView.query(MessagesPanelComponent)).toBeTruthy();
+        expect(ref.hostView.query(ActivityPanelComponent)).toBeTruthy();
         const statusLines = renderer.renderToLines(statusPanel.hostView.rootNodes[0]);
         expect(statusLines.some(line => line.includes('deepseek-v4-flash') && line.includes('1.2K'))).toBe(true);
         expect(inputLines.some(line => line.includes('1.2K'))).toEqual(false);
@@ -122,12 +122,12 @@ export class AgentConsoleDashboardRendererTest {
 
     @Test('working elapsed time advances without business state changes')
     async workingElapsedAdvancesOnClock() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setStatus('running');
         ref.instance.sessionState.turnStartedAt = Date.now();
         await Promise.resolve();
         const renderer = this.ctx.get(ConsoleRenderer);
-        const workingPanel = ref.hostView.query(AgentConsoleWorkingPanelComponent) as ComponentRef<AgentConsoleWorkingPanelComponent>;
+        const workingPanel = ref.hostView.query(WorkingPanelComponent) as ComponentRef<WorkingPanelComponent>;
         const root = workingPanel.hostView.rootNodes[0];
         expect(renderer.renderToLines(root).some(line => line.includes('(0s'))).toBe(true);
         await new Promise(resolve => setTimeout(resolve, 1_250));
@@ -136,7 +136,7 @@ export class AgentConsoleDashboardRendererTest {
 
     @Test('renders message history before plan panel in root output')
     async renderMessagesBeforePlanPanel() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setTasksFocused(false);
         ref.instance.sessionState.setMessages([
             { id: 'u1', role: 'user', content: 'design exam system', createdAt: 1 } as any,
@@ -161,7 +161,7 @@ export class AgentConsoleDashboardRendererTest {
 
     @Test('plan panel summary shows thread scope suffix when thread plan is active')
     async planPanelSummaryShowsThreadScopeSuffix() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setMessages([
             { id: 'u1', role: 'user', content: 'thread plan request', createdAt: 1 } as any
         ]);
@@ -181,7 +181,7 @@ export class AgentConsoleDashboardRendererTest {
 
     @Test('active plan renders once until the tasks panel is focused')
     async activePlanDoesNotDuplicateTheDefaultTranscript() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setTasksFocused(false);
         ref.instance.sessionState.setMessages([
             { id: 'u1', role: 'user', content: 'current request', createdAt: 1 } as any
@@ -202,7 +202,7 @@ export class AgentConsoleDashboardRendererTest {
 
     @Test('unfocused plan panel does not expose persisted project summary')
     async unfocusedPlanPanelHidesProjectSummary() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setPlanTodos([
             { id: 'p1', content: 'Answer the current request', status: 'in_progress' }
         ] as any);
@@ -212,14 +212,14 @@ export class AgentConsoleDashboardRendererTest {
         ref.instance.sessionState.setTasksFocused(false);
         await Promise.resolve();
 
-        const tasksPanel = ref.hostView.query(AgentConsoleTasksPanelComponent) as ComponentRef<AgentConsoleTasksPanelComponent>;
+        const tasksPanel = ref.hostView.query(TasksPanelComponent) as ComponentRef<TasksPanelComponent>;
         expect(ref.instance.showTasksPanel).toBe(false);
         expect(tasksPanel.instance.selectedTaskDetailLabel).toEqual('');
     }
 
     @Test('hides completed plan panel from root output')
     async hideCompletedPlanPanel() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setMessages([
             { id: 'u1', role: 'user', content: 'history stays visible', createdAt: 1 } as any
         ]);
@@ -240,7 +240,7 @@ export class AgentConsoleDashboardRendererTest {
 
     @Test('hides dashboard when only completed plan todos remain')
     async hideDashboardWhenOnlyCompletedPlanTodosRemain() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setStatus('idle');
         ref.instance.sessionState.setPlanTodos([
             { id: 'p1', content: 'Design architecture', status: 'completed' },
@@ -248,14 +248,14 @@ export class AgentConsoleDashboardRendererTest {
         ] as any);
         await Promise.resolve();
 
-        const workingPanel = ref.hostView.query(AgentConsoleWorkingPanelComponent) as ComponentRef<AgentConsoleWorkingPanelComponent>;
+        const workingPanel = ref.hostView.query(WorkingPanelComponent) as ComponentRef<WorkingPanelComponent>;
         expect(ref.instance.showWorkingPanel).toBe(false);
         expect(workingPanel.instance.shouldShow).toBe(false);
     }
 
     @Test('dashboard shows coding task counters when no plan todos exist')
     async dashboardShowsCodingTaskCountersWithoutPlanTodos() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setStatus('running');
         ref.instance.sessionState.setReviewTasks([{
             id: 'task-1',
@@ -272,7 +272,7 @@ export class AgentConsoleDashboardRendererTest {
         } as any]);
         await Promise.resolve();
 
-        const workingPanel = ref.hostView.query(AgentConsoleWorkingPanelComponent) as ComponentRef<AgentConsoleWorkingPanelComponent>;
+        const workingPanel = ref.hostView.query(WorkingPanelComponent) as ComponentRef<WorkingPanelComponent>;
         expect(workingPanel.instance.shouldShow).toBe(true);
         expect(workingPanel.instance.dashboardCountersLabel.includes('tasks 1/2')).toBe(true);
         expect(workingPanel.instance.dashboardDetailLabel.includes('task task-1 · Patch handlers · running')).toBe(true);
@@ -280,7 +280,7 @@ export class AgentConsoleDashboardRendererTest {
 
     @Test('dashboard shows tool run stats with success rate and average duration')
     async dashboardShowsToolRunStats() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setStatus('running');
         ref.instance.sessionState.upsertToolRun({
             name: 'read_file', status: 'success', durationMs: 100, message: 'ok', updatedAt: 1
@@ -296,7 +296,7 @@ export class AgentConsoleDashboardRendererTest {
         });
         await settleDynamicMessages(ref);
 
-        const workingPanel = ref.hostView.query(AgentConsoleWorkingPanelComponent) as ComponentRef<AgentConsoleWorkingPanelComponent>;
+        const workingPanel = ref.hostView.query(WorkingPanelComponent) as ComponentRef<WorkingPanelComponent>;
         const stats = workingPanel.instance.dashboardStatsLabel;
 
         expect(stats.includes('runs 4')).toBe(true);
@@ -309,18 +309,18 @@ export class AgentConsoleDashboardRendererTest {
 
     @Test('dashboard omits tool run stats when no runs exist')
     async dashboardOmitsToolRunStatsWithoutRuns() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.clearToolActivity();
         ref.instance.sessionState.setStatus('running');
         await settleDynamicMessages(ref);
 
-        const workingPanel = ref.hostView.query(AgentConsoleWorkingPanelComponent) as ComponentRef<AgentConsoleWorkingPanelComponent>;
+        const workingPanel = ref.hostView.query(WorkingPanelComponent) as ComponentRef<WorkingPanelComponent>;
         expect(workingPanel.instance.dashboardStatsLabel).toBe('');
     }
 
     @Test('dashboard shows summary quality digest when recorded')
     async dashboardShowsSummaryQualityDigest() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setStatus('running');
         ref.instance.sessionState.setSummaryQualityDigest(
             'deepseek · 12 summary records · avg 84.2 · fallback 8.3% | anthropic · 5 summary records · avg 91.0 · fallback 0.0%'
@@ -328,7 +328,7 @@ export class AgentConsoleDashboardRendererTest {
         await ref.render();
         await Promise.resolve();
 
-        const workingPanel = ref.hostView.query(AgentConsoleWorkingPanelComponent) as ComponentRef<AgentConsoleWorkingPanelComponent>;
+        const workingPanel = ref.hostView.query(WorkingPanelComponent) as ComponentRef<WorkingPanelComponent>;
         expect(workingPanel.instance.shouldShow).toBe(true);
         const quality = workingPanel.instance.dashboardQualityLabel;
         expect(quality.startsWith('quality · ')).toBe(true);
@@ -340,7 +340,7 @@ export class AgentConsoleDashboardRendererTest {
 
     @Test('dashboard shows usage digest when recorded')
     async dashboardShowsUsageDigest() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setStatus('running');
         ref.instance.sessionState.setUsageDigest(
             'day 2 turns · 12 in · 8 out · 20 total | week 7 turns · 40 in · 30 out · 70 total | all 9 turns · 52 in · 38 out · 90 total'
@@ -348,7 +348,7 @@ export class AgentConsoleDashboardRendererTest {
         await ref.render();
         await Promise.resolve();
 
-        const workingPanel = ref.hostView.query(AgentConsoleWorkingPanelComponent) as ComponentRef<AgentConsoleWorkingPanelComponent>;
+        const workingPanel = ref.hostView.query(WorkingPanelComponent) as ComponentRef<WorkingPanelComponent>;
         expect(workingPanel.instance.dashboardUsageLabel).toContain('usage · ');
         expect(workingPanel.instance.dashboardUsageLabel).toContain('day 2 turns');
         expect(workingPanel.instance.dashboardUsageLabel).toContain('all 9 turns');
@@ -356,19 +356,19 @@ export class AgentConsoleDashboardRendererTest {
 
     @Test('dashboard omits quality line when no digest recorded')
     async dashboardOmitsSummaryQualityDigestWithoutRecords() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setStatus('running');
         ref.instance.sessionState.setSummaryQualityDigest('');
         await ref.render();
         await Promise.resolve();
 
-        const workingPanel = ref.hostView.query(AgentConsoleWorkingPanelComponent) as ComponentRef<AgentConsoleWorkingPanelComponent>;
+        const workingPanel = ref.hostView.query(WorkingPanelComponent) as ComponentRef<WorkingPanelComponent>;
         expect(workingPanel.instance.dashboardQualityLabel).toBe('');
     }
 
     @Test('dashboard shows turn diagnostics digest when recorded')
     async dashboardShowsTurnDiagnosticsDigest() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setStatus('running');
         ref.instance.sessionState.setTurnDiagnosticsDigest(
             'all sessions · 12 turns · empty 8.3% · repeated 16.7% · clarif 0% · 3 compact(s) · saved 25K tokens'
@@ -376,7 +376,7 @@ export class AgentConsoleDashboardRendererTest {
         await ref.render();
         await Promise.resolve();
 
-        const workingPanel = ref.hostView.query(AgentConsoleWorkingPanelComponent) as ComponentRef<AgentConsoleWorkingPanelComponent>;
+        const workingPanel = ref.hostView.query(WorkingPanelComponent) as ComponentRef<WorkingPanelComponent>;
         expect(workingPanel.instance.shouldShow).toBe(true);
         const diagnostics = workingPanel.instance.dashboardTurnDiagnosticsLabel;
         expect(diagnostics.startsWith('diagnostics · ')).toBe(true);
@@ -387,19 +387,19 @@ export class AgentConsoleDashboardRendererTest {
 
     @Test('dashboard omits turn diagnostics line when no digest recorded')
     async dashboardOmitsTurnDiagnosticsDigestWithoutRecords() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setStatus('running');
         ref.instance.sessionState.setTurnDiagnosticsDigest('');
         await ref.render();
         await Promise.resolve();
 
-        const workingPanel = ref.hostView.query(AgentConsoleWorkingPanelComponent) as ComponentRef<AgentConsoleWorkingPanelComponent>;
+        const workingPanel = ref.hostView.query(WorkingPanelComponent) as ComponentRef<WorkingPanelComponent>;
         expect(workingPanel.instance.dashboardTurnDiagnosticsLabel).toBe('');
     }
 
     @Test('root output keeps dashboard visible for coding tasks without plan todos')
     async rootOutputKeepsDashboardVisibleForCodingTasksWithoutPlanTodos() {
-            const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+            const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
             ref.instance.sessionState.setStatus('running');
             ref.instance.sessionState.setReviewTasks([{
                 id: 'task-1',
@@ -420,19 +420,19 @@ export class AgentConsoleDashboardRendererTest {
             const renderer = this.ctx.get(ConsoleRenderer);
             const root = ref.hostView.rootNodes[0] as ConsoleElement;
             const lines = renderer.renderToLines(root);
-            const workingPanel = ref.hostView.query(AgentConsoleWorkingPanelComponent) as ComponentRef<AgentConsoleWorkingPanelComponent>;
+            const workingPanel = ref.hostView.query(WorkingPanelComponent) as ComponentRef<WorkingPanelComponent>;
             expect(lines.some(line => line.includes('tasks 1/2'))).toBe(true);
             expect(workingPanel.instance.dashboardCountersLabel.includes('tasks 1/2')).toBe(true);
     }
 
 }
 @Suite('Agent Console Attention Badge Repaint')
-export class AgentConsoleAttentionBadgeRepaintTest {
+export class AttentionBadgeRepaintTest {
     ctx!: ApplicationContext;
 
     @Before()
     async init() {
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, ConsoleTemplateModule, ComponentsModule]
         });
     }
@@ -442,11 +442,11 @@ export class AgentConsoleAttentionBadgeRepaintTest {
 
     @Test('a second pending question bumps the badge without a manual render')
     async queuedQuestionBumpsBadge() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         const state: any = ref.instance.sessionState;
         await ref.render();
         const renderer = this.ctx.get(ConsoleRenderer);
-        const inputPanel = ref.hostView.query(AgentConsoleInputPanelComponent) as ComponentRef<AgentConsoleInputPanelComponent>;
+        const inputPanel = ref.hostView.query(InputPanelComponent) as ComponentRef<InputPanelComponent>;
         const paints = () => renderer.renderToLines(inputPanel.hostView.rootNodes[0]).join('\n');
         const question = (id: string, createdAt: number) => ({
             questionId: id, sessionId: state.sessionId, question: `Question ${id}`,

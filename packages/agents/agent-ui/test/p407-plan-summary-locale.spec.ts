@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState, renderAgentConsoleMessageItems } from '../src';
-import { formatTimelineEventLine, presentTimelineToolEvent } from '../src/AgentConsoleTimelineEventPresenter';
+import { AgentSessionState, renderMessageItems } from '../src';
+import { formatTimelineEventLine, presentTimelineToolEvent } from '../src/TimelineEventPresenter';
 
 /**
  * Real TUI finding (sleep-mlt simulation): with an English locale the plan
@@ -13,7 +13,7 @@ export class PlanSummaryLocaleTest {
     @Test('host console options keep the locale-selected labels')
     async localeDefaultsSurviveSetConsoleOptions() {
         const translator = { currentLocale: 'en', translate: () => undefined } as any;
-        const state = new AgentConsoleSessionState(undefined, translator);
+        const state = new AgentSessionState(undefined, translator);
         // The component applies `options.ui.console` during construction.
         state.setConsoleOptions({ messageLayout: 'viewport' });
         expect(state.consoleOptions.timelineLabels?.planCompleted).toContain('Plan completed');
@@ -22,7 +22,7 @@ export class PlanSummaryLocaleTest {
 
     @Test('a cancelled step is reported as cancelled, not failed')
     async cancelledStepIsNotAFailure() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         state.setPlanTodos([
             { id: 'p1', content: 'Inspect layout', status: 'completed' },
             { id: 'p2', content: 'Run the tests', status: 'completed' },
@@ -38,7 +38,7 @@ export class PlanSummaryLocaleTest {
 
     @Test('failed steps still report failures')
     async failedStepKeepsFailureSegment() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         state.setPlanTodos([
             { id: 'p1', content: 'Run the tests', status: 'completed' },
             { id: 'p2', content: 'Fix failures', status: 'failed' }
@@ -91,7 +91,7 @@ export class ConsoleLocaleReapplyTest {
     @Test('configure() re-applies the resolved locale to labels and hints')
     async configureReappliesLocale() {
         const translator: any = { currentLocale: 'en', translate: () => undefined };
-        const state = new AgentConsoleSessionState(undefined, translator);
+        const state = new AgentSessionState(undefined, translator);
         expect(state.consoleOptions.timelineLabels?.planCompleted).toContain('Plan completed');
         // The i18n module resolves zh after the state exists.
         translator.currentLocale = 'zh-CN';
@@ -104,7 +104,7 @@ export class ConsoleLocaleReapplyTest {
     @Test('host-provided options are never overwritten by locale defaults')
     async hostOptionsWin() {
         const translator: any = { currentLocale: 'zh-CN', translate: () => undefined };
-        const state = new AgentConsoleSessionState(undefined, translator);
+        const state = new AgentSessionState(undefined, translator);
         state.setConsoleOptions({ timelineLabels: { planCompleted: 'Custom {completed}/{total}' } as any });
         translator.currentLocale = 'en';
         state.applyLocaleDefaults('en');
@@ -123,7 +123,7 @@ export class ConsoleLocaleReapplyTest {
 export class CancelledTurnLocaleTest {
     protected rowText(state: any, content: string, eventType = 'turn_cancelled'): string {
         state.upsertUiEventMessage('turn-cancel', content, { eventType, label: 'state', status: 'cancelled' } as any);
-        const items = renderAgentConsoleMessageItems(state.messages, {
+        const items = renderMessageItems(state.messages, {
             timelineLabels: state.consoleOptions.timelineLabels
         });
         return items.map(item => item.lines.map((line: any) => String(line.content || '')).join(' ')).join(' ');
@@ -132,7 +132,7 @@ export class CancelledTurnLocaleTest {
     @Test('the boilerplate cancellation text follows the locale')
     async boilerplateIsLocalized() {
         const translator: any = { currentLocale: 'zh-CN', translate: () => undefined };
-        const state = new AgentConsoleSessionState(undefined, translator);
+        const state = new AgentSessionState(undefined, translator);
         state.configure({ sessionId: 'cancel-zh' } as any);
         expect(this.rowText(state, 'Turn cancelled')).toContain('轮次已取消');
     }
@@ -140,7 +140,7 @@ export class CancelledTurnLocaleTest {
     @Test('a custom cancellation reason is preserved')
     async customReasonStays() {
         const translator: any = { currentLocale: 'zh-CN', translate: () => undefined };
-        const state = new AgentConsoleSessionState(undefined, translator);
+        const state = new AgentSessionState(undefined, translator);
         state.configure({ sessionId: 'cancel-custom' } as any);
         expect(this.rowText(state, 'Stopped by user')).toContain('Stopped by user');
     }
@@ -148,12 +148,12 @@ export class CancelledTurnLocaleTest {
     @Test('turn completion and request-start boilerplate follow the locale')
     async turnLifecycleBoilerplateIsLocalized() {
         const translator: any = { currentLocale: 'zh-CN', translate: () => undefined };
-        const completed = new AgentConsoleSessionState(undefined, translator);
+        const completed = new AgentSessionState(undefined, translator);
         completed.configure({ sessionId: 'complete-zh' } as any);
         expect(this.rowText(completed, 'Turn completed', 'turn_completed')).toContain('轮次已完成');
         expect(this.rowText(completed, 'Turn completed', 'turn_completed')).not.toContain('Turn completed');
 
-        const started = new AgentConsoleSessionState(undefined, translator);
+        const started = new AgentSessionState(undefined, translator);
         started.configure({ sessionId: 'start-zh' } as any);
         expect(this.rowText(started, 'Analyzing request', 'turn_started')).toContain('已收到请求');
     }

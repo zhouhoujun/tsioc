@@ -3,7 +3,7 @@
  * Shared by the shell session menu and the console `/export` command so both
  * deliver the same bytes/name to the user's machine.
  */
-export function downloadAgentWebFile(fileName: string, content: string, contentType = 'application/octet-stream'): void {
+export function downloadWebFile(fileName: string, content: string, contentType = 'application/octet-stream'): void {
     const doc = (globalThis as { document?: Document }).document;
     if (!doc?.createElement || !doc.body) {
         throw new Error('Downloads are unavailable in this host.');

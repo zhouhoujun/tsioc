@@ -21,31 +21,31 @@ import {
     normalizeAgentWorkspaceIdentity
 } from '@tsdi/agent';
 import {
-    AgentConsoleComponent,
-    AgentConsoleEventBridge,
-    AgentConsoleInputHistoryStore,
-    AgentConsoleInputPanelComponent,
-    AgentConsoleSelectPanelComponent,
-    AgentConsoleStatusPanelComponent,
-    AgentConsoleApprovalRequest,
-    AgentConsoleSessionService,
-    AgentConsoleSessionState,
-    AgentConsoleSessionChoice,
-    AgentConsoleSessionProjectGroup,
-    AgentConsoleWorkspaceMentionsProvider,
-    AgentConsoleKeymap,
-    AgentConsoleKeymapStore,
-    AgentConsoleSettingsStore,
-    AgentConsoleThemeStore,
-    agentConsoleThemes,
+    AgentComponent,
+    EventBridge,
+    InputHistoryStore,
+    InputPanelComponent,
+    SelectPanelComponent,
+    StatusPanelComponent,
+    ApprovalRequest,
+    SessionService,
+    AgentSessionState,
+    SessionChoice,
+    SessionProjectGroup,
+    WorkspaceMentionsProvider,
+    Keymap,
+    KeymapStore,
+    SettingsStore,
+    ThemeStore,
+    consoleThemes,
     AGENT_CONSOLE_COMMAND_OUTPUT_RING_CAP,
     AGENT_CONSOLE_COMMAND_EXECUTION_RING_CAP,
-    reduceAgentConsoleCommandExecution,
+    reduceAgentCommandExecution,
     createBeginCommandExecutionAction,
     createCompleteCommandExecutionAction,
     createFailCommandExecutionAction,
     createLinkCommandOutputAction,
-    AgentConsoleCommandExecution
+    AgentCommandExecution
 } from '../src';
 import { runAgentUiOrmApp } from '../testing/agent-orm';
 import {
@@ -70,7 +70,7 @@ export class VmSessionSectionsTest {
 
     @Test('mergeMessagesPage appends fresh messages and dedupes by id')
     async mergeMessagesPageAppendsAndDedupes() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setMessages([
             { id: 'a', role: 'user', content: 'A', createdAt: 1 } as any,
             { id: 'b', role: 'assistant', content: 'B', createdAt: 2 } as any
@@ -86,7 +86,7 @@ export class VmSessionSectionsTest {
 
     @Test('mergeMessagesPage prepend places older page before existing tail')
     async mergeMessagesPagePrependsOlderMessages() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setMessages([
             { id: 'c', role: 'user', content: 'C', createdAt: 3 } as any
         ]);
@@ -102,7 +102,7 @@ export class VmSessionSectionsTest {
 
     @Test('mergeMessagesPage replaces sections and keeps messages unchanged on empty page')
     async mergeMessagesPageReplacesSections() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setMessages([{ id: 'a', role: 'user', content: 'A', createdAt: 1 } as any]);
         state.setSections([{ id: 's1', label: 'old', createdAt: 1 }]);
         state.mergeMessagesPage({
@@ -224,7 +224,7 @@ export class VmSessionSectionsTest {
             nextCursor: 'cursor-2',
             hasMore: true
         };
-        const service = new AgentConsoleSessionService(appRpc as any);
+        const service = new SessionService(appRpc as any);
 
         const messages = await service.loadMessages('chat-a');
         expect(messages.map(item => item.id)).toEqual(['msg-1']);

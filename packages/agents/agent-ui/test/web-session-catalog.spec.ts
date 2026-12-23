@@ -1,17 +1,17 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
+import { WebSessionCatalogService } from '../web-console/session-catalog';
 
 /** Session catalog mapping shared by Home, tabs and the command palette. */
 @Suite('web session catalog project identity')
-export class AgentWebSessionCatalogProjectTest {
+export class WebSessionCatalogProjectTest {
     private previousFetch: any;
-    private catalog(result: any): AgentWebSessionCatalogService {
+    private catalog(result: any): WebSessionCatalogService {
         this.previousFetch = (globalThis as any).fetch;
         (globalThis as any).fetch = async () => new Response(JSON.stringify({
             jsonrpc: '2.0', id: 1, result
         }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-        return new AgentWebSessionCatalogService({ baseUrl: 'http://localhost:3100', token: 'test' } as any);
+        return new WebSessionCatalogService({ baseUrl: 'http://localhost:3100', token: 'test' } as any);
     }
     private restore(): void {
         (globalThis as any).fetch = this.previousFetch;

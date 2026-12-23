@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { applyWizardStepChoice, buildProviderWizardChoiceOptions, buildProviderWizardSteps } from '../src/AgentConsoleProviderWizard';
-import { advanceProviderWizard, discoverProviderModels, handleProviderWizardChoice } from '../src/AgentConsoleProviderWizardFlow';
+import { applyWizardStepChoice, buildProviderWizardChoiceOptions, buildProviderWizardSteps } from '../src/ProviderWizard';
+import { advanceProviderWizard, discoverProviderModels, handleProviderWizardChoice } from '../src/ProviderWizardFlow';
 
 function wizardState(): any {
     const state: any = {

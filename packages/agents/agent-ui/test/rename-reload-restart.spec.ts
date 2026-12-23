@@ -1,8 +1,8 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { COMMAND_HANDLERS } from '../src/AgentConsoleCommandHandlers';
-import { runReloadCommandView } from '../src/AgentConsoleReloadCommand';
-import { getAgentConsoleCommandName } from '../src/AgentConsoleCommandRegistry';
+import { COMMAND_HANDLERS } from '../src/CommandHandlers';
+import { runReloadCommandView } from '../src/ReloadCommand';
+import { getCommandName } from '../src/CommandRegistry';
 
 function metaFor(command: string) {
     return { command, matches: [command] };
@@ -83,7 +83,7 @@ export class OpenCodeParityCommandsTest {
 
     @Test('/web is an alias of /pair')
     webAlias() {
-        expect(getAgentConsoleCommandName('/web')).toEqual('/pair');
+        expect(getCommandName('/web')).toEqual('/pair');
     }
 
     @Test('/reload re-reads the workspace settings and reports it')

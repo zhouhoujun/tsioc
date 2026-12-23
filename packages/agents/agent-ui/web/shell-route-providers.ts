@@ -1,9 +1,9 @@
-import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
-import { AgentWebTeamsService } from '../web-console/teams-data';
-import { AgentWebWorkspaceService } from '../web-console/workspace-service';
-import { AgentWebConsoleHostService } from '../web-console/console-host';
-import { AgentWebAutomationsService } from '../web-console/automations-data';
-import { AGENT_DIRECTORY_BROWSER } from '../src/AgentDirectoryBrowser';
+import { WebSessionCatalogService } from '../web-console/session-catalog';
+import { WebTeamsService } from '../web-console/teams-data';
+import { WebWorkspaceService } from '../web-console/workspace-service';
+import { WebConsoleHostService } from '../web-console/console-host';
+import { WebAutomationsService } from '../web-console/automations-data';
+import { DIRECTORY_BROWSER } from '../src/DirectoryBrowser';
 
 /**
  * Data services shared by the routed shell pages.
@@ -12,10 +12,10 @@ import { AGENT_DIRECTORY_BROWSER } from '../src/AgentDirectoryBrowser';
  * pages resolve these through DI (Teams, Automations, workspace drawers).
  */
 export const AGENT_WEB_ROUTE_PROVIDERS = [
-    AgentWebSessionCatalogService,
-    AgentWebTeamsService,
-    AgentWebWorkspaceService,
-    AgentWebConsoleHostService,
-    AgentWebAutomationsService,
-    { provide: AGENT_DIRECTORY_BROWSER, useExisting: AgentWebWorkspaceService }
+    WebSessionCatalogService,
+    WebTeamsService,
+    WebWorkspaceService,
+    WebConsoleHostService,
+    WebAutomationsService,
+    { provide: DIRECTORY_BROWSER, useExisting: WebWorkspaceService }
 ];

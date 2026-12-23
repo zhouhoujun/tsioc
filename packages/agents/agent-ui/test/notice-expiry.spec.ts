@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleNoticeExpiry } from '../src/AgentConsoleNoticeExpiry';
+import { NoticeExpiry } from '../src/NoticeExpiry';
 
 class FakeClock {
     listeners = new Set<() => void>();
@@ -15,7 +15,7 @@ export class NoticeExpiryTest {
     async shortNoticeClearsOnClock() {
         const clock = new FakeClock();
         const cleared: number[] = [];
-        const expiry = new AgentConsoleNoticeExpiry(() => cleared.push(Date.now()), clock as any);
+        const expiry = new NoticeExpiry(() => cleared.push(Date.now()), clock as any);
         const realNow = Date.now;
         let now = 1000;
         Date.now = () => now;
@@ -38,7 +38,7 @@ export class NoticeExpiryTest {
     async noDurationCancelsExpiry() {
         const clock = new FakeClock();
         const cleared: number[] = [];
-        const expiry = new AgentConsoleNoticeExpiry(() => cleared.push(1), clock as any);
+        const expiry = new NoticeExpiry(() => cleared.push(1), clock as any);
         expiry.schedule(4000);
         expiry.schedule(undefined);
         expect(clock.listeners.size).toEqual(0);

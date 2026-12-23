@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { runSteerCommand } from '../src/AgentConsoleSteerCommands';
+import { runSteerCommand } from '../src/SteerCommands';
 
 function build(running: boolean) {
     const calls: Array<{ method: string; params: any }> = [];

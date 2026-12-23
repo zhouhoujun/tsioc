@@ -1,11 +1,11 @@
 import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState, AgentConsoleSessionItem, AgentConsoleSelectOption } from '../src';
-import { COMMAND_HANDLERS, CommandHandlerContext } from '../src/AgentConsoleCommandHandlers';
+import { AgentSessionState, SessionItem, SelectOption } from '../src';
+import { COMMAND_HANDLERS, CommandHandlerContext } from '../src/CommandHandlers';
 import { NavFilter, NavSelection } from '@tsdi/agent';
 
-function sessionsFixture(): AgentConsoleSessionItem[] {
+function sessionsFixture(): SessionItem[] {
     return [
         {
             id: 'a1',
@@ -46,8 +46,8 @@ function sessionsFixture(): AgentConsoleSessionItem[] {
     ];
 }
 
-function newState(): AgentConsoleSessionState {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function newState(): AgentSessionState {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: 's1' });
     return state;
 }
@@ -369,7 +369,7 @@ function mockResolveSessionProjectKey(session?: {
 
 function buildMockCtx(
     projects: Array<{ key: string; label: string; sessionCount: number; lastActive?: number }>,
-    sessions: AgentConsoleSessionItem[],
+    sessions: SessionItem[],
     selectQueue: Array<string | undefined>
 ): { ctx: CommandHandlerContext; rec: CtxRecorder } {
     const rec: CtxRecorder = { notified: [] };
@@ -386,7 +386,7 @@ function buildMockCtx(
     const ctx = {
         state,
         notify: (message: string) => { rec.notified.push(message); },
-        select: async (_title: string, _options: AgentConsoleSelectOption[], _selectedIndex?: number, _hint?: string): Promise<string | undefined> => selectQueue.shift(),
+        select: async (_title: string, _options: SelectOption[], _selectedIndex?: number, _hint?: string): Promise<string | undefined> => selectQueue.shift(),
         refreshSessions: async () => undefined,
         resolveSessionProjectKey: mockResolveSessionProjectKey,
         openSession: async (sessionId?: string) => { rec.opened = sessionId; }

@@ -1,20 +1,20 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
-import { AgentConsoleSessionState } from '../src';
-import { AgentConsoleKeymap } from '../src/AgentConsoleKeymap';
-import { decodeGlobalKey } from '../src/AgentConsoleStreamHelpers';
-import { executeGlobalKeyActionView } from '../src/AgentConsoleGlobalKeyActions';
+import { AgentSessionState } from '../src';
+import { Keymap } from '../src/Keymap';
+import { decodeGlobalKey } from '../src/StreamHelpers';
+import { executeGlobalKeyActionView } from '../src/GlobalKeyActions';
 import {
-    initializeAgentConsoleSessionTabSeen,
-    navigateAgentConsoleSessionTabHistory,
-    selectAgentConsoleSessionTabByIndex
-} from '../src/AgentConsoleSessionTabNavigation';
-import { AgentConsoleSessionTabsSource } from '../src/AgentConsoleSessionTabsSource';
-import { applyAgentConsoleTabAttention } from '../src/AgentConsoleTabAttention';
+    initializeSessionTabSeen,
+    navigateSessionTabHistory,
+    selectSessionTabByIndex
+} from '../src/SessionTabNavigation';
+import { SessionTabsSource } from '../src/SessionTabsSource';
+import { applyTabAttention } from '../src/TabAttention';
 
-function seedState(): { state: AgentConsoleSessionState; selected: string[] } {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function seedState(): { state: AgentSessionState; selected: string[] } {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.sessions = [
         { id: 'session-a', title: 'Alpha', workspace: '/tmp/ws', createdAt: 1, updatedAt: 1, current: true },
         { id: 'session-b', title: 'Beta', workspace: '/tmp/ws', createdAt: 2, updatedAt: 2, current: false },
@@ -38,12 +38,12 @@ export class SessionTabHistoryTest {
     quickSwitch() {
         const { state, selected } = seedState();
         const host = { state, notify: () => undefined, openSession: () => undefined };
-        expect(selectAgentConsoleSessionTabByIndex(host as any, 2)).toEqual(true);
+        expect(selectSessionTabByIndex(host as any, 2)).toEqual(true);
         expect(selected).toEqual(['session-b']);
         expect(state.sessionId).toEqual('session-b');
         // Selecting the active tab and an out-of-range slot are no-ops.
-        expect(selectAgentConsoleSessionTabByIndex(host as any, 2)).toEqual(false);
-        expect(selectAgentConsoleSessionTabByIndex(host as any, 9)).toEqual(false);
+        expect(selectSessionTabByIndex(host as any, 2)).toEqual(false);
+        expect(selectSessionTabByIndex(host as any, 9)).toEqual(false);
         expect(selected).toEqual(['session-b']);
     }
 
@@ -51,25 +51,25 @@ export class SessionTabHistoryTest {
     history() {
         const { state, selected } = seedState();
         const host = { state, notify: () => undefined, openSession: () => undefined };
-        selectAgentConsoleSessionTabByIndex(host as any, 2);
-        selectAgentConsoleSessionTabByIndex(host as any, 3);
+        selectSessionTabByIndex(host as any, 2);
+        selectSessionTabByIndex(host as any, 3);
         expect(state.sessionTabHistory).toEqual(['session-a', 'session-b', 'session-c']);
         expect(state.sessionTabHistoryIndex).toEqual(2);
 
-        expect(navigateAgentConsoleSessionTabHistory(host as any, -1)).toEqual(true);
+        expect(navigateSessionTabHistory(host as any, -1)).toEqual(true);
         expect(state.sessionId).toEqual('session-b');
         expect(state.sessionTabHistoryIndex).toEqual(1);
-        expect(navigateAgentConsoleSessionTabHistory(host as any, -1)).toEqual(true);
+        expect(navigateSessionTabHistory(host as any, -1)).toEqual(true);
         expect(state.sessionId).toEqual('session-a');
         expect(state.sessionTabHistoryIndex).toEqual(0);
-        expect(navigateAgentConsoleSessionTabHistory(host as any, -1)).toEqual(false);
+        expect(navigateSessionTabHistory(host as any, -1)).toEqual(false);
 
-        expect(navigateAgentConsoleSessionTabHistory(host as any, 1)).toEqual(true);
+        expect(navigateSessionTabHistory(host as any, 1)).toEqual(true);
         expect(state.sessionId).toEqual('session-b');
         expect(state.sessionTabHistoryIndex).toEqual(1);
-        expect(navigateAgentConsoleSessionTabHistory(host as any, 1)).toEqual(true);
+        expect(navigateSessionTabHistory(host as any, 1)).toEqual(true);
         expect(state.sessionId).toEqual('session-c');
-        expect(navigateAgentConsoleSessionTabHistory(host as any, 1)).toEqual(false);
+        expect(navigateSessionTabHistory(host as any, 1)).toEqual(false);
         // History navigation did not append duplicates.
         expect(state.sessionTabHistory).toEqual(['session-a', 'session-b', 'session-c']);
         expect(selected).toEqual(['session-b', 'session-c', 'session-b', 'session-a', 'session-b', 'session-c']);
@@ -79,10 +79,10 @@ export class SessionTabHistoryTest {
     truncatesForwardBranch() {
         const { state } = seedState();
         const host = { state, notify: () => undefined, openSession: () => undefined };
-        selectAgentConsoleSessionTabByIndex(host as any, 2);
-        selectAgentConsoleSessionTabByIndex(host as any, 3);
-        navigateAgentConsoleSessionTabHistory(host as any, -1);
-        selectAgentConsoleSessionTabByIndex(host as any, 1);
+        selectSessionTabByIndex(host as any, 2);
+        selectSessionTabByIndex(host as any, 3);
+        navigateSessionTabHistory(host as any, -1);
+        selectSessionTabByIndex(host as any, 1);
         expect(state.sessionTabHistory).toEqual(['session-a', 'session-b', 'session-a']);
         expect(state.sessionTabHistoryIndex).toEqual(2);
     }
@@ -91,7 +91,7 @@ export class SessionTabHistoryTest {
     unreadDot() {
         const { state } = seedState();
         state.sessionTabSeenAt = { 'session-a': 1, 'session-b': 1, 'session-c': 3 };
-        const source = new AgentConsoleSessionTabsSource(state);
+        const source = new SessionTabsSource(state);
         expect(source.items.map(item => item.state)).toEqual([undefined, 'unread', undefined]);
         // Selecting the tab clears its dot.
         source.select('session-b');
@@ -103,9 +103,9 @@ export class SessionTabHistoryTest {
     seedsSeen() {
         const { state } = seedState();
         state.openSessionIds = ['session-a', 'session-b'];
-        initializeAgentConsoleSessionTabSeen(state);
+        initializeSessionTabSeen(state);
         expect(state.sessionTabSeenAt).toEqual({ 'session-a': 1, 'session-b': 2 });
-        const source = new AgentConsoleSessionTabsSource(state);
+        const source = new SessionTabsSource(state);
         expect(source.items.some(item => item.state === 'unread')).toEqual(false);
         // A real update after the seed raises the dot again.
         state.sessions = state.sessions.map(session => session.id === 'session-b'
@@ -118,7 +118,7 @@ export class SessionTabHistoryTest {
     attentionSelection() {
         const { state } = seedState();
         state.sessionTabAttention['session-b'] = { approvals: ['approval-1'], unread: true };
-        const source = new AgentConsoleSessionTabsSource(state);
+        const source = new SessionTabsSource(state);
         const mark = () => source.items.find(item => item.id === 'session-b')?.state;
         expect(mark()).toEqual('blocked');
         source.select('session-b');
@@ -130,10 +130,10 @@ export class SessionTabHistoryTest {
     @Test('a background question or approval takes precedence over the running indicator')
     backgroundAttention() {
         const { state } = seedState();
-        const source = new AgentConsoleSessionTabsSource(state);
+        const source = new SessionTabsSource(state);
         const mark = () => source.items.find(item => item.id === 'session-b')?.state;
         const event = (type: string, approvalId?: string, hasPending?: boolean) =>
-            applyAgentConsoleTabAttention(state, 'session-b', { type, approvalId, hasPending }, false);
+            applyTabAttention(state, 'session-b', { type, approvalId, hasPending }, false);
 
         event('turn_started');
         expect(mark()).toBe('running');
@@ -169,7 +169,7 @@ export class SessionTabHistoryTest {
 
     @Test('keymap exposes the quick switch and history bindings')
     keymap() {
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         expect(keymap.resolve('alt+2')).toEqual('tab-select-2');
         expect(keymap.resolve('alt+9')).toEqual('tab-select-9');
         expect(keymap.resolve('ctrl+alt+left')).toEqual('tab-history-back');

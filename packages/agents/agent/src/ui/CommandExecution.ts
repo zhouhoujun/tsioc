@@ -1,8 +1,8 @@
 /** Shared command execution contract for gateway, CLI, browser, and TUI hosts. */
 
-export type AgentConsoleCommandStatus = 'idle' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+export type AgentCommandStatus = 'idle' | 'running' | 'succeeded' | 'failed' | 'cancelled';
 
-export interface AgentConsoleCommandExecution {
+export interface AgentCommandExecution {
     /** Stable command identity — retries share the same requestId. */
     requestId: string;
     /** Monotonically increasing global sequence across all executions. */
@@ -14,7 +14,7 @@ export interface AgentConsoleCommandExecution {
     command: string;
     args: string;
     sessionId: string;
-    status: AgentConsoleCommandStatus;
+    status: AgentCommandStatus;
     startedAt: number;
     finishedAt?: number;
     error?: string;
@@ -24,34 +24,34 @@ export interface AgentConsoleCommandExecution {
 
 export const AGENT_CONSOLE_COMMAND_EXECUTION_RING_CAP = 20;
 
-export type AgentConsoleCommandExecutionAction =
+export type AgentCommandExecutionAction =
     | { type: 'begin'; requestId: string; command: string; args: string; sessionId: string; startedAt: number; sequence: number; sessionEpoch: number }
     | { type: 'complete'; requestId: string; status: 'succeeded' | 'cancelled'; finishedAt: number }
     | { type: 'fail'; requestId: string; error: string; retryable: boolean; finishedAt: number }
     | { type: 'linkOutput'; requestId: string; outputId: string };
 
-export function createBeginCommandExecutionAction(requestId: string, command: string, args: string, sessionId: string, startedAt = Date.now(), sequence = 0, sessionEpoch = 0): AgentConsoleCommandExecutionAction {
+export function createBeginCommandExecutionAction(requestId: string, command: string, args: string, sessionId: string, startedAt = Date.now(), sequence = 0, sessionEpoch = 0): AgentCommandExecutionAction {
     return { type: 'begin', requestId, command, args, sessionId, startedAt, sequence, sessionEpoch };
 }
-export function createCompleteCommandExecutionAction(requestId: string, status: 'succeeded' | 'cancelled', finishedAt = Date.now()): AgentConsoleCommandExecutionAction {
+export function createCompleteCommandExecutionAction(requestId: string, status: 'succeeded' | 'cancelled', finishedAt = Date.now()): AgentCommandExecutionAction {
     return { type: 'complete', requestId, status, finishedAt };
 }
-export function createFailCommandExecutionAction(requestId: string, error: string, retryable: boolean, finishedAt = Date.now()): AgentConsoleCommandExecutionAction {
+export function createFailCommandExecutionAction(requestId: string, error: string, retryable: boolean, finishedAt = Date.now()): AgentCommandExecutionAction {
     return { type: 'fail', requestId, error, retryable, finishedAt };
 }
-export function createLinkCommandOutputAction(requestId: string, outputId: string): AgentConsoleCommandExecutionAction {
+export function createLinkCommandOutputAction(requestId: string, outputId: string): AgentCommandExecutionAction {
     return { type: 'linkOutput', requestId, outputId };
 }
 
 /** Pure, bounded state transition shared by every command host. */
-export function reduceAgentConsoleCommandExecution(executions: AgentConsoleCommandExecution[], action: AgentConsoleCommandExecutionAction): AgentConsoleCommandExecution[] {
+export function reduceAgentCommandExecution(executions: AgentCommandExecution[], action: AgentCommandExecutionAction): AgentCommandExecution[] {
     const list = Array.isArray(executions) ? executions : [];
     switch (action.type) {
         case 'begin': {
             const existing = list.find(item => item.requestId === action.requestId);
             // Retry path: same requestId in a terminal state → increment attempt, reset to running.
             if (existing && isTerminalStatus(existing.status)) {
-                const retried: AgentConsoleCommandExecution = {
+                const retried: AgentCommandExecution = {
                     ...existing,
                     command: action.command,
                     args: action.args,
@@ -71,7 +71,7 @@ export function reduceAgentConsoleCommandExecution(executions: AgentConsoleComma
             // Running duplicate: same requestId already in-flight → no-op.
             if (existing && existing.status === 'running') return list;
             // Fresh entry.
-            const entry: AgentConsoleCommandExecution = {
+            const entry: AgentCommandExecution = {
                 requestId: action.requestId,
                 sequence: action.sequence,
                 attempt: 1,
@@ -89,7 +89,7 @@ export function reduceAgentConsoleCommandExecution(executions: AgentConsoleComma
         case 'fail': {
             const found = list.find(item => item.requestId === action.requestId);
             if (!found || isTerminalStatus(found.status)) return list;
-            const next: AgentConsoleCommandExecution = action.type === 'complete'
+            const next: AgentCommandExecution = action.type === 'complete'
                 ? { ...found, status: action.status, finishedAt: action.finishedAt }
                 : { ...found, status: 'failed', finishedAt: action.finishedAt, error: action.error, retryable: action.retryable };
             return list.map(item => item.requestId === action.requestId ? next : item);
@@ -104,6 +104,6 @@ export function reduceAgentConsoleCommandExecution(executions: AgentConsoleComma
     }
 }
 
-function isTerminalStatus(status: AgentConsoleCommandStatus): boolean {
+function isTerminalStatus(status: AgentCommandStatus): boolean {
     return status === 'succeeded' || status === 'failed' || status === 'cancelled';
 }

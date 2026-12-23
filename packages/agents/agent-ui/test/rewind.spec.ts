@@ -1,11 +1,11 @@
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
-import { runRewindCommandView } from '../src/AgentConsoleRewind';
+import { AgentSessionState } from '../src';
+import { runRewindCommandView } from '../src/Rewind';
 
 function createHost(overrides: Record<string, any> = {}): any {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: 'session-1', workspace: '' });
     const notices: string[] = [];
     return {

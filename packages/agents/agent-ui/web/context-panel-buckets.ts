@@ -6,11 +6,11 @@
  * into the largest contributors, while assistant usage metadata produces the
  * per-step prompt / cache timeline and the measured active prompt.
  */
-export interface AgentWebContextLabel {
+export interface WebContextLabel {
     (key: string, fallback: string, params?: Record<string, unknown>): string;
 }
 
-export interface AgentWebContextBucketItem {
+export interface WebContextBucketItem {
     id: string;
     label: string;
     tokens: number;
@@ -35,12 +35,12 @@ export interface MessageTokens {
 
 export type ContextBucketId = keyof MessageTokens;
 
-export interface AgentWebContextMessageSummary {
+export interface WebContextMessageSummary {
     tokens: MessageTokens;
-    items: Partial<Record<ContextBucketId, AgentWebContextBucketItem[]>>;
+    items: Partial<Record<ContextBucketId, WebContextBucketItem[]>>;
 }
 
-export interface AgentWebContextStep {
+export interface WebContextStep {
     index: number;
     prompt: number;
     added: number;
@@ -53,11 +53,11 @@ export interface AgentWebContextStep {
     primaryCategory?: string;
 }
 
-export interface AgentWebContextUsageSummary {
+export interface WebContextUsageSummary {
     boundary: number;
     totals: MessageTokens;
-    items: Partial<Record<ContextBucketId, AgentWebContextBucketItem[]>>;
-    steps: AgentWebContextStep[];
+    items: Partial<Record<ContextBucketId, WebContextBucketItem[]>>;
+    steps: WebContextStep[];
     measuredPrompt: number;
     cacheSeen: boolean;
     cacheRead: number;
@@ -147,7 +147,7 @@ function hasUsageNumbers(usage: any): boolean {
     );
 }
 
-export interface AgentWebContextMessageUsage {
+export interface WebContextMessageUsage {
     prompt: number;
     input: number;
     output: number;
@@ -159,7 +159,7 @@ export interface AgentWebContextMessageUsage {
     model: string;
 }
 
-export function readMessageUsage(message: any): AgentWebContextMessageUsage | null {
+export function readMessageUsage(message: any): WebContextMessageUsage | null {
     const metadata = message?.metadata;
     const usage = metadata?.usage;
     const providerUsage = metadata?.providerUsage;
@@ -210,10 +210,10 @@ export function readMessageUsage(message: any): AgentWebContextMessageUsage | nu
 export function summarizeMessage(
     message: any,
     index: number,
-    label: AgentWebContextLabel
-): AgentWebContextMessageSummary {
+    label: WebContextLabel
+): WebContextMessageSummary {
     const tokens = emptyMessageTokens();
-    const items: Partial<Record<ContextBucketId, AgentWebContextBucketItem[]>> = {};
+    const items: Partial<Record<ContextBucketId, WebContextBucketItem[]>> = {};
     if (!message || typeof message !== 'object') {
         return { tokens, items };
     }
@@ -292,8 +292,8 @@ export function computeCompactionBoundary(messages: any[]): number {
 }
 
 function mergeItems(
-    target: Partial<Record<ContextBucketId, AgentWebContextBucketItem[]>>,
-    source: Partial<Record<ContextBucketId, AgentWebContextBucketItem[]>>
+    target: Partial<Record<ContextBucketId, WebContextBucketItem[]>>,
+    source: Partial<Record<ContextBucketId, WebContextBucketItem[]>>
 ): void {
     for (const key of Object.keys(source) as ContextBucketId[]) {
         const list = source[key];
@@ -329,11 +329,11 @@ function pickPrimary(tokens: MessageTokens): string | undefined {
     return best;
 }
 
-export function buildContextUsage(messages: any[], label: AgentWebContextLabel): AgentWebContextUsageSummary {
+export function buildContextUsage(messages: any[], label: WebContextLabel): WebContextUsageSummary {
     const boundary = computeCompactionBoundary(messages);
     const totals = emptyMessageTokens();
-    const items: Partial<Record<ContextBucketId, AgentWebContextBucketItem[]>> = {};
-    const steps: AgentWebContextStep[] = [];
+    const items: Partial<Record<ContextBucketId, WebContextBucketItem[]>> = {};
+    const steps: WebContextStep[] = [];
     const pending = emptyMessageTokens();
     let previousPrompt = 0;
     let measuredPrompt = 0;

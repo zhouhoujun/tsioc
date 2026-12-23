@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { resolveDynamicArgumentValues } from '../src/AgentConsoleArgumentValues';
-import { resolveAgentConsoleInputSuggestions } from '../src/AgentConsoleSuggestions';
+import { resolveDynamicArgumentValues } from '../src/ArgumentValues';
+import { resolveInputSuggestions } from '../src/Suggestions';
 
 const host: any = {
     tools: [
@@ -50,7 +50,7 @@ export class DynamicArgumentValuesTest {
 
     @Test('the suggestion engine merges dynamic candidates')
     async engineMergesDynamic() {
-        const options = resolveAgentConsoleInputSuggestions(
+        const options = resolveInputSuggestions(
             '/tools te',
             '/tools te'.length,
             [],

@@ -1,9 +1,9 @@
 import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
-import { EN_TIMELINE_LABELS, TIMELINE_HEADER_FOOTER_MAX_WIDTH, truncateTimelineRowText } from '../src/AgentConsoleTimelineWindow';
-import { getDisplayWidth } from '../src/AgentConsoleTextWidth';
+import { AgentSessionState } from '../src';
+import { EN_TIMELINE_LABELS, TIMELINE_HEADER_FOOTER_MAX_WIDTH, truncateTimelineRowText } from '../src/TimelineWindow';
+import { getDisplayWidth } from '../src/TextWidth';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -23,8 +23,8 @@ function eventMsg(id: string, metaOverrides: Record<string, any> = {}): any {
     };
 }
 
-function createState(): AgentConsoleSessionState {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function createState(): AgentSessionState {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.setConsoleOptions({ messagesVisibleItems: 5 });
     return state;
 }

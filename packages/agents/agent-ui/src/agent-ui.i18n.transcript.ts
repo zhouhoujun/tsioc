@@ -2,7 +2,7 @@
  * Transcript replay copy: the sentences written into seeded timeline rows when
  * a session is resumed. Kept in its own catalog so the notice/menu/panel
  * catalogs stay inside the source-size budget; values mirror the English
- * projections in `AgentConsoleSessionState`.
+ * projections in `AgentSessionState`.
  *
  * Tool names, plan/step labels, ids and backend error text stay untranslated.
  */

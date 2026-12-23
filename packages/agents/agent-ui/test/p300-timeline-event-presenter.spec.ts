@@ -8,7 +8,7 @@ import {
     presentTimelineToolEvent,
     formatTimelineEventLine,
     TimelineToolEventPresentation
-} from '../src/AgentConsoleTimelineEventPresenter';
+} from '../src/TimelineEventPresenter';
 
 // ── Table-driven: resolveTimelineToolCategory ───────────────────────────────
 

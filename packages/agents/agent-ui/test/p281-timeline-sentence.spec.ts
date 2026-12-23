@@ -7,11 +7,11 @@ import {
     humanizeToolName,
     resolveTimelineEventSentence,
     TimelineSentenceParts
-} from '../src/AgentConsoleTimelineWindow';
+} from '../src/TimelineWindow';
 import {
-    renderAgentConsoleMessageItems,
+    renderMessageItems,
     TIMELINE_EVENT_ROW_CONTENT_MAX
-} from '../src/AgentConsoleMessageRenderers';
+} from '../src/MessageRenderers';
 
 @Suite('formatTimelineSentence (P281)')
 export class FormatTimelineSentenceTest {
@@ -319,7 +319,7 @@ export class EventRowContentPrecedenceTest {
 
     @Test('content-bearing event rows keep raw content over the sentence')
     testContentWinsOverSentence() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'e1', role: 'assistant', content: 'Read src/index.ts', createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_completed', status: 'success' }
         }] as any);
@@ -328,7 +328,7 @@ export class EventRowContentPrecedenceTest {
 
     @Test('empty-content event rows fall back to the action-first sentence')
     testSentenceFillsEmptyContent() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'e2', role: 'assistant', content: '', createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'model_completed', status: 'success' }
         }] as any);
@@ -338,7 +338,7 @@ export class EventRowContentPrecedenceTest {
     @Test('long failed rows keep a bounded cause summary on the mainline')
     testFailedRowsKeepFullContent() {
         const longContent = 'x'.repeat(300);
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'e3', role: 'assistant', content: longContent, createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_failed', status: 'error', durationMs: 40 }
         }] as any);

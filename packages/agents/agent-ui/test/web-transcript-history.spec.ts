@@ -7,8 +7,8 @@
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { JSDOM } from 'jsdom';
-import { AgentConsoleSessionState } from '../src';
-import { mountAgentWebConsole } from '../web-console';
+import { AgentSessionState } from '../src';
+import { mountWebConsole } from '../web-console';
 import { FakeAgentGateway } from '../harness/FakeAgentGateway';
 
 async function waitUntil(predicate: () => boolean, timeoutMs = 8000, intervalMs = 25): Promise<void> {
@@ -73,8 +73,8 @@ export class WebTranscriptHistoryTest {
     @Test('scrolling up leaves the tail window and mounts the older transcript')
     async scrollUpExpandsHistory() {
         const gateway = new FakeAgentGateway({ sessionId: 'session-history' });
-        const state = new AgentConsoleSessionState();
-        const mounted = await mountAgentWebConsole({
+        const state = new AgentSessionState();
+        const mounted = await mountWebConsole({
             baseUrl: gateway.clientBaseUrl,
             sessionId: 'session-history',
             fetchImpl: gateway.createFetchImpl(),
@@ -118,8 +118,8 @@ export class WebTranscriptHistoryTest {
     @Test('a long transcript mounts a bounded window and reaches the oldest message')
     async longWindowReachesOldest() {
         const gateway = new FakeAgentGateway({ sessionId: 'session-window' });
-        const state = new AgentConsoleSessionState();
-        const mounted = await mountAgentWebConsole({
+        const state = new AgentSessionState();
+        const mounted = await mountWebConsole({
             baseUrl: gateway.clientBaseUrl,
             sessionId: 'session-window',
             fetchImpl: gateway.createFetchImpl(),

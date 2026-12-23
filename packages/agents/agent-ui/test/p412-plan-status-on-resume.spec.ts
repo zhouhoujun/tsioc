@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState, resolveAgentConsoleMessageStatus } from '../src';
+import { AgentSessionState, resolveMessageStatus } from '../src';
 
 /**
  * Real TUI finding: a plan left running when the session ended still rendered
@@ -27,26 +27,26 @@ export class ResumedPlanStatusTest {
 
     @Test('an idle session does not report a running plan')
     async idlePlanIsNotRunning() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         state.setPlanTodos([
             { id: 'p1', content: 'Inspect', status: 'in_progress' },
             { id: 'p2', content: 'Implement', status: 'pending' }
         ] as any);
         const plan = state.displayMessages.find(message => message.id === '__plan_todo_inline__') as any;
         expect(plan).toBeDefined();
-        expect(resolveAgentConsoleMessageStatus(plan)).toBeUndefined();
+        expect(resolveMessageStatus(plan)).toBeUndefined();
     }
 
     @Test('a running turn still reports the plan as running')
     async runningPlanStaysRunning() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         state.setStatus('running');
         state.setPlanTodos([
             { id: 'p1', content: 'Inspect', status: 'in_progress' },
             { id: 'p2', content: 'Implement', status: 'pending' }
         ] as any);
         const plan = state.displayMessages.find(message => message.id === '__plan_todo_inline__') as any;
-        expect(resolveAgentConsoleMessageStatus(plan)).toEqual('running');
+        expect(resolveMessageStatus(plan)).toEqual('running');
     }
 
     @Test('the collapsed plan summary follows the locale')
@@ -58,7 +58,7 @@ export class ResumedPlanStatusTest {
                 ? `${params?.total} 步（已完成 ${params?.completed} 步）`
                 : undefined
         };
-        const state = new AgentConsoleSessionState(undefined, translator);
+        const state = new AgentSessionState(undefined, translator);
         const todos = Array.from({ length: 12 }, (_value, index) => ({ id: `p${index}`, content: `Step ${index}`, status: 'pending' }));
         state.setPlanTodos(todos as any);
         const plan = state.displayMessages.find(message => message.id === '__plan_todo_inline__') as any;

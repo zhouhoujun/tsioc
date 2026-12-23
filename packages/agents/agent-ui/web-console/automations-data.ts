@@ -1,12 +1,12 @@
 import { Inject, Injectable } from '@tsdi/ioc';
-import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
-import { requestAgentWebRpc } from './agent-web-client';
-import type { AgentAutomationInput, AgentAutomationTask } from '../src/AgentAutomationsAdapter';
-export type AgentWebAutomation = AgentAutomationTask;
-export type AgentWebAutomationInput = AgentAutomationInput;
+import { WEB_CONFIG, WebConfig } from './web-config';
+import { requestWebRpc } from './agent-web-client';
+import type { AutomationInput, AutomationTask } from '../src/AutomationsAdapter';
+export type WebAutomation = AutomationTask;
+export type WebAutomationInput = AutomationInput;
 
 /** Scheduled job as exposed by the gateway `scheduler.*` RPCs. */
-function buildSchedulePayload(action: 'create' | 'update', input: AgentWebAutomationInput): Record<string, unknown> {
+function buildSchedulePayload(action: 'create' | 'update', input: WebAutomationInput): Record<string, unknown> {
     const payload: Record<string, unknown> = {
         action,
         prompt: input.prompt,
@@ -27,7 +27,7 @@ function buildSchedulePayload(action: 'create' | 'update', input: AgentWebAutoma
     return payload;
 }
 
-function normalizeAutomation(item: any): AgentWebAutomation {
+function normalizeAutomation(item: any): WebAutomation {
     return {
         id: String(item?.id || ''),
         sessionId: String(item?.sessionId || ''),
@@ -51,14 +51,14 @@ function normalizeAutomation(item: any): AgentWebAutomation {
 
 /** Gateway-backed scheduled jobs (same RPCs the terminal `/jobs` panel uses). */
 @Injectable()
-export class AgentWebAutomationsService {
-    constructor(@Inject(AGENT_WEB_CONFIG) private readonly config: AgentWebConfig) { }
+export class WebAutomationsService {
+    constructor(@Inject(WEB_CONFIG) private readonly config: WebConfig) { }
 
-    async list(): Promise<AgentWebAutomation[]> {
-        const result = await requestAgentWebRpc(this.config, 'scheduler.list', {});
+    async list(): Promise<WebAutomation[]> {
+        const result = await requestWebRpc(this.config, 'scheduler.list', {});
         return (Array.isArray(result?.tasks) ? result.tasks : [])
             .map(normalizeAutomation)
-            .filter((task: AgentWebAutomation) => !!task.id);
+            .filter((task: WebAutomation) => !!task.id);
     }
 
     /**
@@ -68,20 +68,20 @@ export class AgentWebAutomationsService {
      * per-session capacity limit, so the browser calls the same tool the
      * agent does via `tools.invoke` instead of duplicating scheduler policy.
      */
-    async create(input: AgentWebAutomationInput): Promise<AgentWebAutomation | undefined> {
+    async create(input: WebAutomationInput): Promise<WebAutomation | undefined> {
         return this.invokeSchedule(input.sessionId, buildSchedulePayload('create', input));
     }
 
     /** Update an existing job through the same `schedule` tool (`action: update`). */
-    async update(taskId: string, input: AgentWebAutomationInput): Promise<AgentWebAutomation | undefined> {
+    async update(taskId: string, input: WebAutomationInput): Promise<WebAutomation | undefined> {
         return this.invokeSchedule(input.sessionId, {
             ...buildSchedulePayload('update', input),
             id: taskId
         });
     }
 
-    private async invokeSchedule(sessionId: string, input: Record<string, unknown>): Promise<AgentWebAutomation | undefined> {
-        const result = await requestAgentWebRpc(this.config, 'tools.invoke', {
+    private async invokeSchedule(sessionId: string, input: Record<string, unknown>): Promise<WebAutomation | undefined> {
+        const result = await requestWebRpc(this.config, 'tools.invoke', {
             sessionId,
             name: 'schedule',
             input
@@ -91,22 +91,22 @@ export class AgentWebAutomationsService {
     }
 
     async pause(taskId: string): Promise<void> {
-        await requestAgentWebRpc(this.config, 'scheduler.pause', { taskId });
+        await requestWebRpc(this.config, 'scheduler.pause', { taskId });
     }
 
     async resume(taskId: string): Promise<void> {
-        await requestAgentWebRpc(this.config, 'scheduler.resume', { taskId });
+        await requestWebRpc(this.config, 'scheduler.resume', { taskId });
     }
 
     async runNow(taskId: string): Promise<void> {
-        await requestAgentWebRpc(this.config, 'scheduler.run_now', { taskId });
+        await requestWebRpc(this.config, 'scheduler.run_now', { taskId });
     }
 
     async recover(taskId: string): Promise<void> {
-        await requestAgentWebRpc(this.config, 'scheduler.recover', { taskId });
+        await requestWebRpc(this.config, 'scheduler.recover', { taskId });
     }
 
     async cancel(taskId: string): Promise<void> {
-        await requestAgentWebRpc(this.config, 'scheduler.cancel', { taskId });
+        await requestWebRpc(this.config, 'scheduler.cancel', { taskId });
     }
 }

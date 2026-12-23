@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { runKeymapCommand } from '../src/AgentConsoleKeymapCommands';
+import { runKeymapCommand } from '../src/KeymapCommands';
 
 interface Call { kind: 'set' | 'unset'; key: string; action?: string; context: string; }
 

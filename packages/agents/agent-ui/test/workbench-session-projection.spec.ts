@@ -1,8 +1,8 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { agentWorkbenchProjectWorkspaces, filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects } from '../src/AgentWorkbenchSessionProjection';
-import { AgentHomeComponent } from '../src/AgentHomeComponent';
-import { AgentDirectoryPickerComponent } from '../src/AgentDirectoryPickerComponent';
+import { agentWorkbenchProjectWorkspaces, filterWorkbenchSessions, groupWorkbenchSessions, projectWorkbenchProjects } from '../src/WorkbenchSessionProjection';
+import { HomeComponent } from '../src/HomeComponent';
+import { DirectoryPickerComponent } from '../src/DirectoryPickerComponent';
 
 @Suite('workbench session projection')
 export class WorkbenchSessionProjectionTest {
@@ -13,9 +13,9 @@ export class WorkbenchSessionProjectionTest {
             { id: '2', title: 'Second', projectId: 'workspace:/two/app', lastActiveAt: 0 },
             { id: '3', title: 'Third', projectId: '', lastActiveAt: 0 }
         ];
-        expect(projectAgentWorkbenchProjects(sessions).map(p => p.id)).toEqual(['workspace:/one/app', 'workspace:/two/app', 'workspace']);
-        expect(filterAgentWorkbenchSessions(sessions, 'workspace:/two/app', ' SECOND ').map(s => s.id)).toEqual(['2']);
-        expect(filterAgentWorkbenchSessions(sessions, 'workspace', '').map(s => s.id)).toEqual(['3']);
+        expect(projectWorkbenchProjects(sessions).map(p => p.id)).toEqual(['workspace:/one/app', 'workspace:/two/app', 'workspace']);
+        expect(filterWorkbenchSessions(sessions, 'workspace:/two/app', ' SECOND ').map(s => s.id)).toEqual(['2']);
+        expect(filterWorkbenchSessions(sessions, 'workspace', '').map(s => s.id)).toEqual(['3']);
     }
 
     @Test('applies persisted project metadata to labels, color and icon with basename fallback')
@@ -28,7 +28,7 @@ export class WorkbenchSessionProjectionTest {
             'workspace:/one/app': '/one/app',
             'workspace:/two/app': '/two/app'
         });
-        const projects = projectAgentWorkbenchProjects(sessions, {
+        const projects = projectWorkbenchProjects(sessions, {
             'workspace:/one/app': { name: 'Acme Project', color: '#123456', icon: 'https://example.test/icon.png' }
         });
         expect(projects[0]).toEqual({
@@ -49,7 +49,7 @@ export class WorkbenchSessionProjectionTest {
             { id: 'today', title: '', projectId: 'p', lastActiveAt: now },
             { id: 'yesterday', title: '', projectId: 'p', lastActiveAt: now - 86400000 }
         ];
-        const groups = groupAgentWorkbenchSessions(sessions, now);
+        const groups = groupWorkbenchSessions(sessions, now);
         expect(groups.map(group => group.label)).toEqual(['today', 'yesterday', 'older']);
         expect(groups[0].sessions[0]).toBe(sessions[1]);
     }
@@ -60,7 +60,7 @@ export class WorkbenchSessionProjectionTest {
         let route = '';
         const router = { navigateByUrl: async (url: string) => { route = url; } };
         const catalog = { list: async () => [session], route: (project: string, id: string) => `${project}|${id}` };
-        const page = new AgentHomeComponent();
+        const page = new HomeComponent();
         page.adapter = {
             listSessions: async () => [session],
             pendingApprovals: async () => ({ count: 0, sessionCounts: {} }),
@@ -101,7 +101,7 @@ export class WorkbenchSessionProjectionTest {
             removeRoot: async (value: string) => { removed.push(value); return ['/a']; }
         };
         const selected: string[] = [];
-        const picker = new AgentDirectoryPickerComponent(workspaceService as any);
+        const picker = new DirectoryPickerComponent(workspaceService as any);
         picker.selectAction.subscribe(value => selected.push(value));
         await picker.onInit();
         expect(picker.roots).toEqual(['/a', '/b']);

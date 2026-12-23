@@ -1,31 +1,31 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
-    defaultAgentConsoleOptions,
-    defaultAgentConsoleTheme,
-    AgentConsoleUserTemplate,
-    renderAgentConsoleMessageItem,
-    renderAgentConsoleMessageItems,
-    resolveAgentConsoleMessageStatus,
-    resolveAgentConsoleMessageStatusLabel,
+    defaultOptions,
+    defaultTheme,
+    UserTemplate,
+    renderMessageItem,
+    renderMessageItems,
+    resolveMessageStatus,
+    resolveMessageStatusLabel,
     resolveMessageTemplateKind
 } from '../src';
 
 @Suite('Agent console message renderers')
-export class AgentConsoleMessageRendererDispatchTest {
+export class MessageRendererDispatchTest {
     @Test('uses the same 400-character preview budget for tool runs and inline tool messages')
     useConsistentToolPreviewBudget() {
-        expect(defaultAgentConsoleOptions.toolRunSummaryMaxLength).toEqual(400);
+        expect(defaultOptions.toolRunSummaryMaxLength).toEqual(400);
     }
 
     @Test('input and user themes do not paint a trailing background cell')
     noTrailingBackgroundCell() {
-        expect(defaultAgentConsoleTheme.inputShell).toContain('padding: 1em 0 1em 1ch');
-        expect(defaultAgentConsoleTheme.messagesUser).toContain('padding: 0 0 0 1ch');
-        expect(defaultAgentConsoleTheme.inputShell).toContain('background: #242424');
-        expect(defaultAgentConsoleTheme.messagesUser).toContain('background: #242424');
-        expect(defaultAgentConsoleTheme.messagesSelected).toContain('background: #2c2c2c');
-        const items = renderAgentConsoleMessageItems([
+        expect(defaultTheme.inputShell).toContain('padding: 1em 0 1em 1ch');
+        expect(defaultTheme.messagesUser).toContain('padding: 0 0 0 1ch');
+        expect(defaultTheme.inputShell).toContain('background: #242424');
+        expect(defaultTheme.messagesUser).toContain('background: #242424');
+        expect(defaultTheme.messagesSelected).toContain('background: #2c2c2c');
+        const items = renderMessageItems([
             { id: 'u1', role: 'user', content: 'hello', createdAt: 1 }
         ] as any);
         expect(items[0].lines[0].itemStyle?.padding).toEqual('0em 0 0em 1ch');
@@ -33,9 +33,9 @@ export class AgentConsoleMessageRendererDispatchTest {
 
     @Test('user message block keeps padded container spacing')
     userMessageBlockKeepsPadding() {
-        const item = renderAgentConsoleMessageItem({ id: 'u1', role: 'user', content: 'hello', createdAt: 1 } as any);
+        const item = renderMessageItem({ id: 'u1', role: 'user', content: 'hello', createdAt: 1 } as any);
         expect(item.blockPadding).toEqual(true);
-        const template = new AgentConsoleUserTemplate();
+        const template = new UserTemplate();
         template.item = item;
         expect(template.blockClass).toContain('message-item-block');
         expect(template.blockClass).toContain('message-template-user');
@@ -44,7 +44,7 @@ export class AgentConsoleMessageRendererDispatchTest {
 
     @Test('cross-session messages name the sender instead of reading as the user prompt')
     crossSessionSenderLabel() {
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             {
                 id: 'u-cs',
                 role: 'user',
@@ -57,7 +57,7 @@ export class AgentConsoleMessageRendererDispatchTest {
         expect(text).toContain('↩ chat-alpha');
         expect(text).toContain('please review the diff');
 
-        const plain = renderAgentConsoleMessageItems([
+        const plain = renderMessageItems([
             { id: 'u-plain', role: 'user', content: 'hello', createdAt: 2 }
         ] as any, { selectedMessageId: '', messagesFocused: true });
         const plainText = plain[0].lines.map(line => `${line.role || ''}${line.prefix || ''}${line.content || ''}`).join('\n');
@@ -74,7 +74,7 @@ export class AgentConsoleMessageRendererDispatchTest {
             { id: 's1', role: 'system', content: 'ready', createdAt: 5 }
         ] as any;
 
-        const items = renderAgentConsoleMessageItems(messages, {
+        const items = renderMessageItems(messages, {
             selectedMessageId: '',
             messagesFocused: true
         });
@@ -110,7 +110,7 @@ export class AgentConsoleMessageRendererDispatchTest {
 
     @Test('summarizes tool json content without rendering raw json')
     renderToolSummaryContent() {
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             {
                 id: 't1',
                 role: 'tool',
@@ -131,7 +131,7 @@ export class AgentConsoleMessageRendererDispatchTest {
 
     @Test('renders streaming assistant markdown without a literal cursor block')
     renderStreamingAssistantMarkdown() {
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             {
                 id: 'a1',
                 role: 'assistant',
@@ -152,7 +152,7 @@ export class AgentConsoleMessageRendererDispatchTest {
 
     @Test('renders an unclosed streaming fence as plain text without a literal cursor block')
     renderStreamingUnclosedFenceAsText() {
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             {
                 id: 'a2',
                 role: 'assistant',
@@ -171,7 +171,7 @@ export class AgentConsoleMessageRendererDispatchTest {
 
     @Test('renders a neutral placeholder for an empty streaming assistant message')
     renderStreamingEmptyMessagePlaceholder() {
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             {
                 id: 'a3',
                 role: 'assistant',
@@ -188,7 +188,7 @@ export class AgentConsoleMessageRendererDispatchTest {
 
     @Test('never appends an assistant streaming cursor to user timeline rows')
     userTimelineRowHasNoStreamingCursor() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'u-stream', role: 'user', content: 'typed prompt', createdAt: 1,
             metadata: { streaming: true }
         }] as any, { streaming: true, timelineMode: true });
@@ -198,7 +198,7 @@ export class AgentConsoleMessageRendererDispatchTest {
 
     @Test('shows factual elapsed time for events and final replies')
     timelineRowsShowDurations() {
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             { id: 'u1', role: 'user', content: 'question', createdAt: 1_000 },
             {
                 id: 'e1', role: 'assistant', content: 'Read file', createdAt: 1_500,
@@ -213,7 +213,7 @@ export class AgentConsoleMessageRendererDispatchTest {
 
     @Test('keeps user input raw instead of markdown-formatting it')
     renderUserInputAsRawPlainText() {
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             {
                 id: 'u1',
                 role: 'user',
@@ -228,7 +228,7 @@ export class AgentConsoleMessageRendererDispatchTest {
 
     @Test('formats standalone headings, code blocks, and structured lists with clearer hierarchy')
     renderStructuredAssistantReply() {
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             {
                 id: 'a1',
                 role: 'assistant',
@@ -248,7 +248,7 @@ export class AgentConsoleMessageRendererDispatchTest {
 
     @Test('drops marker-only streaming fragments from compact markdown replies')
     dropsMarkerOnlyFragments() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'a1',
             role: 'assistant',
             content: '正文\n1.\n   -\n2. 完整条目\n   - 子项',
@@ -260,14 +260,14 @@ export class AgentConsoleMessageRendererDispatchTest {
 
     @Test('resolves shared reply statuses and localized labels')
     resolveReplyStatuses() {
-        expect(resolveAgentConsoleMessageStatus({
+        expect(resolveMessageStatus({
             id: 'a1',
             role: 'assistant',
             content: 'done',
             createdAt: 1
         } as any)).toEqual('success');
 
-        expect(resolveAgentConsoleMessageStatus({
+        expect(resolveMessageStatus({
             id: 'a2',
             role: 'assistant',
             content: '',
@@ -275,7 +275,7 @@ export class AgentConsoleMessageRendererDispatchTest {
             metadata: { streaming: true }
         } as any)).toEqual('running');
 
-        expect(resolveAgentConsoleMessageStatus({
+        expect(resolveMessageStatus({
             id: 't1',
             role: 'tool',
             content: 'boom',
@@ -283,14 +283,14 @@ export class AgentConsoleMessageRendererDispatchTest {
             metadata: { error: true }
         } as any)).toEqual('failed');
 
-        expect(resolveAgentConsoleMessageStatusLabel('success', {
+        expect(resolveMessageStatusLabel('success', {
             success: 'Success'
         })).toEqual('Success');
     }
 
     @Test('uses different colors for success and error status dots')
     renderStatusColors() {
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             {
                 id: 'a1',
                 role: 'assistant',
@@ -314,7 +314,7 @@ export class AgentConsoleMessageRendererDispatchTest {
     @Test('omits user timestamps while preserving timestamp display for assistant messages')
     renderTimestampsInMeta() {
         const createdAt = new Date(2026, 0, 15, 9, 5).getTime();
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             { id: 'u1', role: 'user', content: 'hi', createdAt },
             { id: 'a1', role: 'assistant', content: 'hello', createdAt }
         ] as any, { showTimestamps: true });
@@ -322,7 +322,7 @@ export class AgentConsoleMessageRendererDispatchTest {
         expect(items[0].lines[0].meta).toEqual('');
         expect(items[1].lines[0].meta).toContain('09:05');
 
-        const without = renderAgentConsoleMessageItems([
+        const without = renderMessageItems([
             { id: 'u2', role: 'user', content: 'hi', createdAt }
         ] as any, { showTimestamps: false });
         expect(without[0].lines[0].meta).toEqual('');
@@ -331,7 +331,7 @@ export class AgentConsoleMessageRendererDispatchTest {
     @Test('timeline events show completion duration without a start timestamp')
     renderTimelineCompletionDuration() {
         const createdAt = new Date(2026, 0, 15, 9, 5).getTime();
-        const running = renderAgentConsoleMessageItems([{
+        const running = renderMessageItems([{
             id: 'event-running',
             role: 'assistant',
             content: 'Reading files',
@@ -340,7 +340,7 @@ export class AgentConsoleMessageRendererDispatchTest {
         }] as any, { showTimestamps: true });
         expect(running[0].lines[0].meta).not.toContain('09:05');
 
-        const completed = renderAgentConsoleMessageItems([{
+        const completed = renderMessageItems([{
             id: 'event-completed',
             role: 'assistant',
             content: 'Read files',
@@ -353,7 +353,7 @@ export class AgentConsoleMessageRendererDispatchTest {
 
     @Test('final assistant reply shows one Codex-style worked/done summary')
     renderWorkedDoneSummary() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'final-summary', role: 'assistant', content: '完成', createdAt: 1000,
             metadata: { durationMs: 542000, completedAt: 325000 }
         }] as any);
@@ -362,7 +362,7 @@ export class AgentConsoleMessageRendererDispatchTest {
 
     @Test('sub-second final replies keep a millisecond worked footer')
     renderSubSecondWorkedSummary() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'fast-final', role: 'assistant', content: '完成', createdAt: 1000,
             metadata: { durationMs: 95, completedAt: 1095 }
         }] as any);
@@ -375,15 +375,15 @@ export class AgentConsoleMessageRendererDispatchTest {
             id: 'final-inset', role: 'assistant', content: '完成', createdAt: 1000,
             metadata: { durationMs: 542000, completedAt: 325000 }
         }] as any;
-        const tui = renderAgentConsoleMessageItems(messages, {});
+        const tui = renderMessageItems(messages, {});
         expect(tui[0].lines.at(-1)?.meta?.startsWith('    ')).toEqual(true);
-        const web = renderAgentConsoleMessageItems(messages, { webHost: true });
+        const web = renderMessageItems(messages, { webHost: true });
         expect(web[0].lines.at(-1)?.meta?.startsWith(' ')).toEqual(false);
     }
 
     @Test('timeline event rows use compact hierarchy markers')
     renderTimelineEventHierarchy() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'event-tool', role: 'assistant', content: 'Read src/index.ts', createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_completed', status: 'success' }
         }] as any, { timelineMode: true });
@@ -403,10 +403,10 @@ export class AgentConsoleMessageRendererDispatchTest {
             metadata: { receipt: { toolName: 'read_file' } }
         };
 
-        const hidden = renderAgentConsoleMessageItems([message] as any, { showToolOutput: false });
+        const hidden = renderMessageItems([message] as any, { showToolOutput: false });
         expect(hidden[0].lines[0].content).toEqual('');
 
-        const visible = renderAgentConsoleMessageItems([message] as any, { showToolOutput: true });
+        const visible = renderMessageItems([message] as any, { showToolOutput: true });
         expect(visible[0].lines[0].content).toEqual('src/a.ts');
     }
 
@@ -421,14 +421,14 @@ export class AgentConsoleMessageRendererDispatchTest {
             createdAt: 1,
             metadata: { receipt: { toolName: 'terminal' } }
         };
-        const preview = renderAgentConsoleMessageItems([message] as any, { showToolOutput: true });
+        const preview = renderMessageItems([message] as any, { showToolOutput: true });
         expect(preview[0].lines[0].content).toEqual(`${'x'.repeat(400)}...[truncated]`);
         expect(message.content).toEqual(content);
     }
 
     @Test('renders failed and blocked plan items with explicit status and reason')
     renderPlanFailureAndBlockReasons() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: '__plan_todo_inline__',
             role: 'assistant',
             content: '',
@@ -449,7 +449,7 @@ export class AgentConsoleMessageRendererDispatchTest {
 
     @Test('turn metadata groups rows under the user prompt that opened them')
     turnMetadata() {
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             { id: 'u1', role: 'user', content: 'first', createdAt: 1000 },
             { id: 'a1', role: 'assistant', content: 'one', createdAt: 2000, metadata: { durationMs: 1000 } },
             { id: 'u2', role: 'user', content: 'second', createdAt: 5000 },
@@ -463,7 +463,7 @@ export class AgentConsoleMessageRendererDispatchTest {
 
     @Test('shows the username label when showUsername is enabled')
     renderUsernameLabels() {
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             { id: 'u1', role: 'user', content: 'hi', createdAt: 1 },
             { id: 'a1', role: 'assistant', content: 'ok', createdAt: 2 }
         ] as any, { showUsername: true, username: 'alice' });
@@ -472,7 +472,7 @@ export class AgentConsoleMessageRendererDispatchTest {
         expect(items[0].lines[0].role).toContain(':');
         expect(items[1].lines[0].role).toContain('agent');
 
-        const without = renderAgentConsoleMessageItems([
+        const without = renderMessageItems([
             { id: 'u2', role: 'user', content: 'hi', createdAt: 1 }
         ] as any, { showUsername: false, username: 'alice' });
         expect(without[0].lines[0].role).not.toContain('alice');

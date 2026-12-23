@@ -21,31 +21,31 @@ import {
     normalizeAgentWorkspaceIdentity
 } from '@tsdi/agent';
 import {
-    AgentConsoleComponent,
-    AgentConsoleEventBridge,
-    AgentConsoleInputHistoryStore,
-    AgentConsoleInputPanelComponent,
-    AgentConsoleSelectPanelComponent,
-    AgentConsoleStatusPanelComponent,
-    AgentConsoleApprovalRequest,
-    AgentConsoleSessionService,
-    AgentConsoleSessionState,
-    AgentConsoleSessionChoice,
-    AgentConsoleSessionProjectGroup,
-    AgentConsoleWorkspaceMentionsProvider,
-    AgentConsoleKeymap,
-    AgentConsoleKeymapStore,
-    AgentConsoleSettingsStore,
-    AgentConsoleThemeStore,
-    agentConsoleThemes,
+    AgentComponent,
+    EventBridge,
+    InputHistoryStore,
+    InputPanelComponent,
+    SelectPanelComponent,
+    StatusPanelComponent,
+    ApprovalRequest,
+    SessionService,
+    AgentSessionState,
+    SessionChoice,
+    SessionProjectGroup,
+    WorkspaceMentionsProvider,
+    Keymap,
+    KeymapStore,
+    SettingsStore,
+    ThemeStore,
+    consoleThemes,
     AGENT_CONSOLE_COMMAND_OUTPUT_RING_CAP,
     AGENT_CONSOLE_COMMAND_EXECUTION_RING_CAP,
-    reduceAgentConsoleCommandExecution,
+    reduceAgentCommandExecution,
     createBeginCommandExecutionAction,
     createCompleteCommandExecutionAction,
     createFailCommandExecutionAction,
     createLinkCommandOutputAction,
-    AgentConsoleCommandExecution
+    AgentCommandExecution
 } from '../src';
 import { runAgentUiOrmApp } from '../testing/agent-orm';
 
@@ -216,7 +216,19 @@ export class RuntimeStub {
         this.delegationModes.set(sessionId, mode);
     }
 
-    getSessionDelegationMode(sessionId: string): 'disabled' | 'explicit' | 'proactive' {
+    setSessionAgentDelegationMode(sessionId: string, mode?: 'disabled' | 'explicit' | 'proactive' | null): void {
+        if (mode == null) {
+            this.delegationModes.delete(sessionId);
+            return;
+        }
+        this.delegationModes.set(sessionId, mode);
+    }
+
+    getSessionDelegationMode(sessionId: string): 'disabled' | 'explicit' | 'proactive' | undefined {
+        return this.delegationModes.get(sessionId);
+    }
+
+    getSessionAgentDelegationMode(sessionId: string): 'disabled' | 'explicit' | 'proactive' {
         return this.delegationModes.get(sessionId) ?? 'explicit';
     }
 
@@ -1003,12 +1015,12 @@ export class AppRpcStub {
     }
 }
 
-export class SessionServiceStub extends AgentConsoleSessionService {
-    sessions: AgentConsoleSessionChoice[] = [{ id: 'console', current: true }];
-    projectGroups?: AgentConsoleSessionProjectGroup[];
+export class SessionServiceStub extends SessionService {
+    sessions: SessionChoice[] = [{ id: 'console', current: true }];
+    projectGroups?: SessionProjectGroup[];
     ensuredSessionIds: Array<string | undefined> = [];
     messagesBySession = new Map<string, any[]>();
-    ensureSessionHandlers = new Map<string, () => Promise<AgentConsoleSessionChoice>>();
+    ensureSessionHandlers = new Map<string, () => Promise<SessionChoice>>();
     loadMessagesHandlers = new Map<string, () => Promise<any[]>>();
     sectionsBySession = new Map<string, any[]>();
     sectionCreateCount = 0;
@@ -1214,7 +1226,7 @@ export class SessionServiceStub extends AgentConsoleSessionService {
         return [];
     }
 
-    override async ensureSession(sessionId?: string): Promise<AgentConsoleSessionChoice> {
+    override async ensureSession(sessionId?: string): Promise<SessionChoice> {
         const resolvedId = sessionId || `session-${this.ensuredSessionIds.length + 1}`;
         const handler = this.ensureSessionHandlers.get(resolvedId);
         if (handler) {
@@ -1233,14 +1245,14 @@ export class SessionServiceStub extends AgentConsoleSessionService {
         return this.sessions.find(item => item.id === resolvedId)!;
     }
 
-    override async listSessions(currentSessionId?: string): Promise<AgentConsoleSessionChoice[]> {
+    override async listSessions(currentSessionId?: string): Promise<SessionChoice[]> {
         return this.sessions.map(item => ({
             ...item,
             current: item.id === currentSessionId
         }));
     }
 
-    override async listProjectSessions(currentSessionId?: string): Promise<AgentConsoleSessionProjectGroup[]> {
+    override async listProjectSessions(currentSessionId?: string): Promise<SessionProjectGroup[]> {
         if (this.projectGroups) {
             return this.projectGroups.map(group => ({
                 ...group,
@@ -1250,7 +1262,7 @@ export class SessionServiceStub extends AgentConsoleSessionService {
                 }))
             }));
         }
-        const buckets = new Map<string, AgentConsoleSessionChoice[]>();
+        const buckets = new Map<string, SessionChoice[]>();
         for (const session of this.sessions) {
             const projectKey = String(session.projectId || '').trim()
                 ? `project:${String(session.projectId).trim()}`
@@ -1364,11 +1376,11 @@ export class SessionServiceStub extends AgentConsoleSessionService {
 }
 
 export class ApprovalManagerStub {
-    pending: AgentConsoleApprovalRequest[] = [];
+    pending: ApprovalRequest[] = [];
     approved: string[] = [];
     denied: string[] = [];
 
-    getPending(): AgentConsoleApprovalRequest[] {
+    getPending(): ApprovalRequest[] {
         return this.pending.slice();
     }
 
@@ -1391,7 +1403,7 @@ export class ApprovalManagerStub {
     }
 }
 
-export class InputHistoryStoreStub extends AgentConsoleInputHistoryStore {
+export class InputHistoryStoreStub extends InputHistoryStore {
     entries: string[] = [];
     saveCalls: string[][] = [];
     workspaces: string[] = [];
@@ -1585,7 +1597,7 @@ export function createConsoleParts(
     toolRegistry?: ToolRegistryStub,
     app?: ApplicationContextStub,
     approvalManager?: ApprovalManagerStub,
-    workspaceMentionsProvider?: AgentConsoleWorkspaceMentionsProvider,
+    workspaceMentionsProvider?: WorkspaceMentionsProvider,
     sessionService?: SessionServiceStub,
     appRpc?: AppRpcStub,
     agentOptions?: any,
@@ -1593,13 +1605,13 @@ export function createConsoleParts(
     audioCapture?: AudioCaptureAdapter,
     audioPlayback?: AudioPlaybackAdapter
 ) {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
-    const bridge = new AgentConsoleEventBridge(state, runtime as any, toolRegistry as any, appRpc as any, app as any);
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
+    const bridge = new EventBridge(state, runtime as any, toolRegistry as any, appRpc as any, app as any);
     const sessions = sessionService || new SessionServiceStub(runtime);
     if (sessions instanceof SessionServiceStub) {
         sessions.rpcRef = appRpc || null;
     }
-    const component = new AgentConsoleComponent(
+    const component = new AgentComponent(
         state,
         runtime as any,
         scheduler as any,
@@ -1627,12 +1639,12 @@ export function createConsole(
     toolRegistry?: ToolRegistryStub,
     app?: ApplicationContextStub,
     approvalManager?: ApprovalManagerStub,
-    workspaceMentionsProvider?: AgentConsoleWorkspaceMentionsProvider,
+    workspaceMentionsProvider?: WorkspaceMentionsProvider,
     sessionService?: SessionServiceStub,
     appRpc?: AppRpcStub,
     agentOptions?: any,
     inputHistoryStore?: InputHistoryStoreStub
-): AgentConsoleComponent {
+): AgentComponent {
     return createConsoleParts(
         runtime,
         scheduler,
@@ -1800,15 +1812,15 @@ export function createWorkspaceFixture(): string {
     return workspace;
 }
 
-export function createWorkspaceMentionsProvider(): AgentConsoleWorkspaceMentionsProvider {
-    return new AgentConsoleWorkspaceMentionsProvider(new TestFileAdapter());
+export function createWorkspaceMentionsProvider(): WorkspaceMentionsProvider {
+    return new WorkspaceMentionsProvider(new TestFileAdapter());
 }
 
 export async function flushWorkspaceSuggestions(): Promise<void> {
     await new Promise(resolve => setTimeout(resolve, 0));
 }
 
-export async function waitForSuggestionMenu(state: AgentConsoleSessionState, timeoutMs = 3000): Promise<void> {
+export async function waitForSuggestionMenu(state: AgentSessionState, timeoutMs = 3000): Promise<void> {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
         if (state.selectMenu?.options?.length) {

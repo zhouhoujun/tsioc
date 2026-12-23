@@ -1,9 +1,9 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AGENT_CONSOLE_DIALOG_ROUTES, buildAgentConsoleDialogRouteLines, groupAgentConsoleDialogRoutes, listAgentConsoleDialogRoutes, resolveAgentConsoleDialogRoute } from '../src/AgentConsoleDialogRoutes';
-import { runHelpCommand } from '../src/AgentConsoleHelpCommand';
-import { openAgentConsoleDialogDeepLink } from '../web-console/dialog-deeplink';
-import { handleDialogCommand } from '../src/AgentConsoleDialogCommands';
+import { AGENT_CONSOLE_DIALOG_ROUTES, buildDialogRouteLines, groupDialogRoutes, listDialogRoutes, resolveDialogRoute } from '../src/DialogRoutes';
+import { runHelpCommand } from '../src/HelpCommand';
+import { openDialogDeepLink } from '../web-console/dialog-deeplink';
+import { handleDialogCommand } from '../src/DialogCommands';
 
 @Suite('dialog routes')
 export class DialogRoutesTest {
@@ -13,26 +13,26 @@ export class DialogRoutesTest {
         const paths = AGENT_CONSOLE_DIALOG_ROUTES.map(route => route.path);
         expect(new Set(ids).size).toEqual(ids.length);
         expect(new Set(paths).size).toEqual(paths.length);
-        expect(resolveAgentConsoleDialogRoute('model')?.command).toEqual('/model');
-        expect(resolveAgentConsoleDialogRoute('/model')?.id).toEqual('model');
-        expect(resolveAgentConsoleDialogRoute('tools')?.id).toEqual('tools');
-        expect(resolveAgentConsoleDialogRoute('nope')).toBeUndefined();
-        expect(listAgentConsoleDialogRoutes('settings').map(route => route.id)).toEqual(['settings', 'theme']);
+        expect(resolveDialogRoute('model')?.command).toEqual('/model');
+        expect(resolveDialogRoute('/model')?.id).toEqual('model');
+        expect(resolveDialogRoute('tools')?.id).toEqual('tools');
+        expect(resolveDialogRoute('nope')).toBeUndefined();
+        expect(listDialogRoutes('settings').map(route => route.id)).toEqual(['settings', 'theme']);
     }
 
     @Test('aliases and unique prefixes resolve, ambiguous prefixes do not')
     aliasesAndPrefixes() {
-        expect(resolveAgentConsoleDialogRoute('/models')?.id).toEqual('model');
-        expect(resolveAgentConsoleDialogRoute('security')?.id).toEqual('permissions');
-        expect(resolveAgentConsoleDialogRoute('worktrees')?.id).toEqual('worktree');
-        expect(resolveAgentConsoleDialogRoute('sess')?.id).toEqual('sessions');
+        expect(resolveDialogRoute('/models')?.id).toEqual('model');
+        expect(resolveDialogRoute('security')?.id).toEqual('permissions');
+        expect(resolveDialogRoute('worktrees')?.id).toEqual('worktree');
+        expect(resolveDialogRoute('sess')?.id).toEqual('sessions');
         // ambigous: 't' matches theme/tools/threads
-        expect(resolveAgentConsoleDialogRoute('t')).toBeUndefined();
+        expect(resolveDialogRoute('t')).toBeUndefined();
     }
 
     @Test('catalogue buckets every route once in declared group order')
     catalogue() {
-        const buckets = groupAgentConsoleDialogRoutes();
+        const buckets = groupDialogRoutes();
         expect(buckets.map(bucket => bucket.group)).toEqual(['navigation', 'model', 'tools', 'session', 'extensions', 'settings']);
         const ids = buckets.flatMap(bucket => bucket.routes.map(route => route.id));
         expect(ids.length).toEqual(AGENT_CONSOLE_DIALOG_ROUTES.length);
@@ -55,7 +55,7 @@ export class DialogRoutesTest {
         expect(body).toContain('[navigation]');
         expect(body).toContain('model');
         expect(body).toContain('[select]');
-        expect(buildAgentConsoleDialogRouteLines('model').join('\n')).not.toContain('[tools]');
+        expect(buildDialogRouteLines('model').join('\n')).not.toContain('[tools]');
     }
 
     @Test('web deep link dispatches the route command and rejects unknown routes')
@@ -67,9 +67,9 @@ export class DialogRoutesTest {
             handleCommand: async (command: string) => { executed.push(command); return true; },
             notify: (message: string) => { notices.push(message); }
         };
-        openAgentConsoleDialogDeepLink({ ...host, dialog: 'theme' });
+        openDialogDeepLink({ ...host, dialog: 'theme' });
         expect(executed).toEqual(['/theme']);
-        openAgentConsoleDialogDeepLink({ ...host, dialog: 'definitely-not-a-route' });
+        openDialogDeepLink({ ...host, dialog: 'definitely-not-a-route' });
         expect(executed.length).toEqual(1);
         expect(notices.join(' ')).toContain('definitely-not-a-route');
     }

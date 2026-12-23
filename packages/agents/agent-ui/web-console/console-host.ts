@@ -1,12 +1,12 @@
 import { Inject, Injectable } from '@tsdi/ioc';
 import { ReactiveEffect } from '@tsdi/components';
 import { Router } from '@tsdi/components/router';
-import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
-import { AgentWebSessionCatalogService } from './session-catalog';
-import { parseAgentConsoleRoute } from './routing';
-import { resolveAgentWebSessionProjectId } from './session-project';
+import { WEB_CONFIG, WebConfig } from './web-config';
+import { WebSessionCatalogService } from './session-catalog';
+import { parseRoute } from './routing';
+import { resolveWebSessionProjectId } from './session-project';
 
-export interface AgentWebConsoleMountOptions {
+export interface WebConsoleMountOptions {
     sessionId?: string;
     /** Workspace of the session being opened; overrides the launch workspace. */
     workspace?: string;
@@ -42,7 +42,7 @@ interface MountedConsole {
  * activations do not create a second console instance.
  */
 @Injectable()
-export class AgentWebConsoleHostService {
+export class WebConsoleHostService {
     /** Workspace drawer visibility for the routed session page. */
     filesOpen = false;
     /** Mounted once opened so close/reopen preserves the drawer's UI state. */
@@ -104,12 +104,12 @@ export class AgentWebConsoleHostService {
     }
 
     constructor(
-        @Inject(AGENT_WEB_CONFIG) private readonly config: AgentWebConfig,
-        private readonly catalog: AgentWebSessionCatalogService,
+        @Inject(WEB_CONFIG) private readonly config: WebConfig,
+        private readonly catalog: WebSessionCatalogService,
         private readonly router: Router
     ) { }
 
-    async mount(container: HTMLElement, options: AgentWebConsoleMountOptions = {}): Promise<MountedConsole> {
+    async mount(container: HTMLElement, options: WebConsoleMountOptions = {}): Promise<MountedConsole> {
         const mounted = await this.enqueue(() => this.acquireMounted(container, options));
         if (options.settings) {
             // Dispatch the existing `/settings` command on the mounted console:
@@ -159,7 +159,7 @@ export class AgentWebConsoleHostService {
         if (sessionId) {
             const session = (state?.sessions || []).find(item => String(item?.id || '') === sessionId);
             const projectId = session
-                ? resolveAgentWebSessionProjectId(session, this.config.workspace || 'workspace')
+                ? resolveWebSessionProjectId(session, this.config.workspace || 'workspace')
                 : String(this.config.workspace || 'workspace');
             await this.router.navigateByUrl(this.catalog.route(projectId, sessionId), { replaceUrl: true });
             return;
@@ -173,15 +173,15 @@ export class AgentWebConsoleHostService {
         return result;
     }
 
-    private async acquireMounted(container: HTMLElement, options: AgentWebConsoleMountOptions): Promise<MountedConsole> {
+    private async acquireMounted(container: HTMLElement, options: WebConsoleMountOptions): Promise<MountedConsole> {
         if (this.mounted) {
             if (this.mountedContainer === container) {
                 return this.mounted;
             }
             await this.disposeMounted();
         }
-        const { mountAgentWebConsole } = await import('./web-console');
-        const mounted = await mountAgentWebConsole({
+        const { mountWebConsole } = await import('./web-console');
+        const mounted = await mountWebConsole({
             baseUrl: this.config.baseUrl,
             token: this.config.token,
             workspace: String(options.workspace || '').trim() || this.config.workspace,
@@ -307,10 +307,10 @@ export class AgentWebConsoleHostService {
         // A freshly forked/side session is not in `state.sessions` until the
         // next refresh; keep the project segment already in the URL instead of
         // falling back to a literal `workspace` route.
-        const routedProjectId = parseAgentConsoleRoute(String(this.router.url || '').split(/[?#]/)[0])?.projectId;
+        const routedProjectId = parseRoute(String(this.router.url || '').split(/[?#]/)[0])?.projectId;
         const fallbackProjectId = String(workspaceOverride ? `workspace:${workspaceOverride}` : routedProjectId || this.config.workspace || 'workspace');
         const projectId = session
-            ? resolveAgentWebSessionProjectId(session, fallbackProjectId)
+            ? resolveWebSessionProjectId(session, fallbackProjectId)
             : fallbackProjectId;
         const path = this.catalog.route(projectId, sessionId);
         if (path !== this.router.url || workspaceOverride) {

@@ -9,13 +9,13 @@ import {
 } from '@tsdi/components/console';
 import {
     AgentUiModule,
-    AgentConsoleWorkspaceMentionsProvider,
-    AgentConsolePathProvider,
-    AgentConsoleSettingsStore,
-    AgentConsoleThemeStore,
-    AgentConsoleRawModeStore,
-    AgentConsoleKeymapStore,
-    AgentConsoleStashStore,
+    WorkspaceMentionsProvider,
+    PathProvider,
+    SettingsStore,
+    ThemeStore,
+    RawModeStore,
+    KeymapStore,
+    StashStore,
     ConsoleTerminalSurfaceAccessor
 } from '@tsdi/agent-ui';
 
@@ -51,9 +51,9 @@ export async function runAgentTUI(
                     useFactory: (surface: PlatformConsoleTerminalSurfaceAccessor) => surface
                 },
                 {
-                    provide: AgentConsoleWorkspaceMentionsProvider,
+                    provide: WorkspaceMentionsProvider,
                     deps: [FileAdapter],
-                    useFactory: (fileAdapter: FileAdapter | null) => new AgentConsoleWorkspaceMentionsProvider(fileAdapter || undefined)
+                    useFactory: (fileAdapter: FileAdapter | null) => new WorkspaceMentionsProvider(fileAdapter || undefined)
                 },
                 // File-backed console stores must be built in the application
                 // injector: module-level providers cannot see the host's
@@ -61,34 +61,34 @@ export async function runAgentTUI(
                 // adapter and every `/settings` / `/theme` / `/keymap` save
                 // silently no-opped in the real TUI.
                 {
-                    provide: AgentConsolePathProvider,
+                    provide: PathProvider,
                     deps: [FileAdapter],
-                    useFactory: (fileAdapter: FileAdapter) => new AgentConsolePathProvider(fileAdapter)
+                    useFactory: (fileAdapter: FileAdapter) => new PathProvider(fileAdapter)
                 },
                 {
-                    provide: AgentConsoleSettingsStore,
+                    provide: SettingsStore,
                     deps: [FileAdapter],
-                    useFactory: (fileAdapter: FileAdapter | null) => new AgentConsoleSettingsStore(fileAdapter || undefined)
+                    useFactory: (fileAdapter: FileAdapter | null) => new SettingsStore(fileAdapter || undefined)
                 },
                 {
-                    provide: AgentConsoleThemeStore,
+                    provide: ThemeStore,
                     deps: [FileAdapter],
-                    useFactory: (fileAdapter: FileAdapter | null) => new AgentConsoleThemeStore(fileAdapter || undefined)
+                    useFactory: (fileAdapter: FileAdapter | null) => new ThemeStore(fileAdapter || undefined)
                 },
                 {
-                    provide: AgentConsoleRawModeStore,
+                    provide: RawModeStore,
                     deps: [FileAdapter],
-                    useFactory: (fileAdapter: FileAdapter | null) => new AgentConsoleRawModeStore(fileAdapter || undefined)
+                    useFactory: (fileAdapter: FileAdapter | null) => new RawModeStore(fileAdapter || undefined)
                 },
                 {
-                    provide: AgentConsoleKeymapStore,
+                    provide: KeymapStore,
                     deps: [FileAdapter],
-                    useFactory: (fileAdapter: FileAdapter | null) => new AgentConsoleKeymapStore(fileAdapter || undefined)
+                    useFactory: (fileAdapter: FileAdapter | null) => new KeymapStore(fileAdapter || undefined)
                 },
                 {
-                    provide: AgentConsoleStashStore,
+                    provide: StashStore,
                     deps: [FileAdapter],
-                    useFactory: (fileAdapter: FileAdapter | null) => new AgentConsoleStashStore(fileAdapter || undefined)
+                    useFactory: (fileAdapter: FileAdapter | null) => new StashStore(fileAdapter || undefined)
                 },
                 ...(options.providers || []),
                 ...(options.agentOptions ? [{ provide: AGENT_OPTIONS, useValue: options.agentOptions }] : [])

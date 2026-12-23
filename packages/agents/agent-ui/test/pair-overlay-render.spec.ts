@@ -4,9 +4,9 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { TuiRenderer, TuiTemplateModule, TuiTerminalSurface } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
-import { handlePair } from '../src/AgentConsoleSessionRenameCommands';
-import { syncMarkdownWidthFromSurface } from '../src/AgentConsoleTerminalInputController';
+import { AgentComponent, AgentUiModule } from '../src';
+import { handlePair } from '../src/SessionRenameCommands';
+import { syncMarkdownWidthFromSurface } from '../src/TerminalInputController';
 
 const LINK = 'http://127.0.0.1:45095/?pair=0d0df3a8a13140dd8c1301d4eca9671f';
 const QR_ROWS = Array.from({ length: 18 }, (_, index) => `QR-${String(index).padStart(2, '0')}-${'█'.repeat(28)}`);
@@ -37,7 +37,7 @@ export class PairingOverlayRenderTest {
         });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const consoleRef = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await consoleRef.render();
             const state: any = consoleRef.instance.sessionState;
             state.maxOverlayVisibleLines = 11;
@@ -72,7 +72,7 @@ export class PairingOverlayRenderTest {
         });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const consoleRef = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await consoleRef.render();
             const state: any = consoleRef.instance.sessionState;
             state.maxOverlayVisibleLines = 27;
@@ -110,7 +110,7 @@ export class PairingOverlayRenderTest {
         });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const consoleRef = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await consoleRef.render();
             const state: any = consoleRef.instance.sessionState;
             state.tabStripColumns = 20;
@@ -140,7 +140,7 @@ export class PairingOverlayRenderTest {
         });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const consoleRef = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await consoleRef.render();
             const state: any = consoleRef.instance.sessionState;
             state.tabStripColumns = 80;
@@ -171,7 +171,7 @@ export class PairingOverlayRenderTest {
         });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const consoleRef = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await consoleRef.render();
             const state: any = consoleRef.instance.sessionState;
             state.tabStripColumns = 100;
@@ -206,7 +206,7 @@ export class PairingOverlayRenderTest {
         });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const consoleRef = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await consoleRef.render();
             const state: any = consoleRef.instance.sessionState;
             state.tabStripColumns = 0;

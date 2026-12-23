@@ -1,14 +1,14 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionPaneStore } from '../src/AgentConsoleSessionPaneStore';
+import { SessionPaneStore } from '../src/SessionPaneStore';
 
 const snapshot = (input: string): any => ({ input, scrollOffset: 0, scrollFollowing: true });
 
 @Suite('agent console session pane store')
-export class AgentConsoleSessionPaneStoreTest {
+export class SessionPaneStoreTest {
     @Test('creates one stable record per session')
     ensuresStableRecords() {
-        const store = new AgentConsoleSessionPaneStore();
+        const store = new SessionPaneStore();
         const first = store.ensure('session-a');
         expect(first?.id).toEqual('session-a');
         expect(store.ensure('session-a')).toBe(first);
@@ -18,7 +18,7 @@ export class AgentConsoleSessionPaneStoreTest {
 
     @Test('capturing a snapshot bumps the pane version')
     snapshotBumpsVersion() {
-        const store = new AgentConsoleSessionPaneStore();
+        const store = new SessionPaneStore();
         const pane = store.putSnapshot('session-a', snapshot('one'));
         expect(pane?.version).toEqual(1);
         expect(store.snapshot('session-a')?.input).toEqual('one');
@@ -29,7 +29,7 @@ export class AgentConsoleSessionPaneStoreTest {
 
     @Test('activate marks the visible pane and keeps the record')
     activateKeepsRecord() {
-        const store = new AgentConsoleSessionPaneStore();
+        const store = new SessionPaneStore();
         store.putSnapshot('session-a', snapshot('a'));
         store.putSnapshot('session-b', snapshot('b'));
         store.activate('session-b');
@@ -43,7 +43,7 @@ export class AgentConsoleSessionPaneStoreTest {
 
     @Test('forget drops only the requested pane')
     forgetDropsPane() {
-        const store = new AgentConsoleSessionPaneStore();
+        const store = new SessionPaneStore();
         store.putSnapshot('session-a', snapshot('a'));
         store.putSnapshot('session-b', snapshot('b'));
         store.activate('session-a');

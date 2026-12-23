@@ -1,13 +1,13 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
-import { AgentConsoleSessionState, shouldApplyTimelineLifecycleUpdate } from '../src';
+import { AgentSessionState, shouldApplyTimelineLifecycleUpdate } from '../src';
 
 @Suite('tool lifecycle projection (P299)')
 export class ToolLifecycleProjectionTest {
     @Test('merges differing event keys by toolCallId and preserves first identity')
     mergesByToolCallId() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.upsertUiEventMessage('turn-1:tool:receipt-1', 'Running shell', {
             status: 'running', toolCallId: 'call-1', receiptId: 'receipt-1', sequence: 1, attempt: 1
         });
@@ -24,7 +24,7 @@ export class ToolLifecycleProjectionTest {
 
     @Test('rejects stale sequence and terminal-to-running regression for the same attempt')
     rejectsStaleUpdates() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.upsertUiEventMessage('tool:call-1', 'completed', {
             status: 'success', toolCallId: 'call-1', sequence: 5, attempt: 2
         });
@@ -50,7 +50,7 @@ export class ToolLifecycleProjectionTest {
 
     @Test('does not merge a reused toolCallId across turn scopes')
     keepsTurnScopesDistinct() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.upsertUiEventMessage('turn-1:tool:call-1', 'first', { status: 'success', toolCallId: 'call-1' });
         state.upsertUiEventMessage('turn-2:tool:call-1', 'second', { status: 'success', toolCallId: 'call-1' });
         expect(state.messages.map(item => item.content)).toEqual(['first', 'second']);

@@ -1,13 +1,13 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { buildAgentConsoleBrandBlock } from '../src/AgentConsoleBrand';
-import { getDisplayWidth } from '../src/AgentConsoleTextWidth';
+import { buildBrandBlock } from '../src/Brand';
+import { getDisplayWidth } from '../src/TextWidth';
 
 @Suite('console brand card')
 export class ConsoleBrandCardTest {
     @Test('lays out semantic title, rule and meta rows')
     brandCard() {
-        const lines = buildAgentConsoleBrandBlock(100, 'TSDI-AGENT', 'deepseek-flash', '/tmp/ws');
+        const lines = buildBrandBlock(100, 'TSDI-AGENT', 'deepseek-flash', '/tmp/ws');
         expect(lines.map(line => line.role)).toEqual(['title', 'meta', 'meta', 'hint', 'hint']);
         expect(lines[0].text).toContain('T S D I');
         expect(lines[1].text).toEqual('AI coding agent');
@@ -18,7 +18,7 @@ export class ConsoleBrandCardTest {
 
     @Test('clips the meta line instead of overflowing a narrow terminal')
     narrowBrandCard() {
-        const lines = buildAgentConsoleBrandBlock(40, 'TSDI-AGENT', 'deepseek-flash', '/home/zhouyou/workspace/sleep-mlt');
+        const lines = buildBrandBlock(40, 'TSDI-AGENT', 'deepseek-flash', '/home/zhouyou/workspace/sleep-mlt');
         const meta = lines.filter(line => line.role === 'meta').at(-1)!;
         expect(getDisplayWidth(meta.text)).toBeLessThanOrEqual(34);
         expect(meta.text.includes('…')).toEqual(true);

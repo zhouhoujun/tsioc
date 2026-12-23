@@ -8,11 +8,11 @@
  */
 
 import {
-    AgentConsoleMarkdownLine,
-    AgentConsoleMarkdownRenderOptions,
-    renderAgentConsoleMarkdownLines
-} from './AgentConsoleMarkdown';
-import type { MarkdownWorkerResponse } from './AgentConsoleMarkdownWorker';
+    MarkdownLine,
+    MarkdownRenderOptions,
+    renderMarkdownLines
+} from './Markdown';
+import type { MarkdownWorkerResponse } from './MarkdownWorker';
 
 /** Character threshold above which content is routed to the Worker. */
 const ASYNC_THRESHOLD = 1000;
@@ -26,7 +26,7 @@ const MAX_CACHE_SIZE = 128;
  */
 export interface MarkdownWorkerBridge {
     /** Parse markdown content into structured lines. */
-    render(content: string, options?: AgentConsoleMarkdownRenderOptions): AgentConsoleMarkdownLine[];
+    render(content: string, options?: MarkdownRenderOptions): MarkdownLine[];
 
     /**
      * Check whether the given content length would be routed to the Worker
@@ -45,8 +45,8 @@ export interface MarkdownWorkerBridge {
  */
 export class BrowserMarkdownWorkerBridge implements MarkdownWorkerBridge {
     private worker: Worker | null = null;
-    private pending = new Map<string, { resolve: (lines: AgentConsoleMarkdownLine[]) => void }>();
-    private cache = new Map<string, AgentConsoleMarkdownLine[]>();
+    private pending = new Map<string, { resolve: (lines: MarkdownLine[]) => void }>();
+    private cache = new Map<string, MarkdownLine[]>();
     private _workerParseCount = 0;
 
     constructor(private workerUrl: string) {
@@ -61,10 +61,10 @@ export class BrowserMarkdownWorkerBridge implements MarkdownWorkerBridge {
         return contentLength >= ASYNC_THRESHOLD;
     }
 
-    render(content: string, options?: AgentConsoleMarkdownRenderOptions): AgentConsoleMarkdownLine[] {
+    render(content: string, options?: MarkdownRenderOptions): MarkdownLine[] {
         // Short content: always synchronous
         if (content.length < ASYNC_THRESHOLD) {
-            return renderAgentConsoleMarkdownLines(content, options);
+            return renderMarkdownLines(content, options);
         }
 
         // Check cache first
@@ -78,7 +78,7 @@ export class BrowserMarkdownWorkerBridge implements MarkdownWorkerBridge {
         // Return synchronous fallback for this frame; the cache will be
         // populated on Worker response, and the reactive framework will
         // trigger a re-render that picks up the cached result.
-        const fallback = renderAgentConsoleMarkdownLines(content, options);
+        const fallback = renderMarkdownLines(content, options);
         this.cache.set(cacheKey, fallback);
         this.evictIfNeeded();
 
@@ -94,9 +94,9 @@ export class BrowserMarkdownWorkerBridge implements MarkdownWorkerBridge {
      * Render asynchronously via Worker, returning a Promise.
      * Used by callers that can afford to await (e.g., non-reactive paths).
      */
-    renderAsync(content: string, options?: AgentConsoleMarkdownRenderOptions): Promise<AgentConsoleMarkdownLine[]> {
+    renderAsync(content: string, options?: MarkdownRenderOptions): Promise<MarkdownLine[]> {
         if (content.length < ASYNC_THRESHOLD || !this.worker) {
-            return Promise.resolve(renderAgentConsoleMarkdownLines(content, options));
+            return Promise.resolve(renderMarkdownLines(content, options));
         }
 
         const cacheKey = this.hashContent(content, options);
@@ -105,7 +105,7 @@ export class BrowserMarkdownWorkerBridge implements MarkdownWorkerBridge {
             return Promise.resolve(cached);
         }
 
-        return new Promise<AgentConsoleMarkdownLine[]>((resolve) => {
+        return new Promise<MarkdownLine[]>((resolve) => {
             this.pending.set(cacheKey, { resolve });
             this.postToWorker(cacheKey, content, options);
         });
@@ -151,7 +151,7 @@ export class BrowserMarkdownWorkerBridge implements MarkdownWorkerBridge {
         }
     }
 
-    private postToWorker(id: string, content: string, options?: AgentConsoleMarkdownRenderOptions): void {
+    private postToWorker(id: string, content: string, options?: MarkdownRenderOptions): void {
         if (!this.worker) {
             return;
         }
@@ -161,7 +161,7 @@ export class BrowserMarkdownWorkerBridge implements MarkdownWorkerBridge {
         this.worker.postMessage({ id, content, options });
     }
 
-    private hashContent(content: string, options?: AgentConsoleMarkdownRenderOptions): string {
+    private hashContent(content: string, options?: MarkdownRenderOptions): string {
         // Fast hash: length + first/last 64 chars + option flags
         const optKey = options
             ? `${options.compactBlankLines ? 'c' : ''}${options.preserveFenceMarkers ? 'f' : ''}${options.treatUnclosedFenceAsText ? 't' : ''}w${Math.floor(Number(options.tableWidth) || 0)}`
@@ -200,8 +200,8 @@ export class SyncMarkdownWorkerBridge implements MarkdownWorkerBridge {
         return false;
     }
 
-    render(content: string, options?: AgentConsoleMarkdownRenderOptions): AgentConsoleMarkdownLine[] {
-        return renderAgentConsoleMarkdownLines(content, options);
+    render(content: string, options?: MarkdownRenderOptions): MarkdownLine[] {
+        return renderMarkdownLines(content, options);
     }
 }
 

@@ -10,7 +10,7 @@ import {
     TimelineWindowMessage,
     TimelineItemCategory,
     EN_TIMELINE_LABELS
-} from '../src/AgentConsoleTimelineWindow';
+} from '../src/TimelineWindow';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 

@@ -1,13 +1,13 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { createConsoleParts, RuntimeStub, SchedulerStub, ToolRegistryStub } from './_helpers';
-import { executeGlobalKeyActionView } from '../src/AgentConsoleGlobalKeyActions';
-import { decodeGlobalKey } from '../src/AgentConsoleStreamHelpers';
-import { normalizeAgentConsoleBrowserKey } from '../src/AgentConsoleKeyNormalization';
+import { executeGlobalKeyActionView } from '../src/GlobalKeyActions';
+import { decodeGlobalKey } from '../src/StreamHelpers';
+import { normalizeBrowserKey } from '../src/KeyNormalization';
 
 function build() {
     const runtime = new RuntimeStub();
-    (runtime as any).listAgentProfiles = () => [
+    (runtime as any).listProfiles = () => [
         { name: 'build', mode: 'primary' },
         { name: 'review', mode: 'primary' },
         { name: 'explore', mode: 'subagent' }
@@ -28,7 +28,7 @@ export class ArchetypeCycleTest {
         const { component } = build();
         expect((component as any).globalKeymap.resolve('shift+tab', 'global')).toEqual('archetype-cycle');
         expect(decodeGlobalKey('\u001b[Z')).toEqual('shift+tab');
-        expect(normalizeAgentConsoleBrowserKey('Tab', { shiftKey: true })).toEqual('shift+tab');
+        expect(normalizeBrowserKey('Tab', { shiftKey: true })).toEqual('shift+tab');
     }
 
     @Test('/archetype next cycles primary profiles and skips subagents')

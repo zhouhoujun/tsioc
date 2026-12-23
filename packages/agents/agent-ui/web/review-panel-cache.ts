@@ -18,7 +18,7 @@ import {
  * cheap inputs instead and keep a click/render proportional to the mounted
  * window rather than the file size.
  */
-export class AgentWebReviewRowCache {
+export class WebReviewRowCache {
     private rowsCache?: { revision: string; path: string; length: number; first: any; last: any; rows: any[] };
     private visibleRowsCache?: { source: any[]; collapse: boolean; rows: any[]; folds: any[] };
     private splitRowsCache?: { source: any[]; rows: any[] };

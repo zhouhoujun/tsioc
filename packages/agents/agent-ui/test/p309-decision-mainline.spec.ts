@@ -3,23 +3,23 @@ import { Suite, Test } from '@tsdi/unit';
 import { Application } from '@tsdi/core';
 import { Injectable } from '@tsdi/ioc';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleQuestionTemplate } from '../src/AgentConsoleMessageTemplates';
+import { QuestionTemplate } from '../src/MessageTemplates';
 import {
     AGENT_CONSOLE_MESSAGE_RENDERER_ROUTES,
-    AgentConsoleKindRenderer,
+    KindRenderer,
     AgentUiModule,
-    AgentConsoleMessageRendererRegistry,
-    presentAgentConsoleSessionContent,
-    projectAgentConsoleDecisionMainline,
-    renderAgentConsoleMessageItem
+    MessageRendererRegistry,
+    presentSessionContent,
+    projectDecisionMainline,
+    renderMessageItem
 } from '../src';
 
 @Injectable()
-class DecisionRenderer extends AgentConsoleKindRenderer {
+class DecisionRenderer extends KindRenderer {
     readonly kind = 'question' as const;
     readonly label = '? ';
     readonly rail = '3px solid #d29922';
-    readonly component = AgentConsoleQuestionTemplate;
+    readonly component = QuestionTemplate;
 }
 
 function decision(id: string, metadata: Record<string, any>, content = ''): any {
@@ -41,8 +41,8 @@ export class DecisionMainlineSuite {
             ]
         });
         try {
-            const registry = ctx.get(AgentConsoleMessageRendererRegistry);
-            const rendered = renderAgentConsoleMessageItem(
+            const registry = ctx.get(MessageRendererRegistry);
+            const rendered = renderMessageItem(
                 decision('q1', { uiKind: 'question' }, 'Continue?'),
                 { rendererRegistry: registry }
             );
@@ -55,7 +55,7 @@ export class DecisionMainlineSuite {
     @Test('renderer registry falls back safely after application teardown')
     async rendererAfterTeardown() {
         const ctx = await Application.run(AgentModule, { deps: [AgentUiModule] });
-        const registry = ctx.get(AgentConsoleMessageRendererRegistry);
+        const registry = ctx.get(MessageRendererRegistry);
         await ctx.close();
 
         const response = registry.resolve(
@@ -72,7 +72,7 @@ export class DecisionMainlineSuite {
             decision('pending', { uiKind: 'question', questionId: 'q1', question: 'Deploy now?', status: 'pending' }),
             decision('answered', { uiKind: 'question', questionId: 'q1', question: 'Deploy now?', status: 'answered', answer: 'Later' })
         ];
-        const projected = projectAgentConsoleDecisionMainline(messages);
+        const projected = projectDecisionMainline(messages);
         expect(projected).toHaveLength(1);
         expect(projected[0].content).toEqual('Deploy now? - answered: Later');
         expect(projected[0].metadata?.causalKey).toEqual('decision:q1');
@@ -80,17 +80,17 @@ export class DecisionMainlineSuite {
 
     @Test('approval preserves action risk and scope while resolving compactly')
     approvalLifecycle() {
-        const [approval] = projectAgentConsoleDecisionMainline([
+        const [approval] = projectDecisionMainline([
             decision('a1', { uiKind: 'approval', approvalId: 'a1', summary: 'Run deploy', risk: 'production write', scope: 'once', status: 'approved', decision: 'allow' })
         ]);
         expect(approval.content).toEqual('Run deploy - approved: allow (once)');
         expect(approval.metadata?.risk).toEqual('production write');
-        expect(presentAgentConsoleSessionContent(approval).kind).toEqual('approval');
+        expect(presentSessionContent(approval).kind).toEqual('approval');
     }
 
     @Test('denied and expired checkpoints are neutral terminal records')
     terminalStates() {
-        const projected = projectAgentConsoleDecisionMainline([
+        const projected = projectDecisionMainline([
             decision('a1', { uiKind: 'approval', approvalId: 'a1', summary: 'Delete cache', status: 'rejected' }),
             decision('q1', { uiKind: 'question', questionId: 'q1', question: 'Continue?', status: 'expired' })
         ]);
@@ -103,7 +103,7 @@ export class DecisionMainlineSuite {
             decision('old', { uiKind: 'approval', approvalId: 'a1', summary: 'Write file', status: 'pending' }),
             decision('new', { uiKind: 'approval', approvalId: 'a1', summary: 'Write file', status: 'approved' })
         ];
-        const once = projectAgentConsoleDecisionMainline(messages);
-        expect(projectAgentConsoleDecisionMainline(once)).toEqual(once);
+        const once = projectDecisionMainline(messages);
+        expect(projectDecisionMainline(once)).toEqual(once);
     }
 }

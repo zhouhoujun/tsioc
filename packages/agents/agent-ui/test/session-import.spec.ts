@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { FileAdapter } from '@tsdi/common';
-import { parseImportedSession, runImportCommand } from '../src/AgentConsoleSessionImport';
+import { parseImportedSession, runImportCommand } from '../src/SessionImport';
 
 function buildContext(fileText: string | Error) {
     const notices: string[] = [];

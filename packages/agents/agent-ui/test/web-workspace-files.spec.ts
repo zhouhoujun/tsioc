@@ -1,10 +1,10 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentWebWorkspaceService } from '../web-console/workspace-service';
-import { AgentWorkspaceFilesComponent } from '../src/AgentWorkspaceFilesComponent';
-import { createAgentWebWorkspaceFilesAdapter } from '../web/workspace-files-adapter';
-function createWorkspaceFiles(config: any, service: any, host: any): AgentWorkspaceFilesComponent {
-    return new AgentWorkspaceFilesComponent(createAgentWebWorkspaceFilesAdapter(config, service, host));
+import { WebWorkspaceService } from '../web-console/workspace-service';
+import { WorkspaceFilesComponent } from '../src/WorkspaceFilesComponent';
+import { createWebWorkspaceFilesAdapter } from '../web/workspace-files-adapter';
+function createWorkspaceFiles(config: any, service: any, host: any): WorkspaceFilesComponent {
+    return new WorkspaceFilesComponent(createWebWorkspaceFilesAdapter(config, service, host));
 }
 
 type WorkspaceTestEntry = { name: string; kind: 'file' | 'directory' };
@@ -75,7 +75,7 @@ export class WebWorkspaceFilesTest {
             });
         }) as any;
         try {
-            const service = new AgentWebWorkspaceService({ baseUrl: 'http://localhost:3100' } as any);
+            const service = new WebWorkspaceService({ baseUrl: 'http://localhost:3100' } as any);
             const entries = await service.list('/ws');
             // The agent's private storage directory is never offered.
             expect(entries.map(entry => entry.name)).toEqual(['src', 'app.ts']);
@@ -106,7 +106,7 @@ export class WebWorkspaceFilesTest {
             });
         }) as any;
         try {
-            const service = new AgentWebWorkspaceService({ baseUrl: 'http://localhost:3100' } as any);
+            const service = new WebWorkspaceService({ baseUrl: 'http://localhost:3100' } as any);
             expect(await service.roots()).toEqual(['/ws', '/extra']);
             expect(await service.addRoot('/new')).toEqual(['/ws', '/new']);
             expect(await service.removeRoot('/extra')).toEqual(['/ws']);
@@ -136,7 +136,7 @@ export class WebWorkspaceFilesTest {
             });
         }) as any;
         try {
-            const service = new AgentWebWorkspaceService({ baseUrl: 'http://localhost:3100' } as any);
+            const service = new WebWorkspaceService({ baseUrl: 'http://localhost:3100' } as any);
             await service.move('src/app.ts', 'src/main.ts');
             const trash = await service.trash();
             expect(trash).toEqual([{ id: 't1', name: 'app.ts', originalPath: 'src/app.ts', kind: 'file', deletedAt: 10 }]);
@@ -527,7 +527,7 @@ export class WebWorkspaceFilesTest {
             });
         }) as any;
         try {
-            const service = new AgentWebWorkspaceService({ baseUrl: 'http://localhost:3100' } as any);
+            const service = new WebWorkspaceService({ baseUrl: 'http://localhost:3100' } as any);
             const entries = await service.list('/ws');
             expect(entries.map(entry => entry.name)).toEqual(['Alpha', 'src', 'item2.ts', 'item10.ts', 'zeta.ts']);
         } finally {

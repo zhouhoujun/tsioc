@@ -6,11 +6,11 @@ import { Application } from '@tsdi/core';
 import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DOCUMENT } from '@tsdi/common';
-import { AgentWebConsoleChromeComponent } from '../web-console/chrome';
+import { WebConsoleChromeComponent } from '../web-console/chrome';
 
 @Component({
     selector: 'theme-token-test-host',
-    imports: [AgentWebConsoleChromeComponent],
+    imports: [WebConsoleChromeComponent],
     template: `<agent-web-console-chrome :document="document" :root="root" :state="state" :getThemeName="getThemeName"></agent-web-console-chrome>`
 })
 class ThemeTokenHost {
@@ -141,7 +141,7 @@ describe('Web console common token bridge', () => {
     });
 
     it('derives error, hint and focus colors from theme tokens', () => {
-        expect(ruleBody('#agent-console agent-console-select-panel .select-error'))
+        expect(ruleBody('#agent-console agent-select-panel .select-error'))
             .toContain('color: var(--agent-web-danger)');
         expect(ruleBody('#agent-console textarea.agent-input::placeholder'))
             .toContain('color: var(--agent-web-muted)');
@@ -184,7 +184,7 @@ describe('Web console common token bridge', () => {
         const page = ruleBody('#agent-console .settings-page');
         expect(page).toContain('position: static');
         expect(page).not.toContain('z-index: 90');
-        const host = ruleBody('#agent-console .agent-web-settings-mount > agent-console-settings-page');
+        const host = ruleBody('#agent-console .agent-web-settings-mount > agent-settings-page');
         expect(host).toContain('display: flex');
         expect(host).toContain('flex-direction: column');
         expect(host).toContain('min-height: 0');
@@ -327,7 +327,7 @@ describe('Web console common token bridge', () => {
         expect(body).toContain('flex: 1 1 auto');
         expect(body).toContain('min-height: 0');
         expect(body).toContain('overflow: auto');
-        expect(css).toContain('[renderregion="menu"] agent-console-approvals-panel > .console-panel');
+        expect(css).toContain('[renderregion="menu"] approvals-panel > .console-panel');
         expect(css).toContain('max-height: 60vh');
     });
 

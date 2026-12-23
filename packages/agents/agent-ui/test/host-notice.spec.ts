@@ -1,12 +1,12 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { setHostConsoleNotice } from '../src/AgentConsoleHostNotice';
+import { setHostConsoleNotice } from '../src/HostNotice';
 
 /**
  * Host adapters (CLI/TUI launcher, desktop, IDE) hold the started application
  * context. The console component's public `sessionState` getter returns the
  * reactive state the views depend on, so host notices must go through it;
- * writing `ctx.get(AgentConsoleSessionState)` directly landed on the raw
+ * writing `ctx.get(AgentSessionState)` directly landed on the raw
  * instance and never re-rendered (the approvals-endpoint notice was invisible).
  */
 @Suite('host console notices')

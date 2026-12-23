@@ -12,19 +12,19 @@ import {
     ConsoleTerminalInputController
 } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
+import { AgentComponent, AgentUiModule } from '../src';
 import { ConsoleTerminalSurfaceAccessor as AgentConsoleTerminalSurfaceAccessor } from '../src/console-ports';
-import { isAgentConsoleSuggestionMenu } from '../src/AgentConsoleSuggestions';
-import { AgentConsoleInputHistoryStore } from '../src/AgentConsoleInputHistoryStore';
-import { consumeAgentConsolePastedText } from '../src/AgentConsolePastedText';
+import { isSuggestionMenu } from '../src/Suggestions';
+import { InputHistoryStore } from '../src/InputHistoryStore';
+import { consumePastedText } from '../src/PastedText';
 
 /**
  * Real UI-interaction regression tests for the agent TUI input pipeline.
  *
  * These drive the ACTUAL terminal input path end-to-end:
  *   ConsoleTerminalInputController (fake input stream + real sequence decoder)
- *   -> AgentConsoleComponent.handleTerminalInput
- *   -> AgentConsoleSessionState key/menu/history handling
+ *   -> AgentComponent.handleTerminalInput
+ *   -> AgentSessionState key/menu/history handling
  * and assert on both state mutations and the composed terminal lines via
  * ConsoleTerminalSurfaceAccessor.getLastRenderedLines().
  *
@@ -56,15 +56,15 @@ export class UiInputInteractionRegressionTest {
                     {
                         provide: ConsoleTerminalInputHandler,
                         deps: [ApplicationRunners],
-                        useFactory: (runners: ApplicationRunners) => runners.getRef(AgentConsoleComponent)?.instance
+                        useFactory: (runners: ApplicationRunners) => runners.getRef(AgentComponent)?.instance
                     },
                     {
                         provide: ConsoleTerminalSurfaceLifecycle,
                         deps: [ApplicationRunners],
-                        useFactory: (runners: ApplicationRunners) => runners.getRef(AgentConsoleComponent)?.instance
+                        useFactory: (runners: ApplicationRunners) => runners.getRef(AgentComponent)?.instance
                     }
                 ],
-                bootstrap: [AgentConsoleComponent, ConsoleTerminalApplicationLifecycleService]
+                bootstrap: [AgentComponent, ConsoleTerminalApplicationLifecycleService]
             }
         });
     }
@@ -81,8 +81,8 @@ export class UiInputInteractionRegressionTest {
         await Promise.resolve();
     }
 
-    protected console(): AgentConsoleComponent {
-        const ref = this.ctx.get(ApplicationRunners).getRef(AgentConsoleComponent);
+    protected console(): AgentComponent {
+        const ref = this.ctx.get(ApplicationRunners).getRef(AgentComponent);
         expect(ref).toBeDefined();
         return ref!.instance;
     }
@@ -232,7 +232,7 @@ export class UiInputInteractionRegressionTest {
         await this.press('/');
         expect(state.input).toBe('/');
         expect(state.selectMenu).toBeTruthy();
-        expect(isAgentConsoleSuggestionMenu(state.selectMenu!)).toBe(true);
+        expect(isSuggestionMenu(state.selectMenu!)).toBe(true);
         const menuTitleBefore = state.selectMenu?.title;
 
         // cursor to end of '/', then press LEFT
@@ -241,7 +241,7 @@ export class UiInputInteractionRegressionTest {
 
         // menu must STILL be open, cursor must have moved
         expect(state.selectMenu).toBeTruthy();
-        expect(isAgentConsoleSuggestionMenu(state.selectMenu!)).toBe(true);
+        expect(isSuggestionMenu(state.selectMenu!)).toBe(true);
         expect(state.selectMenu?.title).toBe(menuTitleBefore);
         expect((state as any).suppressSuggestionMenu).toBeFalsy();
         expect(state.input).toBe('/');
@@ -525,7 +525,7 @@ export class UiInputInteractionRegressionTest {
 
         await this.press('\u0019');
         expect(state.pastedTextParts.length).toBe(1);
-        expect(consumeAgentConsolePastedText(state, state.input.trim())).toBe(`prefix ${payload}`);
+        expect(consumePastedText(state, state.input.trim())).toBe(`prefix ${payload}`);
     }
 
     @Test('large bracketed paste collapses to a placeholder and expands on submit')
@@ -537,7 +537,7 @@ export class UiInputInteractionRegressionTest {
         // Capture the prompt the runtime would receive; nothing else about the
         // turn path changes. Earlier tests patch `submit` on this shared
         // component, so restore the real implementation first.
-        (instance as any).submit = () => AgentConsoleComponent.prototype.submit.call(instance as any);
+        (instance as any).submit = () => AgentComponent.prototype.submit.call(instance as any);
         (instance as any).runTurnStream = async (prompt: string) => { submitted = prompt; };
         const payload = 'alpha\nbeta\ngamma\ndelta';
 
@@ -579,7 +579,7 @@ export class UiInputInteractionRegressionTest {
                 }
             }
         };
-        const store = new AgentConsoleInputHistoryStore(undefined as any, memory as any);
+        const store = new InputHistoryStore(undefined as any, memory as any);
 
         await store.save(['first prompt', 'second prompt'], '/work/demo', 'console');
         const loaded = await store.load('/work/demo', 'console');

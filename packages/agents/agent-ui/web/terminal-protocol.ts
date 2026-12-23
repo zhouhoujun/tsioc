@@ -1,13 +1,13 @@
-import type { AgentWebConfig } from '../web-console/web-config';
+import type { WebConfig } from '../web-console/web-config';
 
-export interface AgentWebSshUrlOptions {
+export interface WebSshUrlOptions {
     sessionId?: string;
     workspace?: string;
     cols?: number;
     rows?: number;
 }
 
-export interface AgentWebTerminalControlMessage {
+export interface WebTerminalControlMessage {
     type: 'ready' | 'exit' | 'error' | string;
     workspace?: string;
     cols?: number;
@@ -23,7 +23,7 @@ export function clampTerminalDimension(value: unknown, fallback: number, min: nu
 }
 
 /** Build the gateway WebSSH WebSocket URL from the paired browser config. */
-export function buildAgentWebSshUrl(config: Pick<AgentWebConfig, 'baseUrl' | 'token'>, options: AgentWebSshUrlOptions = {}): string {
+export function buildWebSshUrl(config: Pick<WebConfig, 'baseUrl' | 'token'>, options: WebSshUrlOptions = {}): string {
     const base = String(config.baseUrl || '').trim()
         || (typeof location !== 'undefined' ? location.origin : 'http://127.0.0.1');
     let url: URL;
@@ -51,14 +51,14 @@ export function buildAgentWebSshUrl(config: Pick<AgentWebConfig, 'baseUrl' | 'to
 }
 
 /** Parse gateway WebSSH control frames (text); raw shell output uses binary frames. */
-export function parseAgentWebTerminalControl(text: string): AgentWebTerminalControlMessage | undefined {
+export function parseWebTerminalControl(text: string): WebTerminalControlMessage | undefined {
     if (!text || text[0] !== '{') return undefined;
     try {
         const value = JSON.parse(text);
         if (!value || typeof value !== 'object' || typeof value.type !== 'string') {
             return undefined;
         }
-        return value as AgentWebTerminalControlMessage;
+        return value as WebTerminalControlMessage;
     } catch {
         return undefined;
     }

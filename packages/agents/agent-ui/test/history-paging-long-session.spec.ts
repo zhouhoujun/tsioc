@@ -4,8 +4,8 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { TuiRenderer, TuiTerminalSurface, TuiTemplateModule } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentConsoleMessagesPanelComponent, AgentUiModule } from '../src';
-import { syncConsoleTranscriptWindow } from '../src/AgentConsoleTranscriptWindowController';
+import { AgentComponent, MessagesPanelComponent, AgentUiModule } from '../src';
+import { syncConsoleTranscriptWindow } from '../src/TranscriptWindowController';
 
 const MAX_MOUNTED_MESSAGES = 200;
 
@@ -32,9 +32,9 @@ function history(count: number): any[] {
  * drives `onTerminalViewportTop` directly and measures merge + frame cost.
  */
 @Suite('agent console long history paging')
-export class AgentConsoleLongHistoryPagingTest {
+export class LongHistoryPagingTest {
     ctx!: ApplicationContext;
-    ref!: ComponentRef<AgentConsoleComponent>;
+    ref!: ComponentRef<AgentComponent>;
     surface!: TuiTerminalSurface;
     instance!: any;
     state!: any;
@@ -45,7 +45,7 @@ export class AgentConsoleLongHistoryPagingTest {
         this.ctx = await Application.run(AgentModule, {
             deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
         });
-        this.ref = this.ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: this.ctx });
+        this.ref = this.ctx.get(ComponentFactory).create(AgentComponent, { injector: this.ctx });
         await this.ref.render();
         this.instance = this.ref.instance;
         this.state = this.instance.sessionState;
@@ -122,8 +122,8 @@ export class AgentConsoleLongHistoryPagingTest {
         await this.ctx?.close();
     }
 
-    protected panel(): AgentConsoleMessagesPanelComponent {
-        return this.ref.hostView.query(AgentConsoleMessagesPanelComponent)?.instance!;
+    protected panel(): MessagesPanelComponent {
+        return this.ref.hostView.query(MessagesPanelComponent)?.instance!;
     }
 
     protected async loadOlderPage(): Promise<void> {

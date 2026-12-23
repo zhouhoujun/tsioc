@@ -1,18 +1,18 @@
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleInputPanelComponent, AgentConsoleSessionState } from '../src';
+import { InputPanelComponent, AgentSessionState } from '../src';
 import {
-    buildAgentProfileOptions,
-    listAgentProfiles,
+    buildProfileOptions,
+    listProfiles,
     runAgentsCommandView,
-    switchAgentProfile
-} from '../src/AgentConsoleAgentProfiles';
+    switchProfile
+} from '../src/Profiles';
 
 function createHost(overrides: Record<string, any> = {}): any {
     const notices: string[] = [];
     const switched: string[] = [];
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     return {
         notices,
         switched,
@@ -25,7 +25,7 @@ function createHost(overrides: Record<string, any> = {}): any {
         runtime: {
             getSessionArchetype: () => 'build',
             listArchetypes: () => ['build', 'plan', 'review'],
-            listAgentProfiles: () => [
+            listProfiles: () => [
                 { name: 'build', mode: 'primary', description: 'Full execution' },
                 { name: 'plan', mode: 'primary', description: 'Read-only planning' },
                 { name: 'review', mode: 'primary', description: 'Read-only review', readOnly: true }
@@ -37,10 +37,10 @@ function createHost(overrides: Record<string, any> = {}): any {
 }
 
 @Suite('agent profiles')
-export class AgentProfilesTest {
+export class ProfilesTest {
     @Test('picker rows mark the current agent and describe mode/model')
     options() {
-        const options = buildAgentProfileOptions([
+        const options = buildProfileOptions([
             { name: 'build', mode: 'primary' },
             { name: 'review', mode: 'primary', model: 'deepseek-v4' }
         ], 'review');
@@ -57,27 +57,27 @@ export class AgentProfilesTest {
                 request: async () => ({ profiles: [{ name: 'planner', mode: 'primary', description: 'plan first' }] })
             }
         });
-        const profiles = await listAgentProfiles(host);
+        const profiles = await listProfiles(host);
         expect(profiles.map((profile: any) => profile.name)).toEqual(['planner']);
     }
 
     @Test('switches through the runtime and updates the composer badge')
     async switches() {
         const host = createHost();
-        await switchAgentProfile(host, 'plan');
+        await switchProfile(host, 'plan');
         expect(host.switched).toEqual(['plan']);
         expect(host.state.activeArchetype).toEqual('plan');
         expect(host.notices[0]).toContain('plan');
         // The profile badge belongs to the meta rail, not the input prompt.
         host.state.inputPrompt = '>';
-        const panel = new AgentConsoleInputPanelComponent(host.state);
+        const panel = new InputPanelComponent(host.state);
         expect(panel.inputPrompt).toEqual('>');
         expect(panel.agentBadgeLabel).toEqual('agent plan');
     }
 
     @Test('meta rail shows the current attention count without touching the prompt')
     attentionBadge() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.configure({ sessionId: 'session-1', workspace: '' });
         state.inputPrompt = '>';
         state.setPendingApprovals([{ id: 'a1', sessionId: 'session-1', toolName: 'terminal', input: {}, createdAt: 1 } as any]);
@@ -86,7 +86,7 @@ export class AgentProfilesTest {
             severity: 'low', createdAt: 1, updatedAt: 1, status: 'pending'
         });
         state.setQueuedPrompts([{ input: 'queued prompt' }]);
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const panel = new InputPanelComponent(state);
         expect(panel.attentionBadgeLabel).toEqual('! 3');
         expect(panel.inputPrompt).toEqual('> · 1 queued');
     }

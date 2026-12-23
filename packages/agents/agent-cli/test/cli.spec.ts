@@ -11,7 +11,7 @@ import { TuiConsoleModule } from '@tsdi/components/console';
 import { MemoryStore, SessionStore, AGENT_OPTIONS, AgentHookCommandExecutor, AgentRuntime, mergeAgentOptions, provideAgentOrmStorage } from '@tsdi/agent';
 import { AgentAppServerModule } from '@tsdi/agent-gateway';
 import { provideTools } from '@tsdi/agent-tools';
-import { AgentConsoleComponent, AgentConsoleSettingsStore, AgentUiConfigService } from '@tsdi/agent-ui';
+import { AgentComponent, AgentSettingsStore, AgentUiConfigService } from '@tsdi/agent-ui';
 import { runAgentTUI } from '@tsdi/agent-ui/console';
 import { ServerCommonModule } from '@tsdi/platform-server/common';
 import {
@@ -148,7 +148,7 @@ export class AgentCliTest {
         }
     ): Promise<{
         ctx: ApplicationContext;
-        component: AgentConsoleComponent;
+        component: AgentComponent;
         input: PassThrough & { rawMode: boolean };
         output: PassThrough & { rendered: string };
         close(): Promise<void>;
@@ -193,7 +193,7 @@ export class AgentCliTest {
                 }
             });
 
-            ctx = await runAgentTUI(AgentConsoleComponent, {
+            ctx = await runAgentTUI(AgentComponent, {
                 consoleModule: TuiConsoleModule,
                 agentOptions: runtimeAgentOptions,
                 deps: [ServerCommonModule, AgentAppServerModule],
@@ -211,7 +211,7 @@ export class AgentCliTest {
             await ctx.get(AgentRuntime).start();
         });
 
-        const component = (ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>).instance;
+        const component = (ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>).instance;
         await this.waitFor(() => component.sessionState.workspace === options.workspace && !!component.sessionState.sessionId);
 
         return {
@@ -271,7 +271,7 @@ export class AgentCliTest {
             // Real TUI finding: module-level store providers could not see the
             // host FileAdapter, so `@Optional()` left every store without one
             // and `/settings`, `/theme`, `/keymap` saves silently no-opped.
-            const store = booted.ctx.get(AgentConsoleSettingsStore);
+            const store = booted.ctx.get(AgentSettingsStore);
             await store.save(workspace, { language: 'zh-CN' });
             const file = path.join(workspace, '.tsdi-agent', 'settings.json');
             expect(fs.existsSync(file)).toBe(true);

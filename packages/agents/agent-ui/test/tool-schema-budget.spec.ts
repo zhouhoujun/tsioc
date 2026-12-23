@@ -1,9 +1,9 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { handleTools } from '../src/AgentConsoleRuntimeCommandHandlers';
-import { buildCommandHandlerState } from '../src/AgentConsoleCommandHandlerContext';
-import { refreshTools, summarizeToolSchema } from '../src/AgentConsoleToolsView';
-import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
+import { handleTools } from '../src/RuntimeCommandHandlers';
+import { buildCommandHandlerState } from '../src/CommandHandlerContext';
+import { refreshTools, summarizeToolSchema } from '../src/ToolsView';
+import { AgentSessionState } from '../src/AgentSessionState';
 
 const definitions = [
     { name: 'read_file', description: 'Read a file', inputSchema: { type: 'object', properties: { path: { type: 'string' } } }, toolset: 'filesystem' },
@@ -200,7 +200,7 @@ export class ToolSchemaBudgetTest {
 
     @Test('/tools budget reads the cached cost through the command context projection')
     async budgetCommandProjection() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         state.toolSchemaReport = { count: 2, chars: 320, estimatedTokens: 80 };
         const notices: string[] = [];
         const ctx: any = {

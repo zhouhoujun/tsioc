@@ -2,14 +2,14 @@ import expect = require('expect');
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { agentWebProjectAvatar, agentWebProjectDetails, agentWebProjectLabel, agentWebProjectSummary, buildAgentWebProjectMenu, EMPTY_AGENT_WEB_PROJECT_INFO, loadAgentWebProjectInfo, loadAgentWebProjectMetadata, loadAgentWebProjectOverview } from '../src/AgentProjectMenuModel';
-import { agentWebProjectSettingsUrl, resolveAgentWebProjectWorkspace } from '../web/project-menu';
+import { agentWebProjectAvatar, agentWebProjectDetails, projectLabel, webProjectSummary, buildWebProjectMenu, EMPTY_WEB_PROJECT_INFO, loadWebProjectInfo, loadWebProjectMetadata, loadWebProjectOverview } from '../src/ProjectMenuModel';
+import { webProjectSettingsUrl, resolveWebProjectWorkspace } from '../web/project-menu';
 
 @Suite('web project menu')
 export class WebProjectMenuSpec {
     @Test('groups projects only from catalog records and preserves workspace evidence')
     groups(): void {
-        const result = buildAgentWebProjectMenu([
+        const result = buildWebProjectMenu([
             { id: 'a', title: 'A', projectId: 'workspace:/repo/alpha', workspace: '/repo/alpha', lastActiveAt: 2 },
             { id: 'b', title: 'B', projectId: 'workspace:/repo/alpha', workspace: '/repo/alpha', lastActiveAt: 1 },
             { id: 'c', title: 'C', projectId: 'project-beta', lastActiveAt: 3 }
@@ -27,7 +27,7 @@ export class WebProjectMenuSpec {
             { id: 'd', title: 'D', projectId: 'project-gamma', workspace: '/repo/shared', lastActiveAt: 4 }
         ];
         const calls: string[] = [];
-        const metadata = await loadAgentWebProjectMetadata(sessions, async workspace => {
+        const metadata = await loadWebProjectMetadata(sessions, async workspace => {
             calls.push(workspace);
             if (workspace === '/repo/alpha') {
                 return { name: 'Alpha Project', color: '#112233', icon: 'folder' };
@@ -41,7 +41,7 @@ export class WebProjectMenuSpec {
         expect(metadata).toEqual({
             'workspace:/repo/alpha': { name: 'Alpha Project', color: '#112233', icon: 'folder' }
         });
-        const menu = buildAgentWebProjectMenu(sessions, metadata);
+        const menu = buildWebProjectMenu(sessions, metadata);
         expect(menu.map(item => item.label)).toEqual(['Alpha Project', 'project-beta', 'project-gamma']);
         expect(menu[0]).toMatchObject({ color: '#112233', icon: 'folder', workspace: '/repo/alpha', sessionCount: 2 });
         expect(menu[0].avatar).toMatchObject({ glyph: 'F', iconUrl: '' });
@@ -50,31 +50,31 @@ export class WebProjectMenuSpec {
 
     @Test('does not invent a project when catalog data is absent')
     empty(): void {
-        expect(buildAgentWebProjectMenu([])).toEqual([]);
+        expect(buildWebProjectMenu([])).toEqual([]);
     }
 
     @Test('scopes settings to the active workspace and labels details from metadata')
     async scopes(): Promise<void> {
-        expect(agentWebProjectSettingsUrl('/work/alpha')).toEqual('/settings/project?workspace=%2Fwork%2Falpha');
-        expect(agentWebProjectSettingsUrl()).toEqual('/settings/project');
-        expect(agentWebProjectLabel('Acme', 'workspace:/work/alpha')).toEqual('Acme');
-        expect(agentWebProjectLabel(undefined, 'workspace:/work/alpha')).toEqual('alpha');
-        expect(await loadAgentWebProjectInfo(async () => { throw new Error('offline'); })).toEqual(EMPTY_AGENT_WEB_PROJECT_INFO);
-        expect((await loadAgentWebProjectInfo(async workspace => ({ ...EMPTY_AGENT_WEB_PROJECT_INFO, workspace: workspace || 'default' }), '/work/alpha')).workspace).toEqual('/work/alpha');
+        expect(webProjectSettingsUrl('/work/alpha')).toEqual('/settings/project?workspace=%2Fwork%2Falpha');
+        expect(webProjectSettingsUrl()).toEqual('/settings/project');
+        
+        expect(projectLabel('workspace:/work/alpha')).toEqual('alpha');
+        expect(await loadWebProjectInfo(async () => { throw new Error('offline'); })).toEqual(EMPTY_WEB_PROJECT_INFO);
+        expect((await loadWebProjectInfo(async workspace => ({ ...EMPTY_WEB_PROJECT_INFO, workspace: workspace || 'default' }), '/work/alpha')).workspace).toEqual('/work/alpha');
     }
 
     @Test('resolves the project workspace from the routed session before the catalog catches up')
     routeWorkspace(): void {
         const path = `/server/${Buffer.from('workspace:/work/alpha').toString('base64url')}/session/s1`;
-        expect(resolveAgentWebProjectWorkspace(undefined, path)).toEqual('/work/alpha');
-        expect(resolveAgentWebProjectWorkspace('/work/beta', path)).toEqual('/work/beta');
-        expect(resolveAgentWebProjectWorkspace(undefined, '/home')).toEqual('');
+        expect(resolveWebProjectWorkspace(undefined, path)).toEqual('/work/alpha');
+        expect(resolveWebProjectWorkspace('/work/beta', path)).toEqual('/work/beta');
+        expect(resolveWebProjectWorkspace(undefined, '/home')).toEqual('');
     }
 
     @Test('formats project details with the same rows the terminal prints')
     summary(): void {
         const translator = { text: (key: string) => key === 'gitBranch' ? 'Branch' : key === 'gitChanges' ? 'changed files' : key };
-        const summary = agentWebProjectSummary(
+        const summary = webProjectSummary(
             { workspace: '/work/alpha', git: { available: true, branch: 'feat/x', modified: 2 }, metadata: { name: 'Alpha' } },
             translator as any
         );
@@ -101,7 +101,7 @@ export class WebProjectMenuSpec {
             { id: 'c', title: 'C', projectId: 'project-beta', workspace: '/repo/shared', lastActiveAt: 3 }
         ];
         const calls: string[] = [];
-        const overview = await loadAgentWebProjectOverview(sessions, async workspace => {
+        const overview = await loadWebProjectOverview(sessions, async workspace => {
             calls.push(workspace);
             if (workspace === '/repo/alpha') {
                 return { workspace, git: { available: true, branch: 'feat/x', modified: 3 }, metadata: { name: 'Alpha Project', color: '#112233' } };
@@ -151,7 +151,7 @@ export class WebProjectMenuSpec {
         );
         expect(clean.branch).toEqual('Unavailable');
         expect(clean.changes).toEqual('No changes');
-        const offline = agentWebProjectDetails(EMPTY_AGENT_WEB_PROJECT_INFO, 'Gamma', '', translator as any);
+        const offline = agentWebProjectDetails(EMPTY_WEB_PROJECT_INFO, 'Gamma', '', translator as any);
         expect(offline).toMatchObject({
             workspace: '', workspaceUnavailable: 'Workspace unavailable', gitAvailable: false, gitUnavailable: 'Not a Git workspace'
         });
@@ -161,7 +161,7 @@ export class WebProjectMenuSpec {
     cardContract(): void {
         const css = readFileSync(join(__dirname, '../web/project-menu.css'), 'utf8');
         const shell = readFileSync(join(__dirname, '../web/shell.ts'), 'utf8');
-        const menu = readFileSync(join(__dirname, '../src/AgentProjectMenuComponent.ts'), 'utf8');
+        const menu = readFileSync(join(__dirname, '../src/ProjectMenuComponent.ts'), 'utf8');
         expect(css).toContain('.agent-web-project-menu {');
         expect(css).toContain('border-radius: 8px');
         expect(css).toContain('min-height: 28px');

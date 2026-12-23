@@ -3,7 +3,7 @@ import expect = require('expect');
 import { EventEmitter } from 'events';
 import { Suite, Test } from '@tsdi/unit';
 import { ConsoleTerminalSurfaceAccessor, TerminalClickTarget } from '@tsdi/components/console';
-import { AgentConsoleComponent, AgentConsoleEventBridge, AgentConsoleSessionState } from '../src';
+import { AgentComponent, EventBridge, AgentSessionState } from '../src';
 
 class RuntimeStub {
     messages = [{ id: '1', role: 'assistant', content: 'ready', createdAt: 1 } as any];
@@ -147,12 +147,12 @@ class FakeSurfaceAccessor extends ConsoleTerminalSurfaceAccessor {
 function createSshConsole(
     sshManager?: FakeSshManager | null,
     surface?: FakeSurfaceAccessor | null
-): { state: AgentConsoleSessionState; component: AgentConsoleComponent; surface: FakeSurfaceAccessor } {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+): { state: AgentSessionState; component: AgentComponent; surface: FakeSurfaceAccessor } {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     const runtime = new RuntimeStub() as any;
-    const bridge = new AgentConsoleEventBridge(state, runtime, null, null, null);
+    const bridge = new EventBridge(state, runtime, null, null, null);
     const surfaceAccessor = surface ?? new FakeSurfaceAccessor();
-    const component = new AgentConsoleComponent(
+    const component = new AgentComponent(
         state,
         runtime,
         new SchedulerStub() as any,

@@ -1,7 +1,7 @@
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState, defaultAgentConsoleOptions } from '../src';
+import { AgentSessionState, defaultOptions } from '../src';
 import { agentUiChinese, agentUiEnglish } from '../src/agent-ui.i18n';
 
 function translateFrom(bundle: any) {
@@ -19,7 +19,7 @@ function translateFrom(bundle: any) {
 
 /**
  * Real TUI finding: a host that forwards the full built-in options object
- * (`{...defaultAgentConsoleOptions}`) marked every English hint as
+ * (`{...defaultOptions}`) marked every English hint as
  * "host-provided", so the zh console kept rendering
  * `up/down move   pg jump   enter open   y copy   esc` in the message focus
  * hint. Built-in English hints are not user configuration.
@@ -28,9 +28,9 @@ function translateFrom(bundle: any) {
 export class ConsoleOptionsLocaleTest {
     @Test('English default hints do not block the zh overrides')
     defaultHintsFollowLocale() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.applyLocaleDefaults('zh-CN');
-        state.setConsoleOptions({ ...defaultAgentConsoleOptions });
+        state.setConsoleOptions({ ...defaultOptions });
         expect(state.consoleOptions.messagesHint).toEqual('上/下 移动   pg 跳转   回车 打开   y 复制   esc');
         expect(state.consoleOptions.toolsHint).toEqual('上/下 移动   pg 跳转   回车 激活   y 复制   esc');
         expect(state.consoleOptions.sessionHint).toContain('输入以搜索');
@@ -38,7 +38,7 @@ export class ConsoleOptionsLocaleTest {
 
     @Test('a host-specific hint still wins over the locale defaults')
     hostHintWins() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.applyLocaleDefaults('zh-CN');
         state.setConsoleOptions({ messagesHint: 'custom hint' });
         expect(state.consoleOptions.messagesHint).toEqual('custom hint');
@@ -52,7 +52,7 @@ export class ConsoleOptionsLocaleTest {
             translate: (key: string, params?: Record<string, any>) =>
                 (locale === 'zh' ? translateFrom(agentUiChinese) : translateFrom(agentUiEnglish))(key, params)
         };
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl(), translator);
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl(), translator);
         state.applyLocaleDefaults('en-US');
         state.setPlanTodos(Array.from({ length: 9 }, (_value, index) => ({
             id: `p${index + 1}`,
@@ -68,9 +68,9 @@ export class ConsoleOptionsLocaleTest {
 
     @Test('English locale keeps the English hints')
     englishHintsStay() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.applyLocaleDefaults('en-US');
-        state.setConsoleOptions({ ...defaultAgentConsoleOptions });
-        expect(state.consoleOptions.messagesHint).toEqual(defaultAgentConsoleOptions.messagesHint);
+        state.setConsoleOptions({ ...defaultOptions });
+        expect(state.consoleOptions.messagesHint).toEqual(defaultOptions.messagesHint);
     }
 }

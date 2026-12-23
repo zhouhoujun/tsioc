@@ -1,12 +1,12 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentWebTerminalComponent } from '../web/terminal-panel';
+import { WebTerminalComponent } from '../web/terminal-panel';
 
 @Suite('web workbench terminal panel')
 export class WebTerminalPanelTest {
     @Test('shows WebSSH connection state and workspace labels')
     async connectionLabels() {
-        const component = new AgentWebTerminalComponent({ baseUrl: 'http://127.0.0.1:1', locale: 'en' } as any);
+        const component = new WebTerminalComponent({ baseUrl: 'http://127.0.0.1:1', locale: 'en' } as any);
         component.sessionId = 's1';
         component.workspacePath = '/ws';
         expect(component.workspaceLabel).toEqual('/ws');
@@ -29,7 +29,7 @@ export class WebTerminalPanelTest {
 
     @Test('localizes WebSSH labels and handles reconnect without an attached host')
     async localizedReconnect() {
-        const component = new AgentWebTerminalComponent({
+        const component = new WebTerminalComponent({
             baseUrl: 'http://127.0.0.1:1',
             locale: 'zh-CN',
             localeState: { locale: 'zh-CN' }

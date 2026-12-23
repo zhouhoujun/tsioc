@@ -4,8 +4,8 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
-import { AgentWebReviewPanelComponent } from '../web/review-panel';
-import { AGENT_WEB_CONFIG } from '../web-console/web-config';
+import { WebReviewPanelComponent } from '../web/review-panel';
+import { WEB_CONFIG } from '../web-console/web-config';
 
 const DOM_GLOBAL_KEYS = [
     'window', 'document', 'navigator', 'MutationObserver', 'requestAnimationFrame',
@@ -47,7 +47,7 @@ async function settleAsync(times = 16): Promise<void> {
 
 @Component({
     selector: 'web-review-host',
-    imports: [AgentWebReviewPanelComponent],
+    imports: [WebReviewPanelComponent],
     template: `<agent-web-review-panel :state="reviewState" @closeAction="onClose"></agent-web-review-panel>`
 })
 class WebReviewHostComponent {
@@ -130,7 +130,7 @@ export class WebReviewPanelTest {
         this.ctx = await Application.run(WebReviewHostComponent, {
             deps: [HtmlTemplateModule, ComponentsModule],
             providers: [
-                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } },
+                { provide: WEB_CONFIG, useValue: { localeState: { locale: 'en' } } },
                 { provide: DOCUMENT, useValue: this.dom.window.document }
             ]
         });

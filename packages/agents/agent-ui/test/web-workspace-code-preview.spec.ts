@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
-import { AgentWebCodePreviewComponent } from '../web/workspace-code-preview';
+import { WebCodePreviewComponent } from '../web/workspace-code-preview';
 
 const DOM_GLOBAL_KEYS = [
     'window', 'document', 'navigator', 'MutationObserver', 'requestAnimationFrame',
@@ -81,7 +81,7 @@ export class WebWorkspaceCodePreviewTest {
     @Test('mounts a read-only syntax-highlighted CodeMirror preview and follows file changes')
     async preview() {
         const { host, body } = this.createHost();
-        const component = new AgentWebCodePreviewComponent();
+        const component = new WebCodePreviewComponent();
         (component as any).bodyRef = { nativeElement: body };
         component.path = 'src/app.ts';
         component.content = 'export const answer = 42;';

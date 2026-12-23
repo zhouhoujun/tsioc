@@ -6,42 +6,42 @@ import { ComponentFactory, ComponentRef, ComponentsModule, ReactiveEffect, react
 import { ToastService } from '@tsdi/components/ui/toast';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DomTranscriptFollower, measureDomConsoleColumns } from '@tsdi/components/html';
-import { AGENT_CONSOLE_APP_RPC, AGENT_OPTIONS, AgentRuntime, AgentScheduler, COMMAND_EXECUTION_CONTROL, CommandExecutionControlPort, defaultAgentOptions, InMemoryCommandExecutionControl } from '@tsdi/agent';
+import { AGENT_CONSOLE_APP_RPC, AGENT_OPTIONS, AgentRuntime, AgentScheduler, COMMAND_EXECUTION_CONTROL, CommandExecutionControlPort, defaultAgentOptions, InMemoryCommandExecutionControl, MemoryStore } from '@tsdi/agent';
 import { AGENT_IDE_BRIDGE } from '@tsdi/agent-ui';
 import {
-    AgentConsoleComponent,
-    AgentConsoleKeymapStore,
-    AgentConsoleRawModeStore,
-    AgentConsoleRemoteEventBridge,
-    AgentConsoleSessionState,
-    AgentConsoleSettingsStore,
+    AgentComponent,
+    KeymapStore,
+    RawModeStore,
+    RemoteEventBridge,
+    AgentSessionState,
+    SettingsStore,
     AGENT_CONSOLE_MARKDOWN_COMPONENT,
     ConsoleTerminalSurfaceAccessor,
-    AgentConsoleStatuslineStore,
-    AgentConsoleThemeStore,
-    AgentConsoleTitleStore,
+    StatuslineStore,
+    ThemeStore,
+    TitleStore,
     AgentUiModule,
     HttpAgentConsoleAppRpc,
     RpcCommandOutputStore,
     VscodeIdeBridge,
     isVirtualTranscriptEligible,
 } from '@tsdi/agent-ui';
-import type { AgentConsoleMessageImage, AgentConsoleOptions } from '@tsdi/agent-ui';
-import { AgentConsoleWebMarkdownComponent } from './AgentConsoleWebMarkdown';
-import { AgentConsoleRemoteRuntime, AgentConsoleRemoteScheduler } from './remote-runtime';
-import { openAgentConsoleDialogDeepLink } from './dialog-deeplink';
+import type { MessageImage, Options } from '@tsdi/agent-ui';
+import { WebMarkdownComponent } from './WebMarkdown';
+import { RemoteRuntime, RemoteScheduler } from './remote-runtime';
+import { openDialogDeepLink } from './dialog-deeplink';
 import { subscribeConsoleSurfaceResize } from './surface-resize';
-import { bindAgentWebWorktree } from './worktree';
+import { bindWebWorktree } from './worktree';
 import { createRpcConsoleSettingsStore, createRpcConsoleStores } from './rpc-stores';
-import { createAgentWebRemoteFileAdapter, downloadAgentWebFile } from './workspace-files';
+import { createWebRemoteFileAdapter, downloadWebFile } from './workspace-files';
 export { createRpcConsoleSettingsStore, createRpcConsoleStores } from './rpc-stores';
 import { keepTranscriptSelection } from './selection-anchor';
-import { bindAgentConsoleRoute, parseAgentConsoleRoute, AGENT_CONSOLE_WEB_ROUTES } from './routing';
+import { bindRoute, parseRoute, AGENT_CONSOLE_WEB_ROUTES } from './routing';
 import { Router, RouterModule } from '@tsdi/components/router';
-import { AgentWebConsoleChromeComponent } from './chrome';
-import { createAgentConsoleWebTranscriptWindow } from './transcript-window';
-import { bindAgentWebSettingsSurface } from './settings-surface';
-import type { AgentConsoleWebTranscriptWindow } from './transcript-window';
+import { WebConsoleChromeComponent } from './chrome';
+import { createWebTranscriptWindow } from './transcript-window';
+import { bindWebSettingsSurface } from './settings-surface';
+import type { WebTranscriptWindow } from './transcript-window';
 
 /**
  * Ask the gateway for a fresh one-time pairing link. The browser is already
@@ -73,7 +73,7 @@ export async function requestWebPairing(
     }
 }
 
-export interface AgentWebConsoleOptions {
+export interface WebConsoleOptions {
     /** Gateway base URL, e.g. http://localhost:3100 */
     baseUrl?: string;
     /** Optional gateway bearer token */
@@ -92,7 +92,7 @@ export interface AgentWebConsoleOptions {
     /** DOM container to mount the console into */
     mount?: HTMLElement | null;
     /** Session state instance (defaults to a fresh one) */
-    state?: AgentConsoleSessionState;
+    state?: AgentSessionState;
     /** Fetch implementation override (tests) */
     fetchImpl?: typeof fetch;
     /** Timeout for RPC requests in ms */
@@ -108,28 +108,28 @@ export interface AgentWebConsoleOptions {
      * every seeded row). The web host's fixed console defaults still win for
      * workspace/statusline; everything else is merged under them.
      */
-    consoleOptions?: Partial<AgentConsoleOptions>;
+    consoleOptions?: Partial<Options>;
 }
 
-export interface AgentWebConsoleServiceWorkerHost {
+export interface WebConsoleServiceWorkerHost {
     serviceWorker?: {
         register(scriptURL: string, options?: { scope?: string }): Promise<any>;
     };
 }
 
-interface AgentWebConsoleGlobal {
-    navigator?: AgentWebConsoleServiceWorkerHost;
-    __TSDI_AGENT_WEB__?: Partial<AgentWebConsoleOptions>;
+interface WebConsoleGlobal {
+    navigator?: WebConsoleServiceWorkerHost;
+    __TSDI_AGENT_WEB__?: Partial<WebConsoleOptions>;
     TsdiAgentWeb?: {
-        mountAgentWebConsole: typeof mountAgentWebConsole;
-        runAgentWebConsole: typeof runAgentWebConsole;
-        registerAgentWebConsolePwa: typeof registerAgentWebConsolePwa;
+        mountWebConsole: typeof mountWebConsole;
+        runWebConsole: typeof runWebConsole;
+        registerWebConsolePwa: typeof registerWebConsolePwa;
     };
 }
 
-export async function registerAgentWebConsolePwa(
-    options: Pick<AgentWebConsoleOptions, 'pwa' | 'serviceWorkerUrl'> = {},
-    host: AgentWebConsoleServiceWorkerHost = (globalThis as AgentWebConsoleGlobal).navigator ?? {}
+export async function registerWebConsolePwa(
+    options: Pick<WebConsoleOptions, 'pwa' | 'serviceWorkerUrl'> = {},
+    host: WebConsoleServiceWorkerHost = (globalThis as WebConsoleGlobal).navigator ?? {}
 ): Promise<any | null> {
     if (options.pwa === false || !host.serviceWorker?.register) {
         return null;
@@ -137,31 +137,31 @@ export async function registerAgentWebConsolePwa(
     return host.serviceWorker.register(options.serviceWorkerUrl || './sw.js', { scope: './' });
 }
 
-function readWindowConfig(): Partial<AgentWebConsoleOptions> {
-    const g = globalThis as AgentWebConsoleGlobal;
+function readWindowConfig(): Partial<WebConsoleOptions> {
+    const g = globalThis as WebConsoleGlobal;
     return g.__TSDI_AGENT_WEB__ ?? {};
 }
 
-export async function mountAgentWebConsole(
-    input: AgentWebConsoleOptions = {}
-): Promise<{ ctx: ApplicationContext; state: AgentConsoleSessionState; command: (value: string) => Promise<unknown>; dispose: () => Promise<void> }> {
+export async function mountWebConsole(
+    input: WebConsoleOptions = {}
+): Promise<{ ctx: ApplicationContext; state: AgentSessionState; command: (value: string) => Promise<unknown>; dispose: () => Promise<void> }> {
     const config = { ...readWindowConfig(), ...input };
     const baseUrl = String(config.baseUrl || '').replace(/\/+$/, '');
     if (!baseUrl) {
-        throw new Error('mountAgentWebConsole requires baseUrl (gateway address)');
+        throw new Error('mountWebConsole requires baseUrl (gateway address)');
     }
     const mount = config.mount
         ?? (typeof document !== 'undefined' ? document.getElementById('agent-console') : null);
     if (!mount) {
-        throw new Error('mountAgentWebConsole requires a mount element (or #agent-console in the DOM)');
+        throw new Error('mountWebConsole requires a mount element (or #agent-console in the DOM)');
     }
 
     const doc = typeof document !== 'undefined' ? document : null;
-    if (!doc) throw new Error('mountAgentWebConsole must run in a browser DOM environment');
+    if (!doc) throw new Error('mountWebConsole must run in a browser DOM environment');
     const colorPreference = doc.defaultView?.matchMedia?.('(prefers-color-scheme: light)');
     // Deep link: `/server/:projectId/session/:sessionId` wins over the legacy
     // `?session=` config when the host did not pin a session explicitly.
-    const initialRoute = parseAgentConsoleRoute(doc.defaultView?.location?.pathname);
+    const initialRoute = parseRoute(doc.defaultView?.location?.pathname);
     // A deep link owns the session. The legacy header may have pre-selected a
     // session in `window.__TSDI_AGENT_WEB__`, so only fall back to config when
     // the path is not a session route.
@@ -177,9 +177,9 @@ export async function mountAgentWebConsole(
     const resolveMessagesPanel = (): HTMLElement | null =>
         (mount.querySelector?.('.console-messages-panel') as HTMLElement | null) ?? null;
     let follower: DomTranscriptFollower | null = null;
-    let transcriptWindow: AgentConsoleWebTranscriptWindow | null = null;
+    let transcriptWindow: WebTranscriptWindow | null = null;
     const loadOlderTranscript = (): void =>
-        (ctx.runners.getRef(AgentConsoleComponent)?.instance as any)?.onTerminalViewportTop?.();
+        (ctx.runners.getRef(AgentComponent)?.instance as any)?.onTerminalViewportTop?.();
     // Shift the mounted window first; only the oldest row asks the server.
     const requestOlderMessages = (): void =>
         transcriptWindow ? transcriptWindow.onReachTop() : loadOlderTranscript();
@@ -211,28 +211,29 @@ export async function mountAgentWebConsole(
         subscribeToSurfaceResize: (listener: () => void): (() => void) =>
             subscribeConsoleSurfaceResize(doc, mount, resolveMessagesPanel, listener)
     };
-    const ctx = await Application.run(AgentConsoleComponent, {
+    const ctx = await Application.run(AgentComponent, {
         deps: [AgentUiModule, HtmlTemplateModule, ComponentsModule, RouterModule.forRoot(AGENT_CONSOLE_WEB_ROUTES, doc.defaultView?.location?.pathname || '/')],
         providers: [
             { provide: DOCUMENT, useValue: doc },
-            { provide: FileAdapter, useValue: createAgentWebRemoteFileAdapter(rpc) },
-            { provide: AgentRuntime, useValue: new AgentConsoleRemoteRuntime() },
-            { provide: AgentScheduler, useValue: new AgentConsoleRemoteScheduler(rpc) },
+            { provide: FileAdapter, useValue: createWebRemoteFileAdapter(rpc) },
+            { provide: AgentRuntime, useValue: new RemoteRuntime() },
+            { provide: AgentScheduler, useValue: new RemoteScheduler(rpc) },
             { provide: COMMAND_EXECUTION_CONTROL, useValue: new InMemoryCommandExecutionControl() },
             { provide: ConsoleTerminalSurfaceAccessor, useValue: surfaceAccessor },
             { provide: AGENT_CONSOLE_APP_RPC, useValue: rpc },
-            { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: AgentConsoleWebMarkdownComponent },
-            { provide: AgentConsoleSettingsStore, useValue: createRpcConsoleSettingsStore(rpc) },
-            { provide: AgentConsoleThemeStore, useValue: consoleStores.theme },
-            { provide: AgentConsoleStatuslineStore, useValue: consoleStores.statusline },
-            { provide: AgentConsoleTitleStore, useValue: consoleStores.title },
-            { provide: AgentConsoleRawModeStore, useValue: consoleStores.rawMode },
-            { provide: AgentConsoleKeymapStore, useValue: consoleStores.keymap },
+            { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: WebMarkdownComponent },
+            { provide: SettingsStore, useValue: createRpcConsoleSettingsStore(rpc) },
+            ToastService,
+            { provide: ThemeStore, useValue: consoleStores.theme },
+            { provide: StatuslineStore, useValue: consoleStores.statusline },
+            { provide: TitleStore, useValue: consoleStores.title },
+            { provide: RawModeStore, useValue: consoleStores.rawMode },
+            { provide: KeymapStore, useValue: consoleStores.keymap },
             {
-                provide: AgentConsoleSessionState,
+                provide: AgentSessionState,
                 deps: [COMMAND_EXECUTION_CONTROL, TranslatorService],
                 useFactory: (control: CommandExecutionControlPort, translator: TranslatorService) => {
-                    const state = config.state ?? new AgentConsoleSessionState(control, translator);
+                    const state = config.state ?? new AgentSessionState(control, translator);
                     state.localeState = config.localeState;
                     const locale = String(config.localeState?.locale || config.locale || '').trim();
                     if (locale && translator.availableLocales.includes(locale)) {
@@ -243,6 +244,16 @@ export async function mountAgentWebConsole(
                 }
             },
             { provide: AGENT_IDE_BRIDGE, useValue: new VscodeIdeBridge(doc.defaultView ?? globalThis) },
+            {
+                provide: MemoryStore,
+                useValue: {
+                    async put(_record: any) { },
+                    async search(_query: string, _sessionId?: string) { return []; },
+                    async getAll(_sessionId?: string) { return []; },
+                    async delete(_id: string, _sessionId?: string, _scope?: string) { return 0; },
+                    async deleteBySession(_sessionId: string) { return 0; }
+                } as unknown as MemoryStore
+            },
             {
                 provide: AGENT_OPTIONS,
                 useValue: {
@@ -273,18 +284,18 @@ export async function mountAgentWebConsole(
         ]
     });
 
-    const rootRef = ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent> | undefined;
+    const rootRef = ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent> | undefined;
     // Mirror the state the component actually bootstrapped (a second ctx lookup
     // can return another instance on `/settings`; unwrap its proxy to share one target).
     const componentState = (rootRef?.instance as any)?.state;
     const rawState = (config.state
         ?? (componentState ? unwrapReactive(componentState) : undefined)
-        ?? ctx.get(AgentConsoleSessionState)) as AgentConsoleSessionState;
+        ?? ctx.get(AgentSessionState)) as AgentSessionState;
     // One effect for every host binding: a second lookup may not observe `state`.
     const effect = ctx.get(ReactiveEffect);
     // Mutate the app effect's proxy; raw writes bypass the set trap.
     const state = reactive(rawState, effect);
-    transcriptWindow = createAgentConsoleWebTranscriptWindow({
+    transcriptWindow = createWebTranscriptWindow({
         state,
         follower: () => follower,
         requestOlderMessages: loadOlderTranscript
@@ -303,12 +314,12 @@ export async function mountAgentWebConsole(
     // Browser chrome: compact composer meta replaces the terminal statusline.
     state.webHost = true;
     state.pairAction = () => requestWebPairing(baseUrl, config.token, config.fetchImpl);
-    state.downloadSessionExport = (result: { fileName: string; content: string; contentType?: string }) => downloadAgentWebFile(result.fileName, result.content, result.contentType);
-    bindAgentWebWorktree(state, rpc);
+    state.downloadSessionExport = (result: { fileName: string; content: string; contentType?: string }) => downloadWebFile(result.fileName, result.content, result.contentType);
+    bindWebWorktree(state, rpc);
     // Browsers have a pointer: reveal each tab's close affordance on hover.
     state.tabCloseOnHover = true;
 
-    const bridge = new AgentConsoleRemoteEventBridge(state, {
+    const bridge = new RemoteEventBridge(state, {
         baseUrl,
         token: config.token,
         rpc,
@@ -320,7 +331,7 @@ export async function mountAgentWebConsole(
     const root = rootRef?.hostView?.rootNodes?.[0] as unknown as HTMLElement | undefined;
     // Each tab is a URL route (`/server/:projectId/session/:sessionId`), so
     // refresh/share/back-forward restore the same session.
-    const disposeRoute = config.bindRoute === false ? () => undefined : bindAgentConsoleRoute({
+    const disposeRoute = config.bindRoute === false ? () => undefined : bindRoute({
         view: doc.defaultView,
         state,
         effect,
@@ -333,7 +344,7 @@ export async function mountAgentWebConsole(
     // host when present. Session-route commands mount into the shell body as
     // an independent page (keeping the session DOM, draft and URL alive), and
     // fall back to the themed console root only when no shell exists.
-    const settingsSurface = bindAgentWebSettingsSurface({
+    const settingsSurface = bindWebSettingsSurface({
         document: doc,
         state: rawState,
         observe: state,
@@ -360,9 +371,9 @@ export async function mountAgentWebConsole(
     // and detail-line sizing. Mounted on the mount (outside the component root)
     // so root bindings can replace their children.
     const chromeRef = root
-        ? ctx.get(ComponentFactory).create(AgentWebConsoleChromeComponent, { injector: ctx }) as ComponentRef<AgentWebConsoleChromeComponent>
+        ? ctx.get(ComponentFactory).create(WebConsoleChromeComponent, { injector: ctx }) as ComponentRef<WebConsoleChromeComponent>
         : null;
-    const chrome = chromeRef?.instance as AgentWebConsoleChromeComponent | undefined;
+    const chrome = chromeRef?.instance as WebConsoleChromeComponent | undefined;
     if (chromeRef && chrome) {
         chrome.document = doc;
         chrome.mount = mount;
@@ -374,7 +385,7 @@ export async function mountAgentWebConsole(
         chrome.notifyHandler = message => (rootRef?.instance as unknown as { notify?: (value: string) => void } | undefined)?.notify?.(message);
         await chromeRef.render();
         mount.appendChild(chromeRef.elementRef.nativeElement as HTMLElement);
-        state.openImageAction = (image: AgentConsoleMessageImage) => chrome.openImage(image);
+        state.openImageAction = (image: MessageImage) => chrome.openImage(image);
         state.attachAction = () => chrome.pickAttachment();
     }
 
@@ -408,7 +419,7 @@ export async function mountAgentWebConsole(
     // started here and torn down through `bridge.dispose()` in the returned
     // disposer below; awaiting its cleanup callback would never run.
     void bridge.subscribe(state.sessionId).catch(() => undefined);
-    void registerAgentWebConsolePwa(config).catch(() => null);
+    void registerWebConsolePwa(config).catch(() => null);
 
     // Platform adaptation: the base-layer DomTranscriptFollower (backed by the
     // shared ScrollBox) owns viewport history scrolling, sticky-follow, and the
@@ -493,7 +504,7 @@ export async function mountAgentWebConsole(
         const instance = rootRef?.instance as unknown as {
             handleCommand?: (command: string) => Promise<boolean>;
         } | undefined;
-        openAgentConsoleDialogDeepLink({
+        openDialogDeepLink({
             dialog: config.dialog,
             translator: state.translator,
             handleCommand: command => instance?.handleCommand?.(command) ?? Promise.resolve(false),
@@ -533,14 +544,14 @@ export async function mountAgentWebConsole(
     };
 }
 
-export async function runAgentWebConsole(options: AgentWebConsoleOptions = {}): Promise<void> {
-    await mountAgentWebConsole(options);
+export async function runWebConsole(options: WebConsoleOptions = {}): Promise<void> {
+    await mountWebConsole(options);
 }
 
 if (typeof globalThis !== 'undefined') {
-    (globalThis as AgentWebConsoleGlobal).TsdiAgentWeb = {
-        mountAgentWebConsole,
-        runAgentWebConsole,
-        registerAgentWebConsolePwa
+    (globalThis as WebConsoleGlobal).TsdiAgentWeb = {
+        mountWebConsole,
+        runWebConsole,
+        registerWebConsolePwa
     };
 }

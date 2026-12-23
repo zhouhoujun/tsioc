@@ -1,15 +1,15 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentWebShellComponent } from '../web/shell';
-import { createAgentWebTranslator } from '../web/web-i18n';
+import { WebShellComponent } from '../web/shell';
+import { createWebTranslator } from '../web/web-i18n';
 import {
-    buildAgentWebSessionCopyItems,
-    copyableAgentWebSessionTitle
-} from '../src/AgentSessionCopyModel';
+    buildWebSessionCopyItems,
+    copyableWebSessionTitle
+} from '../src/SessionCopyModel';
 import {
-    copyAgentWebSessionItem,
-    writeAgentWebClipboard,
-    type AgentWebClipboardEnvironment
+    copyWebSessionItem,
+    writeWebClipboard,
+    type WebClipboardEnvironment
 } from '../web-console/clipboard';
 
 function route(projectId: string, sessionId: string): string {
@@ -34,7 +34,7 @@ function createShell(initialUrl: string, sessions: Array<{ id: string; title: st
     };
     const consoleHost: any = { command: async () => true, hasConsole: false };
     const workspace: any = { search: async () => [] };
-    const shell = new AgentWebShellComponent(router, catalog, workspace, consoleHost, { baseUrl: 'http://rpc.local', workspace: 'test-workspace' } as any);
+    const shell = new WebShellComponent(router, catalog, workspace, consoleHost, { baseUrl: 'http://rpc.local', workspace: 'test-workspace' } as any);
     return { shell, router };
 }
 
@@ -43,7 +43,7 @@ export class WebSessionCopyTest {
     @Test('builds copy targets for session id, title and project id, omitting fallback titles')
     targets() {
         const text = (key: string) => `[${key}]`;
-        const items = buildAgentWebSessionCopyItems({
+        const items = buildWebSessionCopyItems({
             id: 'session-one',
             title: 'Fix auth flow',
             projectId: 'workspace:/work/app'
@@ -62,29 +62,29 @@ export class WebSessionCopyTest {
             '[copiedLink]', '[copiedSessionId]', '[copiedSessionTitle]', '[copiedProjectId]'
         ]);
 
-        expect(copyableAgentWebSessionTitle({ id: 's1', title: '  ' })).toEqual('');
-        expect(copyableAgentWebSessionTitle({ id: 's1', title: 's1' })).toEqual('');
-        expect(copyableAgentWebSessionTitle({
+        expect(copyableWebSessionTitle({ id: 's1', title: '  ' })).toEqual('');
+        expect(copyableWebSessionTitle({ id: 's1', title: 's1' })).toEqual('');
+        expect(copyableWebSessionTitle({
             id: 's1',
             title: 'New session - 2026-12-20T00:00:00.000Z'
         })).toEqual('');
-        expect(copyableAgentWebSessionTitle({
+        expect(copyableWebSessionTitle({
             id: 's1',
             title: 'Child session - 2026-12-20T00:00:00.000Z'
         })).toEqual('');
-        expect(buildAgentWebSessionCopyItems({
+        expect(buildWebSessionCopyItems({
             id: 's1',
             title: 's1',
             projectId: '   '
         }, text).map(item => item.id)).toEqual(['session-id']);
-        expect(buildAgentWebSessionCopyItems(null, text)).toEqual([]);
+        expect(buildWebSessionCopyItems(null, text)).toEqual([]);
     }
 
     @Test('uses paired English and Chinese labels')
     localized() {
         const session = { id: 's1', title: 'Fix auth', projectId: 'workspace:/ws' };
-        const en = buildAgentWebSessionCopyItems(session, key => createAgentWebTranslator('en').text(key), 'https://example.test/s1');
-        const zh = buildAgentWebSessionCopyItems(session, key => createAgentWebTranslator('zh-CN').text(key), 'https://example.test/s1');
+        const en = buildWebSessionCopyItems(session, key => createWebTranslator('en').text(key), 'https://example.test/s1');
+        const zh = buildWebSessionCopyItems(session, key => createWebTranslator('zh-CN').text(key), 'https://example.test/s1');
         expect(en.map(item => item.label)).toEqual(['Copy link', 'Session ID', 'Session title', 'Project ID']);
         expect(en.map(item => item.toast)).toEqual([
             'Session link copied', 'Session ID copied', 'Session title copied', 'Project ID copied'
@@ -98,7 +98,7 @@ export class WebSessionCopyTest {
     @Test('writes through the async clipboard and falls back to selection copy')
     async clipboard() {
         const writes: string[] = [];
-        expect(await writeAgentWebClipboard('session-one', {
+        expect(await writeWebClipboard('session-one', {
             clipboard: { writeText: async (value: string) => { writes.push(value); } }
         })).toEqual(true);
         expect(writes).toEqual(['session-one']);
@@ -125,19 +125,19 @@ export class WebSessionCopyTest {
                 return true;
             }
         };
-        const env: AgentWebClipboardEnvironment = {
+        const env: WebClipboardEnvironment = {
             clipboard: { writeText: async () => { throw new Error('denied'); } },
             document
         };
-        expect(await writeAgentWebClipboard('fallback-value', env)).toEqual(true);
+        expect(await writeWebClipboard('fallback-value', env)).toEqual(true);
         expect(selected).toEqual('fallback-value');
         expect(area.className).toEqual('agent-web-clipboard-fallback');
         expect(appended).toEqual([area]);
         expect(removed).toEqual(1);
-        expect(await writeAgentWebClipboard('no-host', { clipboard: null, document: null })).toEqual(false);
+        expect(await writeWebClipboard('no-host', { clipboard: null, document: null })).toEqual(false);
     }
 
-    @Test('copyAgentWebSessionItem closes the menu and reports success or failure')
+    @Test('copyWebSessionItem closes the menu and reports success or failure')
     async menuCopy() {
         const writes: string[] = [];
         const host = {
@@ -152,7 +152,7 @@ export class WebSessionCopyTest {
             toast: 'Session ID copied',
             value: 'session-one'
         };
-        const copied = await copyAgentWebSessionItem(host, item, {
+        const copied = await copyWebSessionItem(host, item, {
             clipboard: { writeText: async (value: string) => { writes.push(value); } }
         });
         expect(copied).toEqual(true);
@@ -161,7 +161,7 @@ export class WebSessionCopyTest {
         expect(host.toasts).toEqual(['Session ID copied']);
 
         host.sessionMenuOpen = true;
-        const failed = await copyAgentWebSessionItem(host, item, { clipboard: null, document: null });
+        const failed = await copyWebSessionItem(host, item, { clipboard: null, document: null });
         expect(failed).toEqual(false);
         expect(host.sessionMenuOpen).toEqual(false);
         expect(host.toasts[1]).toEqual('copyFailed:session-one');

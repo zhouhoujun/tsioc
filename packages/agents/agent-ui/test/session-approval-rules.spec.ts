@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { runApprovalRulesCommand } from '../src/AgentConsoleApprovalRuleCommands';
+import { runApprovalRulesCommand } from '../src/ApprovalRuleCommands';
 
 function localHost() {
     const store = new Map<string, any[]>();

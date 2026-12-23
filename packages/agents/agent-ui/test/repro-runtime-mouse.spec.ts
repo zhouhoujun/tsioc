@@ -12,9 +12,9 @@ import {
     ConsoleTerminalApplicationLifecycleService
 } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
+import { AgentComponent, AgentUiModule } from '../src';
 import { ConsoleTerminalSurfaceAccessor as AgentConsoleTerminalSurfaceAccessor } from '../src/console-ports';
-import { formatAgentUiSessionClosingMessage } from '../src/agent-ui.i18n';
+import { formatUiSessionClosingMessage } from '../src/agent-ui.i18n';
 
 @Suite('Repro: real runtime mouse pipeline via component handleTerminalInput')
 export class RuntimeMousePipelineReproTest {
@@ -35,15 +35,15 @@ export class RuntimeMousePipelineReproTest {
                     {
                         provide: ConsoleTerminalInputHandler,
                         deps: [ApplicationRunners],
-                        useFactory: (runners: ApplicationRunners) => runners.getRef(AgentConsoleComponent)?.instance
+                        useFactory: (runners: ApplicationRunners) => runners.getRef(AgentComponent)?.instance
                     },
                     {
                         provide: ConsoleTerminalSurfaceLifecycle,
                         deps: [ApplicationRunners],
-                        useFactory: (runners: ApplicationRunners) => runners.getRef(AgentConsoleComponent)?.instance
+                        useFactory: (runners: ApplicationRunners) => runners.getRef(AgentComponent)?.instance
                     }
                 ],
-                bootstrap: [AgentConsoleComponent, ConsoleTerminalApplicationLifecycleService]
+                bootstrap: [AgentComponent, ConsoleTerminalApplicationLifecycleService]
             }
         });
     }
@@ -59,7 +59,7 @@ export class RuntimeMousePipelineReproTest {
     @Test('handleTerminalInput routes SGR mouse to the runtime surface')
     async handleTerminalInputRoutesMouse() {
         const runners = this.ctx.get(ApplicationRunners);
-        const consoleRef = runners.getRef(AgentConsoleComponent)!;
+        const consoleRef = runners.getRef(AgentComponent)!;
         expect(consoleRef).toBeDefined();
         const instance = consoleRef.instance;
         await this.settle();
@@ -100,7 +100,7 @@ export class RuntimeMousePipelineReproTest {
 
     @Test('composer footer follows the active model after a switch')
     async composerFooterFollowsModel() {
-        const ref = this.ctx.get(ApplicationRunners).getRef(AgentConsoleComponent)!;
+        const ref = this.ctx.get(ApplicationRunners).getRef(AgentComponent)!;
         const instance: any = ref.instance;
         instance.options.model = {
             provider: 'deepseek', model: 'deepseek-flash',
@@ -118,7 +118,7 @@ export class RuntimeMousePipelineReproTest {
 
     @Test('session tabs switch on every tab and close from the strip')
     async sessionTabsMouseActions() {
-        const ref = this.ctx.get(ApplicationRunners).getRef(AgentConsoleComponent)!;
+        const ref = this.ctx.get(ApplicationRunners).getRef(AgentComponent)!;
         const state: any = ref.instance.sessionState;
         const selected: string[] = [];
         const closed: string[] = [];
@@ -183,7 +183,7 @@ export class RuntimeMousePipelineReproTest {
 
     @Test('session tab hover fades a background instead of flipping instantly')
     async sessionTabsHoverFade() {
-        const ref = this.ctx.get(ApplicationRunners).getRef(AgentConsoleComponent)!;
+        const ref = this.ctx.get(ApplicationRunners).getRef(AgentComponent)!;
         const state: any = ref.instance.sessionState;
         state.sessionTabsAction = { select: () => undefined, create: () => undefined, close: () => undefined };
         state.setSessions([
@@ -206,7 +206,7 @@ export class RuntimeMousePipelineReproTest {
 
     @Test('hovering the tab close turns its glyph red')
     async sessionTabCloseHoverRed() {
-        const ref = this.ctx.get(ApplicationRunners).getRef(AgentConsoleComponent)!;
+        const ref = this.ctx.get(ApplicationRunners).getRef(AgentComponent)!;
         const state: any = ref.instance.sessionState;
         state.sessionTabsAction = { select: () => undefined, create: () => undefined, close: () => undefined };
         state.setSessions([
@@ -290,7 +290,7 @@ export class RuntimeMousePipelineReproTest {
 
     @Test('Escape leaves transcript navigation before the next composer input')
     async escapeReturnsFromTranscriptToComposer() {
-        const instance = this.ctx.get(ApplicationRunners).getRef(AgentConsoleComponent)!.instance;
+        const instance = this.ctx.get(ApplicationRunners).getRef(AgentComponent)!.instance;
         instance.sessionState.setInput('', 0);
         instance.sessionState.setMessages([
             { id: 'long', role: 'assistant', content: Array.from({ length: 12 }, (_value, index) => `line ${index}`).join('\n'), createdAt: 1 } as any
@@ -308,7 +308,7 @@ export class RuntimeMousePipelineReproTest {
     @Test('a delayed Escape returns from transcript navigation before composer input')
     async delayedEscapeReturnsFromTranscriptToComposer() {
         const { ConsoleTerminalInputController } = await import('@tsdi/components/console');
-        const instance = this.ctx.get(ApplicationRunners).getRef(AgentConsoleComponent)!.instance;
+        const instance = this.ctx.get(ApplicationRunners).getRef(AgentComponent)!.instance;
         instance.sessionState.setInput('', 0);
         instance.sessionState.setMessages([
             { id: 'long', role: 'assistant', content: Array.from({ length: 12 }, (_value, index) => `line ${index}`).join('\n'), createdAt: 1 } as any
@@ -339,7 +339,7 @@ export class RuntimeMousePipelineReproTest {
 
     @Test('console message detail pages long content instead of rendering it as an over-height transcript')
     async consoleMessageDetailPagesLongContent() {
-        const ref = this.ctx.get(ApplicationRunners).getRef(AgentConsoleComponent)!;
+        const ref = this.ctx.get(ApplicationRunners).getRef(AgentComponent)!;
         ref.instance.sessionState.setConsoleOptions({ messageToggleInteraction: 'enter', messageDetailVisibleLines: 6 });
         ref.instance.sessionState.setInput('', 0);
         ref.instance.sessionState.setMessages([
@@ -364,15 +364,15 @@ export class RuntimeMousePipelineReproTest {
 
     @Test('closing session messages provide the locale-specific resume command')
     closingSessionMessageProvidesResumeCommand() {
-        expect(formatAgentUiSessionClosingMessage('zh-CN', 'chat-123'))
+        expect(formatUiSessionClosingMessage('zh-CN', 'chat-123'))
             .toEqual('正在关闭会话。继续使用此会话：tsdi-agent chat --session chat-123');
-        expect(formatAgentUiSessionClosingMessage('en', 'chat-123'))
+        expect(formatUiSessionClosingMessage('en', 'chat-123'))
             .toEqual('Closing session. Resume with: tsdi-agent chat --session chat-123');
     }
 
     @Test('terminal exit appends the resume message after teardown so cleanup cannot erase it')
     async terminalExitPreservesFinalScreen() {
-        const instance = this.ctx.get(ApplicationRunners).getRef(AgentConsoleComponent)!.instance as any;
+        const instance = this.ctx.get(ApplicationRunners).getRef(AgentComponent)!.instance as any;
         const originalApp = instance.app;
         const originalSurface = instance.surfaceAccessor;
         const calls: string[] = [];

@@ -1,5 +1,5 @@
 import type { Command } from 'commander';
-import { runAgentConsole } from './run-console';
+import { runAgent } from './run-console';
 
 /** `tsdi-agent chat` (TUI) including the remote-approval flags. */
 export function registerChatCli(program: Command): void {
@@ -28,6 +28,6 @@ export function registerChatCli(program: Command): void {
         .option('--web-static <dir>', 'Web assets directory (defaults to @tsdi/agent-ui/web).')
         .option('--web-mdns', 'Advertise the web console through mDNS.')
         .action(async (options: any) => {
-            await runAgentConsole(options);
+            await runAgent(options);
         });
 }

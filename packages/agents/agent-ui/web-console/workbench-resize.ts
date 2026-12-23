@@ -1,7 +1,7 @@
 import { Directive, ElementRef, NoReactive, unwrapReactive } from '@tsdi/components';
-import type { AgentWebWorkbenchWidthKind } from './ui-prefs';
+import type { WebWorkbenchWidthKind } from './ui-prefs';
 
-interface AgentWebWorkbenchResizePreview {
+interface WebWorkbenchResizePreview {
     workspace: string;
     chatWidth?: number;
     explorerWidth?: number;
@@ -15,17 +15,17 @@ interface AgentWebWorkbenchResizePreview {
  * page template; committed widths are still stored by the page state.
  */
 @Directive({ selector: '[agent-web-workbench-resize]' })
-export class AgentWebWorkbenchResizeDirective {
-    @NoReactive() private preview?: AgentWebWorkbenchResizePreview;
+export class WebWorkbenchResizeDirective {
+    @NoReactive() private preview?: WebWorkbenchResizePreview;
 
     constructor(private readonly elementRef: ElementRef) { }
 
-    previewWidth(workspace: string, kind: AgentWebWorkbenchWidthKind, fallback: number): number {
+    previewWidth(workspace: string, kind: WebWorkbenchWidthKind, fallback: number): number {
         const value = this.preview?.workspace === workspace ? this.preview[kind] : undefined;
         return typeof value === 'number' ? value : fallback;
     }
 
-    setPreviewWidth(workspace: string, kind: AgentWebWorkbenchWidthKind, value: number): void {
+    setPreviewWidth(workspace: string, kind: WebWorkbenchWidthKind, value: number): void {
         const base = this.preview?.workspace === workspace ? this.preview : { workspace };
         this.preview = { ...base, workspace, [kind]: value };
         this.applyWidth(kind, value);
@@ -35,7 +35,7 @@ export class AgentWebWorkbenchResizeDirective {
         this.preview = undefined;
     }
 
-    applyWidth(kind: AgentWebWorkbenchWidthKind, value: number): void {
+    applyWidth(kind: WebWorkbenchWidthKind, value: number): void {
         const { view, surface } = this.elements();
         const name = kind === 'chatWidth'
             ? '--agent-web-workbench-chat-width'

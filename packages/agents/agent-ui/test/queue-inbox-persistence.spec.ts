@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionService } from '../src/AgentConsoleSessionService';
-import { persistQueuedPrompts } from '../src/AgentConsoleQueuedPrompts';
+import { SessionService } from '../src/SessionService';
+import { persistQueuedPrompts } from '../src/QueuedPrompts';
 
 function fakeRpc(calls: Array<{ method: string; params: any }>, items: any[] = []) {
     return {
@@ -39,7 +39,7 @@ export class QueueInboxPersistenceTest {
     @Test('the session service loads and replaces inbox items')
     async serviceRoundTrip() {
         const calls: Array<{ method: string; params: any }> = [];
-        const service = new AgentConsoleSessionService(fakeRpc(calls, [
+        const service = new SessionService(fakeRpc(calls, [
             { itemId: 'a', kind: 'user', payload: { input: 'hello', attachments: [], command: false } }
         ]) as any);
         expect(await service.loadInbox('chat-1')).toEqual([

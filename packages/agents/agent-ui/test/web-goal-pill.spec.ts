@@ -5,8 +5,8 @@ import { Component } from '@tsdi/components';
 import { ComponentsModule } from '@tsdi/components';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DOCUMENT } from '@tsdi/common';
-import { AgentConsoleGoalPillComponent } from '../src/AgentConsoleGoalPill';
-import { runGoalCommand } from '../src/AgentConsolePolicyCommands';
+import { GoalPillComponent } from '../src/GoalPill';
+import { runGoalCommand } from '../src/PolicyCommands';
 
 const DOM_GLOBAL_KEYS = [
     'window', 'document', 'navigator', 'MutationObserver', 'getComputedStyle',
@@ -49,8 +49,8 @@ function sampleState(calls: string[]): any {
 
 @Component({
     selector: 'goal-pill-test-host',
-    imports: [AgentConsoleGoalPillComponent],
-    template: `<agent-console-goal-pill :state="state"></agent-console-goal-pill>`
+    imports: [GoalPillComponent],
+    template: `<agent-goal-pill :state="state"></agent-goal-pill>`
 })
 class GoalPillTestHost {
     calls: string[] = [];

@@ -1,21 +1,21 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { renderAgentConsoleMarkdownLines } from '../src/AgentConsoleMarkdown';
-import { AgentConsoleRoutedTokensComponent } from '../src/AgentConsoleMessageTemplates';
-import { getDisplayWidth } from '../src/AgentConsoleTextWidth';
-import { renderAgentConsoleMessageItems } from '../src/AgentConsoleMessageRenderers';
-import { resolveAgentConsoleMarkdownToneStyle } from '../src/AgentConsoleMarkdownStyles';
-import { defaultAgentConsoleTheme } from '../src/AgentConsoleTheme';
+import { renderMarkdownLines } from '../src/Markdown';
+import { RoutedTokensComponent } from '../src/MessageTemplates';
+import { getDisplayWidth } from '../src/TextWidth';
+import { renderMessageItems } from '../src/MessageRenderers';
+import { resolveMarkdownToneStyle } from '../src/MarkdownStyles';
+import { defaultTheme } from '../src/Theme';
 
 const plain = (value: string): string => String(value || '').replace(/\x1b\[[0-9;]*m/g, '');
 const flatten = (line: { prefix?: string; tokens: Array<{ text: string }> }): string =>
     `${line.prefix || ''}${line.tokens.map(token => token.text).join('')}`;
 
 @Suite('agent console markdown rendering')
-export class AgentConsoleMarkdownRenderingTest {
+export class MarkdownRenderingTest {
     @Test('renders grid tables with aligned CJK-aware columns')
     rendersGridTable() {
-        const lines = renderAgentConsoleMarkdownLines([
+        const lines = renderMarkdownLines([
             '| Name | Status | Notes |',
             '| :--- | :---: | ---: |',
             '| alpha | ok | `fast` |',
@@ -48,7 +48,7 @@ export class AgentConsoleMarkdownRenderingTest {
 
     @Test('wraps narrow table cells instead of overflowing the terminal')
     wrapsNarrowTable() {
-        const lines = renderAgentConsoleMarkdownLines([
+        const lines = renderMarkdownLines([
             '| key | description |',
             '| --- | --- |',
             '| alpha | a very long description that must wrap inside its column |'
@@ -61,7 +61,7 @@ export class AgentConsoleMarkdownRenderingTest {
 
     @Test('falls back to readable columns when the grid cannot fit')
     fallsBackToColumns() {
-        const lines = renderAgentConsoleMarkdownLines([
+        const lines = renderMarkdownLines([
             '| a | b | c | d | e | f |',
             '| --- | --- | --- | --- | --- | --- |',
             '| 1 | 2 | 3 | 4 | 5 | 6 |'
@@ -74,7 +74,7 @@ export class AgentConsoleMarkdownRenderingTest {
 
     @Test('keeps version numbers and decimals on one line')
     keepsVersionNumbersInline() {
-        const lines = renderAgentConsoleMarkdownLines(
+        const lines = renderMarkdownLines(
             '当前 Node 版本为 v24.21.0，npm 版本为 11.19.0，Node 内置的 node:test 可直接运行。',
             { compactBlankLines: true, tableWidth: 118 }
         );
@@ -87,7 +87,7 @@ export class AgentConsoleMarkdownRenderingTest {
 
     @Test('still splits an inline numbered plan into list lines')
     splitsInlineNumberedPlan() {
-        const lines = renderAgentConsoleMarkdownLines(
+        const lines = renderMarkdownLines(
             '步骤：1. 读取配置；2. 运行测试；3. 报告结果',
             { compactBlankLines: true, tableWidth: 118 }
         );
@@ -98,7 +98,7 @@ export class AgentConsoleMarkdownRenderingTest {
 
     @Test('carries heading depth and horizontal-rule semantics to the DOM skin')
     marksHeadingLevelsAndRules() {
-        const lines = renderAgentConsoleMarkdownLines([
+        const lines = renderMarkdownLines([
             '# One',
             '',
             '## Two',
@@ -120,7 +120,7 @@ export class AgentConsoleMarkdownRenderingTest {
 
     @Test('carries list kind, depth and marker for the browser gutter')
     marksListMetadata() {
-        const lines = renderAgentConsoleMarkdownLines([
+        const lines = renderMarkdownLines([
             '1. first ordered item',
             '2. second ordered item',
             '   - nested bullet',
@@ -143,7 +143,7 @@ export class AgentConsoleMarkdownRenderingTest {
 
     @Test('renders syntax-highlighted code without an ASCII frame')
     rendersSyntaxHighlightedCodeFence() {
-        const lines = renderAgentConsoleMarkdownLines([
+        const lines = renderMarkdownLines([
             '```python',
             'def run(value):',
             '    return "ok"  # done',
@@ -167,7 +167,7 @@ export class AgentConsoleMarkdownRenderingTest {
 
     @Test('styles emphasis, strike, strong, code, and links distinctly')
     stylesInlineMarkdown() {
-        const lines = renderAgentConsoleMarkdownLines(
+        const lines = renderMarkdownLines(
             'a *em* ~~gone~~ **strong** `code` [label](https://example.com)',
             { compactBlankLines: true }
         );
@@ -183,7 +183,7 @@ export class AgentConsoleMarkdownRenderingTest {
 
     @Test('keeps link/image targets for browser renderers without unsafe schemes')
     keepsLinkAndImageTargets() {
-        const [line] = renderAgentConsoleMarkdownLines(
+        const [line] = renderMarkdownLines(
             'Read [docs](https://example.com/x) and ![shot](https://example.com/a.png)',
             { compactBlankLines: true }
         );
@@ -197,11 +197,11 @@ export class AgentConsoleMarkdownRenderingTest {
 
         // The terminal has no bitmap surface; the shared token component keeps
         // the old readable `alt (src)` form while the browser renders <img>.
-        const routed = new AgentConsoleRoutedTokensComponent();
+        const routed = new RoutedTokensComponent();
         routed.tokens = [{ text: 'shot', tone: 'accent', image: { src: 'https://example.com/a.png' }, style: {} }] as any;
         expect(routed.renderedTokens[0].text).toEqual('shot (https://example.com/a.png)');
 
-        const [unsafe] = renderAgentConsoleMarkdownLines(
+        const [unsafe] = renderMarkdownLines(
             '[x](javascript:alert(1)) ![y](javascript:alert(1))',
             { compactBlankLines: true }
         );
@@ -213,7 +213,7 @@ export class AgentConsoleMarkdownRenderingTest {
 
     @Test('uses quote rail, nested bullets, and task glyphs')
     stylesBlockMarkers() {
-        const lines = renderAgentConsoleMarkdownLines([
+        const lines = renderMarkdownLines([
             '> quoted',
             '',
             '- first',
@@ -237,7 +237,7 @@ export class AgentConsoleMarkdownRenderingTest {
             '| --- | --- | --- |',
             '| alpha | ok | a fairly long note that keeps going |'
         ].join('\n');
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'a1',
             role: 'assistant',
             content,
@@ -251,8 +251,8 @@ export class AgentConsoleMarkdownRenderingTest {
     @Test('DOM hosts drop the terminal assistant body inset')
     domAnswerHasNoTerminalInset() {
         const messages = [{ id: 'a1', role: 'assistant', content: 'line one\nline two', createdAt: 1 }] as any;
-        const tui = renderAgentConsoleMessageItems(messages, { markdownContentWidth: 60 });
-        const web = renderAgentConsoleMessageItems(messages, { markdownContentWidth: 60, webHost: true });
+        const tui = renderMessageItems(messages, { markdownContentWidth: 60 });
+        const web = renderMessageItems(messages, { markdownContentWidth: 60, webHost: true });
         const prefixOf = (items: any[]): string => String(items[0].lines[0].prefix || '');
         expect(prefixOf(tui).startsWith('    ')).toEqual(true);
         expect(prefixOf(web)).toEqual('');
@@ -273,8 +273,8 @@ export class AgentConsoleMarkdownRenderingTest {
             '| --- | --- |',
             '| a | 1 |'
         ].join('\n');
-        const messageLines = renderAgentConsoleMarkdownLines(content);
-        const compactLines = renderAgentConsoleMarkdownLines(content, { compactBlankLines: true });
+        const messageLines = renderMarkdownLines(content);
+        const compactLines = renderMarkdownLines(content, { compactBlankLines: true });
         const blankMarkerRows = (lines: Array<{ tokens: Array<{ text: string }> }>): number =>
             lines.filter(line => line.tokens.map(token => token.text).join('').replace(/\u200b/g, '').trim() === '').length;
         expect(blankMarkerRows(messageLines)).toBeGreaterThan(0);
@@ -285,7 +285,7 @@ export class AgentConsoleMarkdownRenderingTest {
 
     @Test('list and quote lines expose a continuation indent for wrapped rows')
     continuationIndent() {
-        const lines = renderAgentConsoleMarkdownLines([
+        const lines = renderMarkdownLines([
             '- one',
             '  - two',
             '1. three',
@@ -302,7 +302,7 @@ export class AgentConsoleMarkdownRenderingTest {
 
     @Test('assistant list rows carry the DOM hanging indent')
     listRowsHang() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'a1',
             role: 'assistant',
             content: `- ${'很长的列表内容'.repeat(12)}`,
@@ -316,7 +316,7 @@ export class AgentConsoleMarkdownRenderingTest {
 
     @Test('heading hierarchy keeps h1/h2 accent and drops h3+ to body weight')
     headingHierarchy() {
-        const lines = renderAgentConsoleMarkdownLines('# Section\n\n### Detail', { compactBlankLines: true });
+        const lines = renderMarkdownLines('# Section\n\n### Detail', { compactBlankLines: true });
         const h1 = lines.find(line => line.prefixTone === 'heading' && line.tokens.some(token => token.text === 'Section'));
         const h3 = lines.find(line => line.prefixTone === 'heading' && line.tokens.some(token => token.text === 'Detail'));
         expect(h1?.tone).toEqual('heading');
@@ -325,9 +325,9 @@ export class AgentConsoleMarkdownRenderingTest {
 
     @Test('code body stays unboxed and quotes render italic')
     tonePalette() {
-        const code = resolveAgentConsoleMarkdownToneStyle('code', defaultAgentConsoleTheme);
-        const quote = resolveAgentConsoleMarkdownToneStyle('quote', defaultAgentConsoleTheme);
-        const strong = resolveAgentConsoleMarkdownToneStyle('strong', defaultAgentConsoleTheme);
+        const code = resolveMarkdownToneStyle('code', defaultTheme);
+        const quote = resolveMarkdownToneStyle('quote', defaultTheme);
+        const strong = resolveMarkdownToneStyle('strong', defaultTheme);
         expect(code.background).toBeFalsy();
         expect(code['background-color']).toBeFalsy();
         expect(quote['font-style']).toEqual('italic');
@@ -336,7 +336,7 @@ export class AgentConsoleMarkdownRenderingTest {
 
     @Test('blank rhythm rows carry no padding, meta, or ARIA content')
     blankRhythmRowsAreNotContent() {
-        const items = renderAgentConsoleMessageItems([{
+        const items = renderMessageItems([{
             id: 'a1',
             role: 'assistant',
             content: '## Heading\n\nParagraph body.',

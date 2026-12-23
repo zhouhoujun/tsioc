@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleComponent } from '../src/AgentConsoleComponent';
+import { AgentComponent } from '../src/Component';
 
 interface CdCalls { workspace: string[]; notices: string[]; }
 
@@ -18,7 +18,7 @@ function cdHost(adapter: any): { host: any; calls: CdCalls } {
     return { host, calls };
 }
 
-const runCd = (host: any, args: string) => (AgentConsoleComponent.prototype as any).runCdCommand.call(host, args);
+const runCd = (host: any, args: string) => (AgentComponent.prototype as any).runCdCommand.call(host, args);
 
 /**
  * `/cd /nonexistent` used to switch the session workspace without checking the

@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState, presentAgentConsoleSessionContent, projectAgentConsoleExecutionMainline } from '../src';
+import { AgentSessionState, presentSessionContent, projectExecutionMainline } from '../src';
 
 function message(id: string, content: string, metadata?: Record<string, any>, role: 'user' | 'assistant' = 'assistant'): any {
     return { id, role, content, createdAt: Number(id.replace(/\D/g, '')) || 1, metadata };
@@ -10,7 +10,7 @@ function message(id: string, content: string, metadata?: Record<string, any>, ro
 export class ExecutionMainlineProjectionTest {
     @Test('completed reasoning keeps full text for the Thought disclosure')
     thoughtSummary() {
-        const projected = projectAgentConsoleExecutionMainline([
+        const projected = projectExecutionMainline([
             message('u1', 'Fix it', undefined, 'user'),
             message('r1', 'first private diagnostic field\nmore detail', { uiKind: 'event', uiEventType: 'reasoning', status: 'success' }),
             message('r2', `Useful reasoning ${'detail '.repeat(40)}`, { uiKind: 'event', uiEventType: 'reasoning', status: 'success' }),
@@ -21,23 +21,23 @@ export class ExecutionMainlineProjectionTest {
         expect(thoughts[0].id).toEqual('r2');
         expect(thoughts[0].content).toContain('Useful reasoning');
         expect(thoughts[0].content.length).toBeGreaterThan(120);
-        expect(presentAgentConsoleSessionContent(thoughts[0]).priority).toEqual('supporting');
+        expect(presentSessionContent(thoughts[0]).priority).toEqual('supporting');
         expect(thoughts[0].metadata?.detailRef).toEqual('r2');
     }
 
     @Test('running reasoning keeps current progress')
     runningThought() {
-        const projected = projectAgentConsoleExecutionMainline([
+        const projected = projectExecutionMainline([
             message('u1', 'Fix it', undefined, 'user'),
             message('r1', 'Inspecting parser\nprivate trace', { uiKind: 'event', uiEventType: 'reasoning', status: 'running' })
         ]);
         expect(projected[1].content).toEqual('Inspecting parser');
-        expect(presentAgentConsoleSessionContent(projected[1]).priority).toEqual('active');
+        expect(presentSessionContent(projected[1]).priority).toEqual('active');
     }
 
     @Test('command mainline excludes stdout and routes output detail')
     commandSummary() {
-        const projected = projectAgentConsoleExecutionMainline([
+        const projected = projectExecutionMainline([
             message('u1', 'Run tests', undefined, 'user'),
             message('c1', 'RAW STDOUT SHOULD NOT APPEAR', {
                 uiKind: 'command-execution', command: 'npm', args: 'test', status: 'succeeded', outputIds: ['output-1']
@@ -51,7 +51,7 @@ export class ExecutionMainlineProjectionTest {
     @Test('failed command preserves the error tail')
     commandErrorTail() {
         const cause = `prefix ${'x'.repeat(200)} ROOT_CAUSE`;
-        const projected = projectAgentConsoleExecutionMainline([
+        const projected = projectExecutionMainline([
             message('u1', 'Run tests', undefined, 'user'),
             message('c1', 'raw', { uiKind: 'command-execution', command: 'npm test', status: 'failed', error: cause })
         ]);
@@ -62,7 +62,7 @@ export class ExecutionMainlineProjectionTest {
 
     @Test('preamble then thought/tool/command then final has stable order')
     stableOrder() {
-        const projected = projectAgentConsoleExecutionMainline([
+        const projected = projectExecutionMainline([
             message('u1', 'Fix it', undefined, 'user'),
             message('p1', 'I will inspect.', { preamble: true }),
             message('a1', 'Final answer', { streaming: false }),
@@ -75,7 +75,7 @@ export class ExecutionMainlineProjectionTest {
 
     @Test('hidden reasoning stays absent from the state projection')
     hiddenReasoning() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         state.setMessages([
             message('u1', 'Fix it', undefined, 'user'),
             message('r1', 'private chain of thought', { uiKind: 'event', uiEventType: 'reasoning', status: 'success' }),

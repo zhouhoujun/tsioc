@@ -12,17 +12,17 @@ import type { EditorView, ViewUpdate } from '@codemirror/view';
 import type { Extension } from '@codemirror/state';
 
 /** Language id used for the status label and lazy grammar lookup. */
-export type AgentWebCodeLanguage =
+export type WebCodeLanguage =
     | 'typescript' | 'javascript' | 'json' | 'css' | 'html' | 'xml'
     | 'markdown' | 'shell' | 'python' | 'text';
 
-export interface AgentWebCodeLanguageInfo {
-    language: AgentWebCodeLanguage;
+export interface WebCodeLanguageInfo {
+    language: WebCodeLanguage;
     /** Human-readable label shown in the editor status bar. */
     label: string;
 }
 
-const LANGUAGE_BY_EXTENSION: Record<string, AgentWebCodeLanguage> = {
+const LANGUAGE_BY_EXTENSION: Record<string, WebCodeLanguage> = {
     ts: 'typescript', tsx: 'typescript', mts: 'typescript', cts: 'typescript',
     js: 'javascript', jsx: 'javascript', mjs: 'javascript', cjs: 'javascript',
     json: 'json', jsonc: 'json',
@@ -34,7 +34,7 @@ const LANGUAGE_BY_EXTENSION: Record<string, AgentWebCodeLanguage> = {
     py: 'python'
 };
 
-const LANGUAGE_LABELS: Record<AgentWebCodeLanguage, string> = {
+const LANGUAGE_LABELS: Record<WebCodeLanguage, string> = {
     typescript: 'TypeScript',
     javascript: 'JavaScript',
     json: 'JSON',
@@ -48,7 +48,7 @@ const LANGUAGE_LABELS: Record<AgentWebCodeLanguage, string> = {
 };
 
 /** Infer the editor language from a file path; unknown files stay plain text. */
-export function resolveAgentWebCodeLanguage(path: string): AgentWebCodeLanguageInfo {
+export function resolveWebCodeLanguage(path: string): WebCodeLanguageInfo {
     const base = String(path || '').split(/[\\/]/).pop() || '';
     const dot = base.lastIndexOf('.');
     const extension = dot > 0 ? base.slice(dot + 1).toLowerCase() : '';
@@ -56,7 +56,7 @@ export function resolveAgentWebCodeLanguage(path: string): AgentWebCodeLanguageI
     return { language, label: LANGUAGE_LABELS[language] };
 }
 
-export async function loadLanguageExtension(language: AgentWebCodeLanguage): Promise<Extension | undefined> {
+export async function loadLanguageExtension(language: WebCodeLanguage): Promise<Extension | undefined> {
     switch (language) {
         case 'typescript':
         case 'javascript': {
@@ -162,7 +162,7 @@ export function createHighlight(runtime: CodeMirrorRuntime): Extension {
     selector: 'agent-web-code-editor',
     template: `<div class="agent-web-code-editor-body" #body></div>`
 })
-export class AgentWebCodeEditorComponent implements AfterViewInit, OnDestroy {
+export class WebCodeEditorComponent implements AfterViewInit, OnDestroy {
     @ViewChild('body', ElementRef) private bodyRef?: ElementRef;
 
     @Attribute() path = '';
@@ -185,7 +185,7 @@ export class AgentWebCodeEditorComponent implements AfterViewInit, OnDestroy {
     @Attribute() saveAction = new EventEmitter<void>();
     @Attribute() cancelAction = new EventEmitter<void>();
 
-    language: AgentWebCodeLanguage = 'text';
+    language: WebCodeLanguage = 'text';
     ready = false;
 
     private valueValue = '';
@@ -241,7 +241,7 @@ export class AgentWebCodeEditorComponent implements AfterViewInit, OnDestroy {
         (body as any)[noReact] = true;
         const root = (body.parentElement || body) as HTMLElement;
         (root as any)[noReact] = true;
-        const info = resolveAgentWebCodeLanguage(this.path);
+        const info = resolveWebCodeLanguage(this.path);
         this.language = info.language;
         this.status = this.createStatus(root, info, this.hint);
         let runtime: CodeMirrorRuntime;
@@ -261,7 +261,7 @@ export class AgentWebCodeEditorComponent implements AfterViewInit, OnDestroy {
         this.mount(runtime, body, languageExtension);
     }
 
-    protected createStatus(root: HTMLElement, info: AgentWebCodeLanguageInfo, hint: string): HTMLElement {
+    protected createStatus(root: HTMLElement, info: WebCodeLanguageInfo, hint: string): HTMLElement {
         const doc = root.ownerDocument;
         let status = root.querySelector('.agent-web-code-editor-status') as HTMLElement | null;
         if (!status) {

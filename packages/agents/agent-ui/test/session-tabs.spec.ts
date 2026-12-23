@@ -4,7 +4,7 @@ import { Application } from '@tsdi/core';
 import { ComponentFactory, ComponentsModule } from '@tsdi/components';
 import { TuiRenderer, TuiTerminalSurface, TuiTemplateModule } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
+import { AgentComponent, AgentUiModule } from '../src';
 import { TabsComponent } from '@tsdi/components/ui/tabs';
 
 @Suite('session tabs')
@@ -13,14 +13,14 @@ export class SessionTabsTest {
     async workbenchHidesTranscriptPanels() {
         const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });
         try {
-            const ref = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const ref = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await ref.render();
             const state: any = ref.instance.sessionState;
             state.setStatus('running');
             await ref.instance.workbench.show();
             for (let i = 0; i < 32; i++) await Promise.resolve();
             const root: any = ref.elementRef.nativeElement;
-            const working = root.querySelector('agent-console-working-panel');
+            const working = root.querySelector('agent-working-panel');
             expect(working).toBeTruthy();
             expect(working.attributes.has('hidden')).toBe(true);
             ref.instance.workbench.hide();
@@ -33,7 +33,7 @@ export class SessionTabsTest {
     async rendersTabs() {
         const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });
         try {
-            const ref = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const ref = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await ref.render();
             const state: any = ref.instance.sessionState;
             const selected: string[] = [];
@@ -94,7 +94,7 @@ export class SessionTabsTest {
     async tabStates() {
         const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });
         try {
-            const ref = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const ref = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await ref.render();
             const state: any = ref.instance.sessionState;
             state.setSessions([
@@ -139,7 +139,7 @@ export class SessionTabsTest {
     async closeDoesNotOverlapNextTab() {
         const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });
         try {
-            const ref = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const ref = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await ref.render();
             const state: any = ref.instance.sessionState;
             state.setSessions([
@@ -179,7 +179,7 @@ export class SessionTabsTest {
     async hoverRevealsInactiveClose() {
         const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });
         try {
-            const ref = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const ref = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await ref.render();
             const state: any = ref.instance.sessionState;
             state.setSessions([
@@ -256,7 +256,7 @@ export class SessionTabsTest {
     async hoverCloseAffordances() {
         const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });
         try {
-            const ref = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const ref = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await ref.render();
             const state: any = ref.instance.sessionState;
             state.setSessions([
@@ -280,7 +280,7 @@ export class SessionTabsTest {
     async keyboardTabNavigation() {
         const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });
         try {
-            const ref = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const ref = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await ref.render();
             const instance: any = ref.instance;
             const state: any = instance.sessionState;
@@ -322,7 +322,7 @@ export class SessionTabsTest {
     async scopesAndRestoresTabs() {
         const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });
         try {
-            const ref = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const ref = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await ref.render();
             const state: any = ref.instance.sessionState;
             state.setSessions([
@@ -353,7 +353,7 @@ export class SessionTabsTest {
         const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const ref = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const ref = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await ref.render();
             const state: any = ref.instance.sessionState;
             state.setSessions(Array.from({ length: 8 }, (_value, index) => ({

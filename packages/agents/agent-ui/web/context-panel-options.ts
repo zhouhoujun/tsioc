@@ -1,16 +1,16 @@
-import { formatContextTokens, type AgentWebContextAddedMode, type AgentWebContextView } from './context-panel-model';
-import type { AgentWebContextBreakdownSegment } from './context-panel-stats';
-import { resolveAgentWebContextTheme, type AgentWebContextTheme } from './context-panel-theme';
+import { formatContextTokens, type WebContextAddedMode, type WebContextView } from './context-panel-model';
+import type { WebContextBreakdownSegment } from './context-panel-stats';
+import { resolveWebContextTheme, type WebContextTheme } from './context-panel-theme';
 
-export interface AgentWebContextMapRow {
+export interface WebContextMapRow {
     id: string;
     label: string;
     tokens: number;
     color: string;
 }
 
-export interface AgentWebContextChartOptionsContext {
-    theme?: AgentWebContextTheme;
+export interface WebContextChartOptionsContext {
+    theme?: WebContextTheme;
     selectedId?: string | null;
     categoryLabels?: Record<string, string>;
 }
@@ -35,7 +35,7 @@ function tooltipHtml(title: string, value: string, meta?: string): string {
 }
 
 function tooltipOption(
-    theme: AgentWebContextTheme,
+    theme: WebContextTheme,
     trigger: 'item' | 'axis',
     formatter: (params: any) => string
 ): any {
@@ -56,12 +56,12 @@ function tooltipOption(
     };
 }
 
-export function buildAgentWebContextUsedChartOptions(
-    view: AgentWebContextView,
+export function buildWebContextUsedChartOptions(
+    view: WebContextView,
     rows: Array<{ id?: string; name: string; value: number; color: string }>,
-    context: AgentWebContextChartOptionsContext = {}
+    context: WebContextChartOptionsContext = {}
 ): any {
-    const theme = context.theme || resolveAgentWebContextTheme();
+    const theme = context.theme || resolveWebContextTheme();
     const selectedId = context.selectedId || null;
     const total = rows.reduce((sum, row) => sum + row.value, 0) || 1;
     const windowTokens = view.windowTokens > 0 ? view.windowTokens : 0;
@@ -105,11 +105,11 @@ export function buildAgentWebContextUsedChartOptions(
     };
 }
 
-export function buildAgentWebContextBreakdownChartOptions(
-    rows: AgentWebContextBreakdownSegment[],
-    context: AgentWebContextChartOptionsContext = {}
+export function buildWebContextBreakdownChartOptions(
+    rows: WebContextBreakdownSegment[],
+    context: WebContextChartOptionsContext = {}
 ): any {
-    const theme = context.theme || resolveAgentWebContextTheme();
+    const theme = context.theme || resolveWebContextTheme();
     const selectedId = context.selectedId || null;
     const total = rows.reduce((sum, row) => sum + row.tokens, 0) || 1;
     return {
@@ -143,12 +143,12 @@ export function buildAgentWebContextBreakdownChartOptions(
     };
 }
 
-export function buildAgentWebContextAddedChartOptions(
-    view: AgentWebContextView,
-    mode: AgentWebContextAddedMode,
-    context: AgentWebContextChartOptionsContext = {}
+export function buildWebContextAddedChartOptions(
+    view: WebContextView,
+    mode: WebContextAddedMode,
+    context: WebContextChartOptionsContext = {}
 ): any {
-    const theme = context.theme || resolveAgentWebContextTheme();
+    const theme = context.theme || resolveWebContextTheme();
     const selectedId = context.selectedId || null;
     const points = view.history;
     const labels = context.categoryLabels || {};
@@ -205,11 +205,11 @@ export function buildAgentWebContextAddedChartOptions(
     };
 }
 
-export function buildAgentWebContextMapChartOptions(
-    rows: AgentWebContextMapRow[],
-    context: AgentWebContextChartOptionsContext = {}
+export function buildWebContextMapChartOptions(
+    rows: WebContextMapRow[],
+    context: WebContextChartOptionsContext = {}
 ): any {
-    const theme = context.theme || resolveAgentWebContextTheme();
+    const theme = context.theme || resolveWebContextTheme();
     const selectedId = context.selectedId || null;
     const filtered = rows.filter(row => row.tokens > 0);
     const total = filtered.reduce((sum, row) => sum + row.tokens, 0) || 1;

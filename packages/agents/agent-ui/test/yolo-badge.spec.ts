@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { agentUiChinese, agentUiEnglish } from '../src/agent-ui.i18n';
-import { formatAgentConsoleInputBadges } from '../src/AgentConsoleInputBadges';
+import { formatInputBadges } from '../src/InputBadges';
 import { createConsole, RuntimeStub, SchedulerStub } from './_helpers';
 
 function translateFrom(bundle: any) {
@@ -23,21 +23,21 @@ export class YoloBadgeTest {
 
     @Test('the yolo badge renders next to the prompt (en + zh)')
     async badgeRenders() {
-        expect(formatAgentConsoleInputBadges({ yoloMode: true }, en)).toEqual(['auto-approve']);
-        expect(formatAgentConsoleInputBadges({ yoloMode: true }, zh)).toEqual(['自动批准']);
-        expect(formatAgentConsoleInputBadges({ yoloMode: false }, en)).toEqual([]);
+        expect(formatInputBadges({ yoloMode: true }, en)).toEqual(['auto-approve']);
+        expect(formatInputBadges({ yoloMode: true }, zh)).toEqual(['自动批准']);
+        expect(formatInputBadges({ yoloMode: false }, en)).toEqual([]);
     }
 
     @Test('plan and yolo badges keep their order')
     async badgeOrder() {
-        expect(formatAgentConsoleInputBadges({ planMode: true, yoloMode: true }, en)).toEqual(['plan', 'auto-approve']);
+        expect(formatInputBadges({ planMode: true, yoloMode: true }, en)).toEqual(['plan', 'auto-approve']);
     }
 
     @Test('the steer badge renders next to the prompt (en + zh)')
     async steerBadgeRenders() {
-        expect(formatAgentConsoleInputBadges({ steerMode: true }, en)).toEqual(['steer']);
-        expect(formatAgentConsoleInputBadges({ steerMode: true }, zh)).toEqual(['转向']);
-        expect(formatAgentConsoleInputBadges({ planMode: true, yoloMode: true, steerMode: true }, en))
+        expect(formatInputBadges({ steerMode: true }, en)).toEqual(['steer']);
+        expect(formatInputBadges({ steerMode: true }, zh)).toEqual(['转向']);
+        expect(formatInputBadges({ planMode: true, yoloMode: true, steerMode: true }, en))
             .toEqual(['plan', 'auto-approve', 'steer']);
     }
 
@@ -60,9 +60,9 @@ export class YoloBadgeTest {
         const state = component.sessionState;
         await (component as any).handleCommand('/steer on');
         expect(state.steerMode).toEqual(true);
-        expect(formatAgentConsoleInputBadges(state as any, en)).toContain('steer');
+        expect(formatInputBadges(state as any, en)).toContain('steer');
         await (component as any).handleCommand('/steer off');
-        expect(formatAgentConsoleInputBadges(state as any, en)).not.toContain('steer');
+        expect(formatInputBadges(state as any, en)).not.toContain('steer');
     }
 
     @Test('restoring the persisted setting also shows the badge')
@@ -71,6 +71,6 @@ export class YoloBadgeTest {
         const state = component.sessionState;
         await (component as any).setYoloMode(true, false);
         expect(state.yoloMode).toEqual(true);
-        expect(formatAgentConsoleInputBadges(state as any, en)).toContain('auto-approve');
+        expect(formatInputBadges(state as any, en)).toContain('auto-approve');
     }
 }

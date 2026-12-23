@@ -2,13 +2,13 @@ import { navigationFor } from './test-transcript-navigation';
 import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
+import { AgentSessionState } from '../src';
 
 @Suite('focus stack (P233)')
 export class FocusStackTest {
     @Test('projects focused state as ordered layers with modal priority')
     focusProjectionUsesStablePriority() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         navigationFor(state).setFocused(true);
         state.setTasksFocused(true);
         state.setPendingQuestion({ questionId: 'q1', sessionId: state.sessionId, question: 'choose', options: ['a'], severity: 'low', createdAt: 1, updatedAt: 1, status: 'pending' });
@@ -19,7 +19,7 @@ export class FocusStackTest {
 
     @Test('push/pop/replace/consume are deterministic and serializable')
     focusStackOperations() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         expect(state.focusLayers.push('overlay')).toEqual(['overlay']);
         expect(state.focusLayers.push('review')).toEqual(['overlay', 'review']);
         expect(state.focusLayers.push('overlay')).toEqual(['review', 'overlay']);
@@ -33,7 +33,7 @@ export class FocusStackTest {
 
     @Test('clearing the top modal restores the underlying layer')
     async escapePopsQuestionBeforePanel() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setTasksFocused(true);
         state.setPendingQuestion({ questionId: 'q1', sessionId: state.sessionId, question: 'choose', options: ['a'], severity: 'low', createdAt: 1, updatedAt: 1, status: 'pending' });
         expect(await state.handleFocusKey('escape', navigationFor(state))).toEqual(true);

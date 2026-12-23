@@ -2,17 +2,17 @@ import { AfterViewInit, Attribute, Component, EventEmitter, NoReactive, OnDestro
 import { DOCUMENT } from '@tsdi/common';
 import { Inject, Optional } from '@tsdi/ioc';
 import { ToastService } from '@tsdi/components/ui/toast';
-import type { AgentConsoleMessageImage, AgentConsoleSessionState } from '@tsdi/agent-ui';
-import { formatAgentUiNotice } from '@tsdi/agent-ui';
+import type { MessageImage, AgentSessionState } from '@tsdi/agent-ui';
+import { formatUiNotice } from '@tsdi/agent-ui';
 import type { ThemeAnchors } from '@tsdi/components/ui/theme-tokens';
-import { isAgentConsoleThemeName, resolveAgentConsoleTheme } from '../src/AgentConsoleTheme';
-import { isAgentConsoleSuggestionMenu } from '@tsdi/agent-ui';
-import { isAgentConsoleTextEntryTarget, resolveAgentConsoleFocusKey } from '../src/AgentConsoleFocusKeys';
-import { routeAgentConsoleMenuKey } from '../src/AgentConsoleMenuKeys';
-import { writeAgentWebClipboard } from './clipboard';
-import { AgentWebImageViewerComponent } from './image-viewer';
-import { AgentWebAttachmentIntakeComponent } from './attachments';
-import { AgentWebOverlayAnchorsComponent } from './anchors';
+import { isThemeName, resolveTheme } from '../src/Theme';
+import { isSuggestionMenu } from '@tsdi/agent-ui';
+import { isTextEntryTarget, resolveFocusKey } from '../src/FocusKeys';
+import { routeMenuKey } from '../src/MenuKeys';
+import { writeWebClipboard } from './clipboard';
+import { WebImageViewerComponent } from './image-viewer';
+import { WebAttachmentIntakeComponent } from './attachments';
+import { WebOverlayAnchorsComponent } from './anchors';
 
 const THEME_COLORS: Record<string, string> = {
     dark: '#0f0f0f', light: '#ffffff', solarized: '#002b36', graphite: '#101010', 'high-contrast': '#000000'
@@ -47,7 +47,7 @@ interface BrowserNotificationConstructor {
  */
 @Component({
     selector: 'agent-web-console-chrome',
-    imports: [AgentWebImageViewerComponent, AgentWebAttachmentIntakeComponent, AgentWebOverlayAnchorsComponent],
+    imports: [WebImageViewerComponent, WebAttachmentIntakeComponent, WebOverlayAnchorsComponent],
     template: `
     <div class="agent-web-console-chrome">
         {{attentionTick()}}
@@ -57,11 +57,11 @@ interface BrowserNotificationConstructor {
     </div>
     `
 })
-export class AgentWebConsoleChromeComponent implements OnInit, AfterViewInit, OnDestroy {
+export class WebConsoleChromeComponent implements OnInit, AfterViewInit, OnDestroy {
     @Attribute() @NoReactive() document?: Document;
     @Attribute() @NoReactive() mount: HTMLElement | null = null;
     @Attribute() @NoReactive() root: Element | null = null;
-    @Attribute() state?: AgentConsoleSessionState;
+    @Attribute() state?: AgentSessionState;
     @Attribute() @NoReactive() preference?: MediaQueryList | null;
     @Attribute() pinnedDetailLines?: number | null;
     @Attribute() getThemeName?: () => string | undefined;
@@ -71,9 +71,9 @@ export class AgentWebConsoleChromeComponent implements OnInit, AfterViewInit, On
     @Attribute() @NoReactive() requestOlderMessages?: () => void;
     @Attribute() closeAction = new EventEmitter<void>();
 
-    @ViewChild(AgentWebImageViewerComponent) @NoReactive() private viewer?: AgentWebImageViewerComponent;
-    @ViewChild(AgentWebAttachmentIntakeComponent) @NoReactive() private attachments?: AgentWebAttachmentIntakeComponent;
-    @ViewChild(AgentWebOverlayAnchorsComponent) @NoReactive() private anchors?: AgentWebOverlayAnchorsComponent;
+    @ViewChild(WebImageViewerComponent) @NoReactive() private viewer?: WebImageViewerComponent;
+    @ViewChild(WebAttachmentIntakeComponent) @NoReactive() private attachments?: WebAttachmentIntakeComponent;
+    @ViewChild(WebOverlayAnchorsComponent) @NoReactive() private anchors?: WebOverlayAnchorsComponent;
 
     @NoReactive() private themeObserver?: MutationObserver;
     @NoReactive() private themeListener?: () => void;
@@ -105,7 +105,7 @@ export class AgentWebConsoleChromeComponent implements OnInit, AfterViewInit, On
         return String(text || '').trim() || 'Close image';
     }
 
-    openImage(image: AgentConsoleMessageImage): void {
+    openImage(image: MessageImage): void {
         this.viewer?.openImage(image);
     }
 
@@ -187,7 +187,7 @@ export class AgentWebConsoleChromeComponent implements OnInit, AfterViewInit, On
             if (!state) return;
             state.systemColorScheme = preference?.matches ? 'light' : 'dark';
             if (this.getThemeName?.() === 'system') {
-                state.setTheme(resolveAgentConsoleTheme('system', state.systemColorScheme));
+                state.setTheme(resolveTheme('system', state.systemColorScheme));
             }
             this.syncTheme(doc);
         };
@@ -213,7 +213,7 @@ export class AgentWebConsoleChromeComponent implements OnInit, AfterViewInit, On
     protected applyTheme(doc: Document, root: Element | null | undefined, themeName?: string,
         anchors?: ThemeAnchors, systemScheme: 'light' | 'dark' = 'dark'): string {
         const requested = String(themeName || 'dark');
-        const known = isAgentConsoleThemeName(requested);
+        const known = isThemeName(requested);
         const name = known || (requested && anchors) ? requested : 'dark';
         const palette = name === 'system' ? systemScheme : name;
         if (root?.getAttribute('data-theme') !== palette) root?.setAttribute('data-theme', palette);
@@ -290,7 +290,7 @@ export class AgentWebConsoleChromeComponent implements OnInit, AfterViewInit, On
 
     /** Route keys that belong to console overlays/focus layers. */
     protected routeFocusKey(state: any, event: KeyboardEvent): boolean {
-        if (event.defaultPrevented || isAgentConsoleTextEntryTarget(event.target)) {
+        if (event.defaultPrevented || isTextEntryTarget(event.target)) {
             return false;
         }
         if (state?.settingsPageOpen === true || state?.settingsCenterOpen === true) {
@@ -300,7 +300,7 @@ export class AgentWebConsoleChromeComponent implements OnInit, AfterViewInit, On
         if (state?.selectMenu) {
             event.preventDefault();
             event.stopPropagation();
-            void routeAgentConsoleMenuKey(state, event, key === 'Enter');
+            void routeMenuKey(state, event, key === 'Enter');
             return true;
         }
         if (!state?.focusLayers?.isAnyFocusActive?.()) {
@@ -309,7 +309,7 @@ export class AgentWebConsoleChromeComponent implements OnInit, AfterViewInit, On
         if (event.ctrlKey || event.metaKey || event.altKey) {
             return false;
         }
-        const focusKey = resolveAgentConsoleFocusKey(state.focusLayers, event);
+        const focusKey = resolveFocusKey(state.focusLayers, event);
         if (!focusKey) {
             return false;
         }
@@ -334,7 +334,7 @@ export class AgentWebConsoleChromeComponent implements OnInit, AfterViewInit, On
             return;
         }
         const menu = state?.selectMenu;
-        if (menu && !isAgentConsoleSuggestionMenu(menu)) {
+        if (menu && !isSuggestionMenu(menu)) {
             state.moveSelectMenu(event.deltaY > 0 ? 1 : -1);
             event.preventDefault();
             return;
@@ -394,7 +394,7 @@ export class AgentWebConsoleChromeComponent implements OnInit, AfterViewInit, On
             event.preventDefault();
             const locale = String(this.state?.translator?.currentLocale || '').toLowerCase();
             const label = locale.startsWith('zh') ? '已复制' : 'Copied';
-            void writeAgentWebClipboard(text, {
+            void writeWebClipboard(text, {
                 clipboard: doc.defaultView?.navigator?.clipboard ?? null,
                 document: doc
             }).then(() => {
@@ -483,7 +483,7 @@ export class AgentWebConsoleChromeComponent implements OnInit, AfterViewInit, On
     }
 
     protected translate(key: string, fallback: string, params?: Record<string, any>): string {
-        return formatAgentUiNotice(this.state?.translator, key, params) || fallback;
+        return formatUiNotice(this.state?.translator, key, params) || fallback;
     }
 
     protected notificationConstructor(doc: Document): BrowserNotificationConstructor | null {

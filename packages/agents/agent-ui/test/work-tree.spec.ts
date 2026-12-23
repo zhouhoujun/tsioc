@@ -1,8 +1,8 @@
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
-import { buildWorkRows, runWorkCommandView, workCommandHost } from '../src/AgentConsoleWork';
+import { AgentSessionState } from '../src';
+import { buildWorkRows, runWorkCommandView, workCommandHost } from '../src/Work';
 
 const TREE = {
     sessionId: 'root',
@@ -18,8 +18,8 @@ const TASKS = [
     { id: 't2', sessionId: 'root', status: 'queued', goal: 'prepare release', startedAt: 2 }
 ];
 
-function createState(): AgentConsoleSessionState {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function createState(): AgentSessionState {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: 'root', workspace: '' });
     state.setSessions([
         { id: 'root', current: true, title: 'Main session' } as any,

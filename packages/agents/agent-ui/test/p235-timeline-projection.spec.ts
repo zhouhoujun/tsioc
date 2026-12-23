@@ -1,7 +1,7 @@
 import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
+import { AgentSessionState } from '../src';
 import { TimelineEntry } from '@tsdi/agent';
 
 function entry(over: Partial<TimelineEntry> & { key: string }): TimelineEntry {
@@ -20,7 +20,7 @@ export class TimelineProjectionSeedTest {
 
     @Test('seedTimeline upserts ui-event messages keyed by stable timeline key')
     testSeeds() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.configure({ sessionId: 's1' });
         const entryList: TimelineEntry[] = [
             entry({ key: 'tool:tc1', kind: 'tool', label: 'bash', status: 'running', lastSeq: 0, toolCallId: 'tc1' }),
@@ -39,7 +39,7 @@ export class TimelineProjectionSeedTest {
 
     @Test('re-seeding with an updated entry is idempotent (upsert, not duplicate)')
     testReseedIdempotent() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.configure({ sessionId: 's1' });
         const first: TimelineEntry[] = [
             entry({ key: 'tool:tc1', kind: 'tool', label: 'bash', status: 'running', lastSeq: 0, toolCallId: 'tc1' })
@@ -56,7 +56,7 @@ export class TimelineProjectionSeedTest {
 
     @Test('seeded timeline skips marker-only steps and keeps failed tool detail off the main row')
     testSeedSummary() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.configure({ sessionId: 's1' });
         state.seedTimeline([
             entry({ key: 'step:empty', kind: 'step', label: '1.\n  •\n  •', status: 'completed', lastSeq: 1 }),
@@ -78,7 +78,7 @@ export class TimelineProjectionSeedTest {
 
     @Test('markTimelineReconnecting toggles reconnecting and stale flags')
     testReconnectFlags() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         expect(state.timelineReconnecting).toBe(false);
         expect(state.timelineStale).toBe(false);
         state.markTimelineReconnecting(true);
@@ -91,7 +91,7 @@ export class TimelineProjectionSeedTest {
 
     @Test('seed then live upsert merge onto same key')
     testSeedThenLiveMerge() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.configure({ sessionId: 's1' });
         state.seedTimeline([entry({ key: 'tool:tc1', kind: 'tool', label: 'bash', status: 'running', lastSeq: 0, toolCallId: 'tc1' })]);
         state.upsertUiEventMessage('tool:tc1', 'bash completed', {

@@ -22,31 +22,31 @@ import {
     normalizeAgentWorkspaceIdentity
 } from '@tsdi/agent';
 import {
-    AgentConsoleComponent,
-    AgentConsoleEventBridge,
-    AgentConsoleInputHistoryStore,
-    AgentConsoleInputPanelComponent,
-    AgentConsoleSelectPanelComponent,
-    AgentConsoleStatusPanelComponent,
-    AgentConsoleApprovalRequest,
-    AgentConsoleSessionService,
-    AgentConsoleSessionState,
-    AgentConsoleSessionChoice,
-    AgentConsoleSessionProjectGroup,
-    AgentConsoleWorkspaceMentionsProvider,
-    AgentConsoleKeymap,
-    AgentConsoleKeymapStore,
-    AgentConsoleSettingsStore,
-    AgentConsoleThemeStore,
-    agentConsoleThemes,
+    AgentComponent,
+    EventBridge,
+    InputHistoryStore,
+    InputPanelComponent,
+    SelectPanelComponent,
+    StatusPanelComponent,
+    ApprovalRequest,
+    SessionService,
+    AgentSessionState,
+    SessionChoice,
+    SessionProjectGroup,
+    WorkspaceMentionsProvider,
+    Keymap,
+    KeymapStore,
+    SettingsStore,
+    ThemeStore,
+    consoleThemes,
     AGENT_CONSOLE_COMMAND_OUTPUT_RING_CAP,
     AGENT_CONSOLE_COMMAND_EXECUTION_RING_CAP,
-    reduceAgentConsoleCommandExecution,
+    reduceAgentCommandExecution,
     createBeginCommandExecutionAction,
     createCompleteCommandExecutionAction,
     createFailCommandExecutionAction,
     createLinkCommandOutputAction,
-    AgentConsoleCommandExecution
+    AgentCommandExecution
 } from '../src';
 import { runAgentUiOrmApp } from '../testing/agent-orm';
 import {TestFileAdapter, AudioCaptureStub, AudioPlaybackStub, RuntimeStub, FailingRuntimeStub, SchedulerStub, ToolRegistryStub, EventMulticasterStub, ApplicationContextStub, AppRpcStub, SessionServiceStub, createDeferred, createConsole, createConsoleParts, InputHistoryStoreStub, ApprovalManagerStub, waitForCondition} from './_helpers';
@@ -278,7 +278,7 @@ export class VmCommandsTest {
         expect(historyStore.workspaces[0]).toEqual('/tmp/workspace-b');
         expect(historyStore.sessionIds[0]).toEqual('');
         state.setInput('draft', 5);
-        const inputPanel = new AgentConsoleInputPanelComponent(state);
+        const inputPanel = new InputPanelComponent(state);
         const inputField = {
             value: 'draft',
             selectionStart: 5,
@@ -353,7 +353,7 @@ export class VmCommandsTest {
     async inputHistoryStoreAggregatesLocalMemoryEntriesAcrossWorkspaceSessions() {
         const ctx = await runAgentUiOrmApp();
         try {
-            const store = new AgentConsoleInputHistoryStore(undefined, ctx.get(MemoryStore));
+            const store = new InputHistoryStore(undefined, ctx.get(MemoryStore));
             await store.save(['session-a', '/help'], '/tmp/shared-workspace', 'chat-a');
             await store.save(['session-b', 'session-a'], '/tmp/shared-workspace', 'chat-b');
             expect(await store.load('/tmp/shared-workspace', 'chat-a')).toEqual(['session-b', 'session-a']);
@@ -368,7 +368,7 @@ export class VmCommandsTest {
     async inputHistoryStoreNormalizesWindowsWorkspaceVariants() {
         const ctx = await runAgentUiOrmApp();
         try {
-            const store = new AgentConsoleInputHistoryStore(undefined, ctx.get(MemoryStore));
+            const store = new InputHistoryStore(undefined, ctx.get(MemoryStore));
             await store.save(['dir'], 'C:\\Repo\\Agents\\', 'chat-a');
             expect(await store.load('c:/repo/agents', 'chat-a')).toEqual(['dir']);
         } finally {
@@ -511,7 +511,7 @@ export class VmCommandsTest {
 
     @Test('shared select menu actions resolve, choose, and cancel through session state')
     async sharedSelectMenuActionsResolveThroughSessionState() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const resolved: Array<string | undefined> = [];
 
         state.openSelectMenu('Model providers', [
@@ -643,14 +643,14 @@ export class VmCommandsTest {
 
     @Test('component handleCommand returns true for known commands')
     async componentHandleCommandReturnsTrue() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setMessages([]);
         expect(state.messages.length).toEqual(0);
     }
 
     @Test('escape dismisses focused layers back to input focus')
     async escapeDismissesFocusedLayersBackToInputFocus() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setMessages([
             { id: 'm1', role: 'assistant', content: 'hello', createdAt: 1 } as any
         ]);
@@ -770,7 +770,7 @@ export class VmCommandsTest {
 
     @Test('session state copies selected message content when messages are focused')
     async sessionStateCopiesSelectedMessageContentWhenMessagesFocused() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const copied: Array<{ text: string; label: string }> = [];
         state.copyFocusedTextAction = async (text, label) => {
             copied.push({ text, label });
@@ -791,7 +791,7 @@ export class VmCommandsTest {
 
     @Test('session state copies selected message content from message detail')
     async sessionStateCopiesSelectedMessageContentFromMessageDetail() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const copied: Array<{ text: string; label: string }> = [];
         state.copyFocusedTextAction = async (text, label) => {
             copied.push({ text, label });
@@ -981,14 +981,14 @@ export class VmCommandsTest {
     async sessionPageCarriesGoalSummary() {
         const runtime = new RuntimeStub() as any;
         runtime.getSessionGoal = async () => ({ id: 'g1', title: 'Release', successCriteria: ['tests pass'], status: 'active' });
-        const service = new AgentConsoleSessionService(undefined, undefined, runtime);
+        const service = new SessionService(undefined, undefined, runtime);
         const page = await service.loadMessagesPage('goal-batch');
         expect(page.goalSummary?.id).toEqual('g1');
     }
 
     @Test('plan nudge is hidden in plan mode and when disabled')
     async planNudgeRespectsModeAndConfiguration() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setInput('Plan the implementation carefully before making edits.');
         expect(state.planNudgeActive).toEqual(true);
 

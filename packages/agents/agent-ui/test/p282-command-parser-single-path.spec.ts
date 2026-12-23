@@ -1,15 +1,15 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
-    getAgentConsoleCommandDefinition,
-    getAgentConsoleCommandName,
-    parseAgentConsoleCommandArguments,
-    formatAgentConsoleCommandDiagnostics,
-    formatAgentConsoleCommandArgumentTemplate,
-    tokenizeAgentConsoleCommandArguments
+    getCommandDefinition,
+    getCommandName,
+    parseCommandArguments,
+    formatCommandDiagnostics,
+    formatCommandArgumentTemplate,
+    tokenizeCommandArguments
 } from '../src';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentConsoleEventBridge, AgentConsoleSessionService, AgentConsoleSessionState } from '../src';
+import { AgentComponent, EventBridge, SessionService, AgentSessionState } from '../src';
 
 class RuntimeStub {
     async runTurn(sessionId: string, input: string): Promise<any> {
@@ -36,14 +36,14 @@ class FakeAppRpc {
     }
 }
 
-function createConsole(): { state: AgentConsoleSessionState; component: AgentConsoleComponent } {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function createConsole(): { state: AgentSessionState; component: AgentComponent } {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: 'active-1' } as any);
     const runtime = new RuntimeStub() as any;
     const rpc = new FakeAppRpc() as any;
-    const sessionService = new AgentConsoleSessionService(rpc, null);
-    const bridge = new AgentConsoleEventBridge(state, runtime, null, rpc, null);
-    const component = new AgentConsoleComponent(
+    const sessionService = new SessionService(rpc, null);
+    const bridge = new EventBridge(state, runtime, null, rpc, null);
+    const component = new AgentComponent(
         state, runtime, new SchedulerStub() as any, bridge,
         { ui: { title: 'Console' } } as any, null, rpc, sessionService,
         undefined, undefined, undefined, undefined, undefined, undefined,
@@ -60,8 +60,8 @@ export class P282CommandParserSinglePathTest {
 
     @Test('missing required arg reports tokenIndex, expected, suggestion')
     missingArgDiagnostics() {
-        const def = getAgentConsoleCommandDefinition('/search')!;
-        const result = parseAgentConsoleCommandArguments(def, '');
+        const def = getCommandDefinition('/search')!;
+        const result = parseCommandArguments(def, '');
         expect(result.diagnostics).toHaveLength(1);
         const d = result.diagnostics[0];
         expect(d.code).toEqual('missing');
@@ -76,7 +76,7 @@ export class P282CommandParserSinglePathTest {
             name: '/example', description: 'example', group: 'core' as const,
             args: [{ name: 'mode', type: 'enum' as const, values: ['fast', 'safe'], required: true }]
         };
-        const result = parseAgentConsoleCommandArguments(def, 'slow');
+        const result = parseCommandArguments(def, 'slow');
         expect(result.diagnostics).toHaveLength(1);
         const d = result.diagnostics[0];
         expect(d.code).toEqual('invalid');
@@ -96,9 +96,9 @@ export class P282CommandParserSinglePathTest {
             if (key === 'agent.menu.arg.didYouMean') return '是要用 {values} 吗？';
             return fallback ?? key;
         };
-        const zh = parseAgentConsoleCommandArguments(def, 'bogus', translate);
+        const zh = parseCommandArguments(def, 'bogus', translate);
         expect(zh.diagnostics[0].suggestion).toEqual('是要用 stream或viewport 吗？');
-        const en = parseAgentConsoleCommandArguments(def, 'bogus');
+        const en = parseCommandArguments(def, 'bogus');
         expect(en.diagnostics[0].suggestion).toEqual('Did you mean stream or viewport?');
     }
 
@@ -108,7 +108,7 @@ export class P282CommandParserSinglePathTest {
             name: '/example', description: 'example', group: 'core' as const,
             args: [{ name: 'value' }]
         };
-        const result = parseAgentConsoleCommandArguments(def, 'one two three');
+        const result = parseCommandArguments(def, 'one two three');
         expect(result.diagnostics).toHaveLength(1);
         const d = result.diagnostics[0];
         expect(d.code).toEqual('extra');
@@ -116,462 +116,462 @@ export class P282CommandParserSinglePathTest {
         expect(d.suggestion).toContain('Remove');
     }
 
-    // ── formatAgentConsoleCommandDiagnostics ────────────────────────────────
+    // ── formatCommandDiagnostics ────────────────────────────────
 
-    @Test('formatAgentConsoleCommandDiagnostics appends suggestion to message')
+    @Test('formatCommandDiagnostics appends suggestion to message')
     formatDiagnostics() {
-        const def = getAgentConsoleCommandDefinition('/search')!;
-        const diags = parseAgentConsoleCommandArguments(def, '').diagnostics;
-        const line = formatAgentConsoleCommandDiagnostics(diags);
+        const def = getCommandDefinition('/search')!;
+        const diags = parseCommandArguments(def, '').diagnostics;
+        const line = formatCommandDiagnostics(diags);
         expect(line).toContain('Missing required argument <query>.');
         expect(line.trim()).toMatch(/Missing required argument <query>\. Usage:/);
     }
 
-    @Test('formatAgentConsoleCommandDiagnostics joins multiple diagnostics')
+    @Test('formatCommandDiagnostics joins multiple diagnostics')
     formatMultipleDiagnostics() {
         const def = {
             name: '/example', description: 'example', group: 'core' as const,
             args: [{ name: 'mode', type: 'enum' as const, values: ['a', 'b'] }, { name: 'v' }]
         };
-        const diags = parseAgentConsoleCommandArguments(def, 'zzz extra tron').diagnostics;
+        const diags = parseCommandArguments(def, 'zzz extra tron').diagnostics;
         expect(diags.length).toBeGreaterThan(1);
         const codes = diags.map(d => d.code);
         expect(codes).toContain('invalid');
         expect(codes).toContain('extra');
-        expect(formatAgentConsoleCommandDiagnostics(diags)).toContain('Unexpected argument');
+        expect(formatCommandDiagnostics(diags)).toContain('Unexpected argument');
     }
 
     // ── tokenizer: quotes and CJK ───────────────────────────────────────────
 
     @Test('tokenizer keeps quoted values intact')
     tokenizerQuotes() {
-        expect(tokenizeAgentConsoleCommandArguments('"release notes" src/a.ts')).toEqual(['release notes', 'src/a.ts']);
-        expect(tokenizeAgentConsoleCommandArguments("'single quoted' bare")).toEqual(['single quoted', 'bare']);
-        expect(tokenizeAgentConsoleCommandArguments('a\\ b c')).toEqual(['a b', 'c']);
+        expect(tokenizeCommandArguments('"release notes" src/a.ts')).toEqual(['release notes', 'src/a.ts']);
+        expect(tokenizeCommandArguments("'single quoted' bare")).toEqual(['single quoted', 'bare']);
+        expect(tokenizeCommandArguments('a\\ b c')).toEqual(['a b', 'c']);
     }
 
     @Test('tokenizer handles CJK tokens without splitting')
     tokenizerCjk() {
-        expect(tokenizeAgentConsoleCommandArguments('搜索 会话 记录')).toEqual(['搜索', '会话', '记录']);
-        expect(tokenizeAgentConsoleCommandArguments('标题 "项目 计划"')).toEqual(['标题', '项目 计划']);
+        expect(tokenizeCommandArguments('搜索 会话 记录')).toEqual(['搜索', '会话', '记录']);
+        expect(tokenizeCommandArguments('标题 "项目 计划"')).toEqual(['标题', '项目 计划']);
     }
 
     // ── per-category command contracts ──────────────────────────────────────
 
     @Test('session category: /search requires query, accepts quoted CJK variadic')
     searchContract() {
-        const def = getAgentConsoleCommandDefinition('/search')!;
-        expect(parseAgentConsoleCommandArguments(def, '').diagnostics[0].code).toEqual('missing');
-        expect(parseAgentConsoleCommandArguments(def, '会话 记录').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(def, '"quoted query"').resolved).toEqual(['quoted query']);
+        const def = getCommandDefinition('/search')!;
+        expect(parseCommandArguments(def, '').diagnostics[0].code).toEqual('missing');
+        expect(parseCommandArguments(def, '会话 记录').diagnostics).toEqual([]);
+        expect(parseCommandArguments(def, '"quoted query"').resolved).toEqual(['quoted query']);
     }
 
     @Test('display category: /yolo /display /raw validate enum members')
     displayEnumContracts() {
-        const yolo = getAgentConsoleCommandDefinition('/yolo')!;
-        expect(parseAgentConsoleCommandArguments(yolo, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(yolo, 'on').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(yolo, 'off').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(yolo, 'maybe').diagnostics[0].code).toEqual('invalid');
+        const yolo = getCommandDefinition('/yolo')!;
+        expect(parseCommandArguments(yolo, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(yolo, 'on').diagnostics).toEqual([]);
+        expect(parseCommandArguments(yolo, 'off').diagnostics).toEqual([]);
+        expect(parseCommandArguments(yolo, 'maybe').diagnostics[0].code).toEqual('invalid');
 
-        const display = getAgentConsoleCommandDefinition('/display')!;
+        const display = getCommandDefinition('/display')!;
         ['on', 'off', 'show', 'hide', 'critical'].forEach(v =>
-            expect(parseAgentConsoleCommandArguments(display, v).diagnostics).toEqual([]));
-        expect(parseAgentConsoleCommandArguments(display, 'bogus').diagnostics[0].code).toEqual('invalid');
+            expect(parseCommandArguments(display, v).diagnostics).toEqual([]));
+        expect(parseCommandArguments(display, 'bogus').diagnostics[0].code).toEqual('invalid');
 
-        const raw = getAgentConsoleCommandDefinition('/raw')!;
+        const raw = getCommandDefinition('/raw')!;
         ['on', 'off', 'show', 'hide'].forEach(v =>
-            expect(parseAgentConsoleCommandArguments(raw, v).diagnostics).toEqual([]));
-        expect(parseAgentConsoleCommandArguments(raw, 'never').diagnostics[0].code).toEqual('invalid');
+            expect(parseCommandArguments(raw, v).diagnostics).toEqual([]));
+        expect(parseCommandArguments(raw, 'never').diagnostics[0].code).toEqual('invalid');
     }
 
     @Test('display cluster: /timeline /thinking validate enum members')
     displayClusterEnumContracts() {
-        const timeline = getAgentConsoleCommandDefinition('/timeline')!;
+        const timeline = getCommandDefinition('/timeline')!;
         ['off', 'compact', 'steps', 'verbose'].forEach(v =>
-            expect(parseAgentConsoleCommandArguments(timeline, v).diagnostics).toEqual([]));
-        expect(parseAgentConsoleCommandArguments(timeline, 'bogus').diagnostics[0].code).toEqual('invalid');
+            expect(parseCommandArguments(timeline, v).diagnostics).toEqual([]));
+        expect(parseCommandArguments(timeline, 'bogus').diagnostics[0].code).toEqual('invalid');
 
-        const thinking = getAgentConsoleCommandDefinition('/thinking')!;
+        const thinking = getCommandDefinition('/thinking')!;
         ['on', 'off', 'show', 'hide'].forEach(v =>
-            expect(parseAgentConsoleCommandArguments(thinking, v).diagnostics).toEqual([]));
-        expect(parseAgentConsoleCommandArguments(thinking, 'bogus').diagnostics[0].code).toEqual('invalid');
+            expect(parseCommandArguments(thinking, v).diagnostics).toEqual([]));
+        expect(parseCommandArguments(thinking, 'bogus').diagnostics[0].code).toEqual('invalid');
     }
 
     @Test('display cluster: /theme /statusline accept canonical free-form + verb grammar')
     displayClusterVariadicContracts() {
-        const theme = getAgentConsoleCommandDefinition('/theme')!;
-        expect(parseAgentConsoleCommandArguments(theme, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(theme, 'solarized').resolved).toEqual(['solarized']);
-        expect(parseAgentConsoleCommandArguments(theme, '"Solarized Dark"').resolved).toEqual(['Solarized Dark']);
+        const theme = getCommandDefinition('/theme')!;
+        expect(parseCommandArguments(theme, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(theme, 'solarized').resolved).toEqual(['solarized']);
+        expect(parseCommandArguments(theme, '"Solarized Dark"').resolved).toEqual(['Solarized Dark']);
 
-        const statusline = getAgentConsoleCommandDefinition('/statusline')!;
-        expect(parseAgentConsoleCommandArguments(statusline, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(statusline, 'list').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(statusline, 'set model,context').resolved).toEqual(['set', 'model,context']);
-        expect(parseAgentConsoleCommandArguments(statusline, 'unset model').resolved).toEqual(['unset', 'model']);
-        expect(parseAgentConsoleCommandArguments(statusline, 'set "context,git-branch"').resolved).toEqual(['set', 'context,git-branch']);
-        expect(parseAgentConsoleCommandArguments(statusline, 'toggle').diagnostics[0].code).toEqual('invalid');
+        const statusline = getCommandDefinition('/statusline')!;
+        expect(parseCommandArguments(statusline, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(statusline, 'list').diagnostics).toEqual([]);
+        expect(parseCommandArguments(statusline, 'set model,context').resolved).toEqual(['set', 'model,context']);
+        expect(parseCommandArguments(statusline, 'unset model').resolved).toEqual(['unset', 'model']);
+        expect(parseCommandArguments(statusline, 'set "context,git-branch"').resolved).toEqual(['set', 'context,git-branch']);
+        expect(parseCommandArguments(statusline, 'toggle').diagnostics[0].code).toEqual('invalid');
     }
 
     @Test('hooks cluster: /fast /personality accept canonical values')
     hooksClusterContracts() {
-        const fast = getAgentConsoleCommandDefinition('/fast')!;
-        expect(parseAgentConsoleCommandArguments(fast, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(fast, 'deepseek').resolved).toEqual(['deepseek']);
+        const fast = getCommandDefinition('/fast')!;
+        expect(parseCommandArguments(fast, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(fast, 'deepseek').resolved).toEqual(['deepseek']);
 
-        const personality = getAgentConsoleCommandDefinition('/personality')!;
-        expect(parseAgentConsoleCommandArguments(personality, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(personality, 'list').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(personality, 'set fire').resolved).toEqual(['set', 'fire']);
-        expect(parseAgentConsoleCommandArguments(personality, 'unset').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(personality, 'reset').diagnostics[0].code).toEqual('invalid');
+        const personality = getCommandDefinition('/personality')!;
+        expect(parseCommandArguments(personality, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(personality, 'list').diagnostics).toEqual([]);
+        expect(parseCommandArguments(personality, 'set fire').resolved).toEqual(['set', 'fire']);
+        expect(parseCommandArguments(personality, 'unset').diagnostics).toEqual([]);
+        expect(parseCommandArguments(personality, 'reset').diagnostics[0].code).toEqual('invalid');
     }
 
     @Test('input cluster: /apps /plugins accept a single optional id')
     inputClusterSingleIdContracts() {
-        expect(parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/apps')!, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/apps')!, 'gmail').resolved).toEqual(['gmail']);
-        expect(parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/apps')!, '$gmail').resolved).toEqual(['$gmail']);
-        expect(parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/plugins')!, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/plugins')!, 'plugin-a').resolved).toEqual(['plugin-a']);
+        expect(parseCommandArguments(getCommandDefinition('/apps')!, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(getCommandDefinition('/apps')!, 'gmail').resolved).toEqual(['gmail']);
+        expect(parseCommandArguments(getCommandDefinition('/apps')!, '$gmail').resolved).toEqual(['$gmail']);
+        expect(parseCommandArguments(getCommandDefinition('/plugins')!, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(getCommandDefinition('/plugins')!, 'plugin-a').resolved).toEqual(['plugin-a']);
     }
 
     @Test('input cluster: /editor /skills accept variadic free-form (joined tail)')
     inputClusterVariadicFreeFormContracts() {
-        const editor = getAgentConsoleCommandDefinition('/editor')!;
-        expect(parseAgentConsoleCommandArguments(editor, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(editor, 'fix this bug').resolved).toEqual(['fix this bug']);
-        expect(parseAgentConsoleCommandArguments(editor, '"fix this bug"').resolved).toEqual(['fix this bug']);
+        const editor = getCommandDefinition('/editor')!;
+        expect(parseCommandArguments(editor, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(editor, 'fix this bug').resolved).toEqual(['fix this bug']);
+        expect(parseCommandArguments(editor, '"fix this bug"').resolved).toEqual(['fix this bug']);
 
-        const skills = getAgentConsoleCommandDefinition('/skills')!;
-        expect(parseAgentConsoleCommandArguments(skills, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(skills, 'async patterns').resolved).toEqual(['async patterns']);
-        expect(parseAgentConsoleCommandArguments(skills, '"async patterns"').resolved).toEqual(['async patterns']);
+        const skills = getCommandDefinition('/skills')!;
+        expect(parseCommandArguments(skills, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(skills, 'async patterns').resolved).toEqual(['async patterns']);
+        expect(parseCommandArguments(skills, '"async patterns"').resolved).toEqual(['async patterns']);
     }
 
     @Test('input cluster: /stash /voice /mcp validate verbs with handler aliases')
     inputClusterVerbEnumContracts() {
-        const stash = getAgentConsoleCommandDefinition('/stash')!;
-        expect(parseAgentConsoleCommandArguments(stash, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(stash, 'list').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(stash, 'push').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(stash, 'save').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(stash, 'pop').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(stash, 'restore').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(stash, 'rm').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(stash, 'drop').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(stash, 'delete').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(stash, 'push "my stash"').resolved).toEqual(['push', 'my stash']);
-        expect(parseAgentConsoleCommandArguments(stash, 'bogus').diagnostics[0].code).toEqual('invalid');
+        const stash = getCommandDefinition('/stash')!;
+        expect(parseCommandArguments(stash, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(stash, 'list').diagnostics).toEqual([]);
+        expect(parseCommandArguments(stash, 'push').diagnostics).toEqual([]);
+        expect(parseCommandArguments(stash, 'save').diagnostics).toEqual([]);
+        expect(parseCommandArguments(stash, 'pop').diagnostics).toEqual([]);
+        expect(parseCommandArguments(stash, 'restore').diagnostics).toEqual([]);
+        expect(parseCommandArguments(stash, 'rm').diagnostics).toEqual([]);
+        expect(parseCommandArguments(stash, 'drop').diagnostics).toEqual([]);
+        expect(parseCommandArguments(stash, 'delete').diagnostics).toEqual([]);
+        expect(parseCommandArguments(stash, 'push "my stash"').resolved).toEqual(['push', 'my stash']);
+        expect(parseCommandArguments(stash, 'bogus').diagnostics[0].code).toEqual('invalid');
 
-        const voice = getAgentConsoleCommandDefinition('/voice')!;
-        expect(parseAgentConsoleCommandArguments(voice, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(voice, 'start').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(voice, 'stop').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(voice, 'cancel').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(voice, 'status').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(voice, 'loud').diagnostics[0].code).toEqual('invalid');
+        const voice = getCommandDefinition('/voice')!;
+        expect(parseCommandArguments(voice, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(voice, 'start').diagnostics).toEqual([]);
+        expect(parseCommandArguments(voice, 'stop').diagnostics).toEqual([]);
+        expect(parseCommandArguments(voice, 'cancel').diagnostics).toEqual([]);
+        expect(parseCommandArguments(voice, 'status').diagnostics).toEqual([]);
+        expect(parseCommandArguments(voice, 'loud').diagnostics[0].code).toEqual('invalid');
 
-        const mcp = getAgentConsoleCommandDefinition('/mcp')!;
-        expect(parseAgentConsoleCommandArguments(mcp, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(mcp, 'verbose').resolved).toEqual(['verbose']);
-        expect(parseAgentConsoleCommandArguments(mcp, '-v').resolved).toEqual(['-v']);
-        expect(parseAgentConsoleCommandArguments(mcp, 'chat').diagnostics[0].code).toEqual('invalid');
+        const mcp = getCommandDefinition('/mcp')!;
+        expect(parseCommandArguments(mcp, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(mcp, 'verbose').resolved).toEqual(['verbose']);
+        expect(parseCommandArguments(mcp, '-v').resolved).toEqual(['-v']);
+        expect(parseCommandArguments(mcp, 'chat').diagnostics[0].code).toEqual('invalid');
     }
 
     @Test('session cluster: /fork /side accept an optional messageId')
     sessionClusterSingleIdContracts() {
-        const fork = getAgentConsoleCommandDefinition('/fork')!;
-        expect(parseAgentConsoleCommandArguments(fork, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(fork, 'msg-123').resolved).toEqual(['msg-123']);
-        expect(parseAgentConsoleCommandArguments(fork, '"msg 123"').resolved).toEqual(['msg 123']);
-        expect(parseAgentConsoleCommandArguments(fork, 'a b').diagnostics[0].code).toEqual('extra');
+        const fork = getCommandDefinition('/fork')!;
+        expect(parseCommandArguments(fork, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(fork, 'msg-123').resolved).toEqual(['msg-123']);
+        expect(parseCommandArguments(fork, '"msg 123"').resolved).toEqual(['msg 123']);
+        expect(parseCommandArguments(fork, 'a b').diagnostics[0].code).toEqual('extra');
 
-        const side = getAgentConsoleCommandDefinition('/side')!;
-        expect(parseAgentConsoleCommandArguments(side, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(side, 'msg-456').resolved).toEqual(['msg-456']);
-        expect(parseAgentConsoleCommandArguments(side, 'a b').diagnostics[0].code).toEqual('extra');
+        const side = getCommandDefinition('/side')!;
+        expect(parseCommandArguments(side, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(side, 'msg-456').resolved).toEqual(['msg-456']);
+        expect(parseCommandArguments(side, 'a b').diagnostics[0].code).toEqual('extra');
 
-        const unshare = getAgentConsoleCommandDefinition('/unshare')!;
-        expect(parseAgentConsoleCommandArguments(unshare, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(unshare, 'tk-1').resolved).toEqual(['tk-1']);
-        expect(parseAgentConsoleCommandArguments(unshare, 'tk-1 tk-2').diagnostics[0].code).toEqual('extra');
+        const unshare = getCommandDefinition('/unshare')!;
+        expect(parseCommandArguments(unshare, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(unshare, 'tk-1').resolved).toEqual(['tk-1']);
+        expect(parseCommandArguments(unshare, 'tk-1 tk-2').diagnostics[0].code).toEqual('extra');
     }
 
     @Test('session cluster: /sections accepts a variadic label tail')
     sessionClusterVariadicLabelContracts() {
-        const sections = getAgentConsoleCommandDefinition('/sections')!;
-        expect(parseAgentConsoleCommandArguments(sections, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(sections, 'Next step').resolved).toEqual(['Next step']);
-        expect(parseAgentConsoleCommandArguments(sections, '"Next step"').resolved).toEqual(['Next step']);
+        const sections = getCommandDefinition('/sections')!;
+        expect(parseCommandArguments(sections, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(sections, 'Next step').resolved).toEqual(['Next step']);
+        expect(parseCommandArguments(sections, '"Next step"').resolved).toEqual(['Next step']);
     }
 
     @Test('session cluster: bare commands pass through without diagnostics')
     sessionClusterBareContracts() {
         ['/resume', '/share', '/threads'].forEach(name => {
-            const def = getAgentConsoleCommandDefinition(name)!;
-            expect(parseAgentConsoleCommandArguments(def, '').diagnostics).toEqual([]);
-            expect(parseAgentConsoleCommandArguments(def, 'anything at all').diagnostics).toEqual([]);
+            const def = getCommandDefinition(name)!;
+            expect(parseCommandArguments(def, '').diagnostics).toEqual([]);
+            expect(parseCommandArguments(def, 'anything at all').diagnostics).toEqual([]);
         });
     }
 
     @Test('session cluster: /archive /pin /unpin accept one optional session id')
     sessionTargetContracts() {
         ['/archive', '/pin', '/unpin'].forEach(name => {
-            const def = getAgentConsoleCommandDefinition(name)!;
+            const def = getCommandDefinition(name)!;
             // Bare commands still act on the current session.
-            expect(parseAgentConsoleCommandArguments(def, '').diagnostics).toEqual([]);
-            expect(parseAgentConsoleCommandArguments(def, 'other-session').resolved).toEqual(['other-session']);
+            expect(parseCommandArguments(def, '').diagnostics).toEqual([]);
+            expect(parseCommandArguments(def, 'other-session').resolved).toEqual(['other-session']);
             // The web sidebar passes exactly one id; extra tokens are a usage error.
-            expect(parseAgentConsoleCommandArguments(def, 'a b').diagnostics[0].code).toEqual('extra');
+            expect(parseCommandArguments(def, 'a b').diagnostics[0].code).toEqual('extra');
         });
     }
 
     @Test('session category: /model /snapshot accept optional variadic values')
     sessionOptionalContracts() {
-        expect(parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/model')!, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/model')!, 'deepseek-v4-pro').resolved).toEqual(['deepseek-v4-pro']);
-        expect(parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/snapshot')!, 'release-1').diagnostics).toEqual([]);
+        expect(parseCommandArguments(getCommandDefinition('/model')!, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(getCommandDefinition('/model')!, 'deepseek-v4-pro').resolved).toEqual(['deepseek-v4-pro']);
+        expect(parseCommandArguments(getCommandDefinition('/snapshot')!, 'release-1').diagnostics).toEqual([]);
     }
 
     @Test('review category: /review /diff keep tail variadic')
     reviewContracts() {
-        expect(parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/review')!, 'task-7').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/diff')!, '--staged src/a.ts').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/diff')!, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(getCommandDefinition('/review')!, 'task-7').diagnostics).toEqual([]);
+        expect(parseCommandArguments(getCommandDefinition('/diff')!, '--staged src/a.ts').diagnostics).toEqual([]);
+        expect(parseCommandArguments(getCommandDefinition('/diff')!, '').diagnostics).toEqual([]);
     }
 
     @Test('aliases resolve to canonical definition before parsing')
     aliasResolvesForParse() {
-        expect(getAgentConsoleCommandName('/exit')).toEqual('/exit');
-        expect(getAgentConsoleCommandDefinition('/q')).toBeUndefined();
-        expect(getAgentConsoleCommandDefinition('/x')).toBeUndefined();
-        expect(getAgentConsoleCommandDefinition('/quit')).toBeUndefined();
+        expect(getCommandName('/exit')).toEqual('/exit');
+        expect(getCommandDefinition('/q')).toBeUndefined();
+        expect(getCommandDefinition('/x')).toBeUndefined();
+        expect(getCommandDefinition('/quit')).toBeUndefined();
     }
 
     @Test('session nav: /session /new /tools accept an optional value')
     sessionNavClusterSingleIdContracts() {
-        const session = getAgentConsoleCommandDefinition('/session')!;
-        expect(parseAgentConsoleCommandArguments(session, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(session, 'sess-123').resolved).toEqual(['sess-123']);
-        expect(parseAgentConsoleCommandArguments(session, 'a b').diagnostics[0].code).toEqual('extra');
+        const session = getCommandDefinition('/session')!;
+        expect(parseCommandArguments(session, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(session, 'sess-123').resolved).toEqual(['sess-123']);
+        expect(parseCommandArguments(session, 'a b').diagnostics[0].code).toEqual('extra');
 
-        const fresh = getAgentConsoleCommandDefinition('/new')!;
-        expect(parseAgentConsoleCommandArguments(fresh, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(fresh, 'sess-456').resolved).toEqual(['sess-456']);
-        expect(parseAgentConsoleCommandArguments(fresh, 'a b').diagnostics[0].code).toEqual('extra');
+        const fresh = getCommandDefinition('/new')!;
+        expect(parseCommandArguments(fresh, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(fresh, 'sess-456').resolved).toEqual(['sess-456']);
+        expect(parseCommandArguments(fresh, 'a b').diagnostics[0].code).toEqual('extra');
 
-        const tools = getAgentConsoleCommandDefinition('/tools')!;
-        expect(parseAgentConsoleCommandArguments(tools, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(tools, 'bash').resolved).toEqual(['bash']);
-        expect(parseAgentConsoleCommandArguments(tools, 'compact web on').resolved).toEqual(['compact web on']);
+        const tools = getCommandDefinition('/tools')!;
+        expect(parseCommandArguments(tools, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(tools, 'bash').resolved).toEqual(['bash']);
+        expect(parseCommandArguments(tools, 'compact web on').resolved).toEqual(['compact web on']);
     }
 
     @Test('session nav: /approve /deny accept an optional id and /approve retry passes')
     approveDenyIdContracts() {
-        const approve = getAgentConsoleCommandDefinition('/approve')!;
-        expect(parseAgentConsoleCommandArguments(approve, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(approve, 'req-1').resolved).toEqual(['req-1']);
-        expect(parseAgentConsoleCommandArguments(approve, 'retry').resolved).toEqual(['retry']);
-        expect(parseAgentConsoleCommandArguments(approve, 'a b').diagnostics[0].code).toEqual('extra');
+        const approve = getCommandDefinition('/approve')!;
+        expect(parseCommandArguments(approve, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(approve, 'req-1').resolved).toEqual(['req-1']);
+        expect(parseCommandArguments(approve, 'retry').resolved).toEqual(['retry']);
+        expect(parseCommandArguments(approve, 'a b').diagnostics[0].code).toEqual('extra');
 
-        const deny = getAgentConsoleCommandDefinition('/deny')!;
-        expect(parseAgentConsoleCommandArguments(deny, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(deny, 'req-2').resolved).toEqual(['req-2']);
-        expect(parseAgentConsoleCommandArguments(deny, 'a b').diagnostics[0].code).toEqual('extra');
+        const deny = getCommandDefinition('/deny')!;
+        expect(parseCommandArguments(deny, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(deny, 'req-2').resolved).toEqual(['req-2']);
+        expect(parseCommandArguments(deny, 'a b').diagnostics[0].code).toEqual('extra');
     }
 
     @Test('session nav: /title accepts a variadic name preserving set/list/unset verbs')
     titleVariadicContracts() {
-        const title = getAgentConsoleCommandDefinition('/title')!;
-        expect(parseAgentConsoleCommandArguments(title, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(title, 'my title').resolved).toEqual(['my title']);
-        expect(parseAgentConsoleCommandArguments(title, '"my title"').resolved).toEqual(['my title']);
-        expect(parseAgentConsoleCommandArguments(title, 'set model,context').resolved).toEqual(['set model,context']);
+        const title = getCommandDefinition('/title')!;
+        expect(parseCommandArguments(title, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(title, 'my title').resolved).toEqual(['my title']);
+        expect(parseCommandArguments(title, '"my title"').resolved).toEqual(['my title']);
+        expect(parseCommandArguments(title, 'set model,context').resolved).toEqual(['set model,context']);
     }
 
     @Test('session nav: /copy restricts to input/workspace/session/model enum')
     copyEnumTargetContracts() {
-        const copy = getAgentConsoleCommandDefinition('/copy')!;
-        expect(parseAgentConsoleCommandArguments(copy, '').diagnostics).toEqual([]);
+        const copy = getCommandDefinition('/copy')!;
+        expect(parseCommandArguments(copy, '').diagnostics).toEqual([]);
         ['input', 'workspace', 'session', 'model'].forEach(target => {
-            expect(parseAgentConsoleCommandArguments(copy, target).resolved).toEqual([target]);
+            expect(parseCommandArguments(copy, target).resolved).toEqual([target]);
         });
-        expect(parseAgentConsoleCommandArguments(copy, 'bogus').diagnostics[0].code).toEqual('invalid');
+        expect(parseCommandArguments(copy, 'bogus').diagnostics[0].code).toEqual('invalid');
     }
 
     @Test('delegation cluster: /delegation /usage /quality /compactions /compact /diagnostics /harness keep a variadic free-form tail')
     delegationClusterVariadicContracts() {
         ['/delegation', '/usage', '/quality', '/compactions', '/compact', '/diagnostics', '/harness'].forEach(name => {
-            const def = getAgentConsoleCommandDefinition(name)!;
-            expect(parseAgentConsoleCommandArguments(def, '').diagnostics).toEqual([]);
-            expect(parseAgentConsoleCommandArguments(def, 'tree sess-1 2').resolved).toEqual(['tree sess-1 2']);
-            expect(parseAgentConsoleCommandArguments(def, 'daily s1').resolved).toEqual(['daily s1']);
-            expect(parseAgentConsoleCommandArguments(def, '"quoted value"').resolved).toEqual(['quoted value']);
+            const def = getCommandDefinition(name)!;
+            expect(parseCommandArguments(def, '').diagnostics).toEqual([]);
+            expect(parseCommandArguments(def, 'tree sess-1 2').resolved).toEqual(['tree sess-1 2']);
+            expect(parseCommandArguments(def, 'daily s1').resolved).toEqual(['daily s1']);
+            expect(parseCommandArguments(def, '"quoted value"').resolved).toEqual(['quoted value']);
         });
-        const delegation = getAgentConsoleCommandDefinition('/delegation')!;
-        expect(parseAgentConsoleCommandArguments(delegation, 'tree').resolved).toEqual(['tree']);
-        expect(parseAgentConsoleCommandArguments(delegation, 'lineage s1').resolved).toEqual(['lineage s1']);
-        expect(parseAgentConsoleCommandArguments(delegation, 'mode explicit').resolved).toEqual(['mode explicit']);
-        expect(parseAgentConsoleCommandArguments(delegation, 'sess-filter').resolved).toEqual(['sess-filter']);
-        const quality = getAgentConsoleCommandDefinition('/quality')!;
-        expect(parseAgentConsoleCommandArguments(quality, 'list client-1').resolved).toEqual(['list client-1']);
-        expect(parseAgentConsoleCommandArguments(quality, 'trend client-2 7 30').resolved).toEqual(['trend client-2 7 30']);
-        const diagnostics = getAgentConsoleCommandDefinition('/diagnostics')!;
-        expect(parseAgentConsoleCommandArguments(diagnostics, 'list sid').resolved).toEqual(['list sid']);
-        const harness = getAgentConsoleCommandDefinition('/harness')!;
-        expect(parseAgentConsoleCommandArguments(harness, 'audit sid').resolved).toEqual(['audit sid']);
-        expect(parseAgentConsoleCommandArguments(harness, 'profile list').resolved).toEqual(['profile list']);
-        const compact = getAgentConsoleCommandDefinition('/compact')!;
-        expect(parseAgentConsoleCommandArguments(compact, 'too long').resolved).toEqual(['too long']);
+        const delegation = getCommandDefinition('/delegation')!;
+        expect(parseCommandArguments(delegation, 'tree').resolved).toEqual(['tree']);
+        expect(parseCommandArguments(delegation, 'lineage s1').resolved).toEqual(['lineage s1']);
+        expect(parseCommandArguments(delegation, 'mode explicit').resolved).toEqual(['mode explicit']);
+        expect(parseCommandArguments(delegation, 'sess-filter').resolved).toEqual(['sess-filter']);
+        const quality = getCommandDefinition('/quality')!;
+        expect(parseCommandArguments(quality, 'list client-1').resolved).toEqual(['list client-1']);
+        expect(parseCommandArguments(quality, 'trend client-2 7 30').resolved).toEqual(['trend client-2 7 30']);
+        const diagnostics = getCommandDefinition('/diagnostics')!;
+        expect(parseCommandArguments(diagnostics, 'list sid').resolved).toEqual(['list sid']);
+        const harness = getCommandDefinition('/harness')!;
+        expect(parseCommandArguments(harness, 'audit sid').resolved).toEqual(['audit sid']);
+        expect(parseCommandArguments(harness, 'profile list').resolved).toEqual(['profile list']);
+        const compact = getCommandDefinition('/compact')!;
+        expect(parseCommandArguments(compact, 'too long').resolved).toEqual(['too long']);
     }
 
     @Test('core mode/toggle cluster: /vim /plan /archetype /experimental /keymap /permissions get precise contracts')
     coreModeClusterContracts() {
-        const vim = getAgentConsoleCommandDefinition('/vim')!;
-        expect(parseAgentConsoleCommandArguments(vim, '').diagnostics).toEqual([]);
+        const vim = getCommandDefinition('/vim')!;
+        expect(parseCommandArguments(vim, '').diagnostics).toEqual([]);
         ['on', 'off', '1', '0', 'true', 'false'].forEach(mode => {
-            expect(parseAgentConsoleCommandArguments(vim, mode).resolved).toEqual([mode]);
+            expect(parseCommandArguments(vim, mode).resolved).toEqual([mode]);
         });
-        expect(parseAgentConsoleCommandArguments(vim, 'maybe').diagnostics[0].code).toEqual('invalid');
+        expect(parseCommandArguments(vim, 'maybe').diagnostics[0].code).toEqual('invalid');
 
-        const plan = getAgentConsoleCommandDefinition('/plan')!;
-        expect(parseAgentConsoleCommandArguments(plan, 'off').resolved).toEqual(['off']);
-        expect(parseAgentConsoleCommandArguments(plan, 'maybe').diagnostics[0].code).toEqual('invalid');
+        const plan = getCommandDefinition('/plan')!;
+        expect(parseCommandArguments(plan, 'off').resolved).toEqual(['off']);
+        expect(parseCommandArguments(plan, 'maybe').diagnostics[0].code).toEqual('invalid');
 
-        const archetype = getAgentConsoleCommandDefinition('/archetype')!;
-        expect(parseAgentConsoleCommandArguments(archetype, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(archetype, 'build').resolved).toEqual(['build']);
+        const archetype = getCommandDefinition('/archetype')!;
+        expect(parseCommandArguments(archetype, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(archetype, 'build').resolved).toEqual(['build']);
 
-        const keymap = getAgentConsoleCommandDefinition('/keymap')!;
-        expect(parseAgentConsoleCommandArguments(keymap, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(keymap, 'list').resolved).toEqual(['list']);
-        expect(parseAgentConsoleCommandArguments(keymap, 'global set ctrl+c copy').resolved).toEqual(['global set ctrl+c copy']);
+        const keymap = getCommandDefinition('/keymap')!;
+        expect(parseCommandArguments(keymap, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(keymap, 'list').resolved).toEqual(['list']);
+        expect(parseCommandArguments(keymap, 'global set ctrl+c copy').resolved).toEqual(['global set ctrl+c copy']);
 
-        const permissions = getAgentConsoleCommandDefinition('/permissions')!;
-        expect(parseAgentConsoleCommandArguments(permissions, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(permissions, 'status').resolved).toEqual(['status']);
-        expect(parseAgentConsoleCommandArguments(permissions, 'readonly on').resolved).toEqual(['readonly', 'on']);
-        expect(parseAgentConsoleCommandArguments(permissions, 'sandbox default').resolved).toEqual(['sandbox', 'default']);
-        expect(parseAgentConsoleCommandArguments(permissions, 'level auto').resolved).toEqual(['level', 'auto']);
-        expect(parseAgentConsoleCommandArguments(permissions, 'bogus on').diagnostics[0].code).toEqual('invalid');
+        const permissions = getCommandDefinition('/permissions')!;
+        expect(parseCommandArguments(permissions, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(permissions, 'status').resolved).toEqual(['status']);
+        expect(parseCommandArguments(permissions, 'readonly on').resolved).toEqual(['readonly', 'on']);
+        expect(parseCommandArguments(permissions, 'sandbox default').resolved).toEqual(['sandbox', 'default']);
+        expect(parseCommandArguments(permissions, 'level auto').resolved).toEqual(['level', 'auto']);
+        expect(parseCommandArguments(permissions, 'bogus on').diagnostics[0].code).toEqual('invalid');
     }
 
     @Test('session-tools cluster: /git-snapshots /export /cd /init /ssh get precise contracts')
     sessionToolsClusterContracts() {
-        const gitSnapshots = getAgentConsoleCommandDefinition('/git-snapshots')!;
-        expect(parseAgentConsoleCommandArguments(gitSnapshots, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(gitSnapshots, 'list').resolved).toEqual(['list']);
-        expect(parseAgentConsoleCommandArguments(gitSnapshots, 'diff msg-1').resolved).toEqual(['diff', 'msg-1']);
-        expect(parseAgentConsoleCommandArguments(gitSnapshots, 'revert m1').resolved).toEqual(['revert', 'm1']);
-        expect(parseAgentConsoleCommandArguments(gitSnapshots, 'restore m1').resolved).toEqual(['restore', 'm1']);
-        expect(parseAgentConsoleCommandArguments(gitSnapshots, 'unrevert').resolved).toEqual(['unrevert']);
-        expect(parseAgentConsoleCommandArguments(gitSnapshots, 'ls').diagnostics[0].code).toEqual('invalid');
-        expect(parseAgentConsoleCommandArguments(gitSnapshots, 'bogus').diagnostics[0].code).toEqual('invalid');
+        const gitSnapshots = getCommandDefinition('/git-snapshots')!;
+        expect(parseCommandArguments(gitSnapshots, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(gitSnapshots, 'list').resolved).toEqual(['list']);
+        expect(parseCommandArguments(gitSnapshots, 'diff msg-1').resolved).toEqual(['diff', 'msg-1']);
+        expect(parseCommandArguments(gitSnapshots, 'revert m1').resolved).toEqual(['revert', 'm1']);
+        expect(parseCommandArguments(gitSnapshots, 'restore m1').resolved).toEqual(['restore', 'm1']);
+        expect(parseCommandArguments(gitSnapshots, 'unrevert').resolved).toEqual(['unrevert']);
+        expect(parseCommandArguments(gitSnapshots, 'ls').diagnostics[0].code).toEqual('invalid');
+        expect(parseCommandArguments(gitSnapshots, 'bogus').diagnostics[0].code).toEqual('invalid');
 
-        const exportDef = getAgentConsoleCommandDefinition('/export')!;
-        expect(parseAgentConsoleCommandArguments(exportDef, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(exportDef, 'jsonl').resolved).toEqual(['jsonl']);
-        expect(parseAgentConsoleCommandArguments(exportDef, 'jsonl sess-1 ./out.json').resolved).toEqual(['jsonl sess-1 ./out.json']);
-        expect(parseAgentConsoleCommandArguments(exportDef, '"quoted value"').resolved).toEqual(['quoted value']);
+        const exportDef = getCommandDefinition('/export')!;
+        expect(parseCommandArguments(exportDef, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(exportDef, 'jsonl').resolved).toEqual(['jsonl']);
+        expect(parseCommandArguments(exportDef, 'jsonl sess-1 ./out.json').resolved).toEqual(['jsonl sess-1 ./out.json']);
+        expect(parseCommandArguments(exportDef, '"quoted value"').resolved).toEqual(['quoted value']);
 
-        const cd = getAgentConsoleCommandDefinition('/cd')!;
-        expect(parseAgentConsoleCommandArguments(cd, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(cd, '/tmp').resolved).toEqual(['/tmp']);
-        expect(parseAgentConsoleCommandArguments(cd, 'my dir').resolved).toEqual(['my dir']);
-        expect(parseAgentConsoleCommandArguments(cd, '"my dir"').resolved).toEqual(['my dir']);
+        const cd = getCommandDefinition('/cd')!;
+        expect(parseCommandArguments(cd, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(cd, '/tmp').resolved).toEqual(['/tmp']);
+        expect(parseCommandArguments(cd, 'my dir').resolved).toEqual(['my dir']);
+        expect(parseCommandArguments(cd, '"my dir"').resolved).toEqual(['my dir']);
 
-        const init = getAgentConsoleCommandDefinition('/init')!;
-        expect(parseAgentConsoleCommandArguments(init, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(init, '--force').resolved).toEqual(['--force']);
-        expect(parseAgentConsoleCommandArguments(init, 'garbage').diagnostics[0].code).toEqual('invalid');
+        const init = getCommandDefinition('/init')!;
+        expect(parseCommandArguments(init, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(init, '--force').resolved).toEqual(['--force']);
+        expect(parseCommandArguments(init, 'garbage').diagnostics[0].code).toEqual('invalid');
 
-        const ssh = getAgentConsoleCommandDefinition('/ssh')!;
-        expect(parseAgentConsoleCommandArguments(ssh, '').diagnostics).toEqual([]);
+        const ssh = getCommandDefinition('/ssh')!;
+        expect(parseCommandArguments(ssh, '').diagnostics).toEqual([]);
         ['list', 'ls', 'help', '?'].forEach(action => {
-            expect(parseAgentConsoleCommandArguments(ssh, action).resolved).toEqual([action]);
+            expect(parseCommandArguments(ssh, action).resolved).toEqual([action]);
         });
-        expect(parseAgentConsoleCommandArguments(ssh, 'connect web').resolved).toEqual(['connect', 'web']);
-        expect(parseAgentConsoleCommandArguments(ssh, 'disconnect web').resolved).toEqual(['disconnect', 'web']);
-        expect(parseAgentConsoleCommandArguments(ssh, 'shell web').resolved).toEqual(['shell', 'web']);
-        expect(parseAgentConsoleCommandArguments(ssh, 'forward web 127.0.0.1 3306').resolved).toEqual(['forward', 'web 127.0.0.1 3306']);
-        expect(parseAgentConsoleCommandArguments(ssh, 'bogus').diagnostics[0].code).toEqual('invalid');
+        expect(parseCommandArguments(ssh, 'connect web').resolved).toEqual(['connect', 'web']);
+        expect(parseCommandArguments(ssh, 'disconnect web').resolved).toEqual(['disconnect', 'web']);
+        expect(parseCommandArguments(ssh, 'shell web').resolved).toEqual(['shell', 'web']);
+        expect(parseCommandArguments(ssh, 'forward web 127.0.0.1 3306').resolved).toEqual(['forward', 'web 127.0.0.1 3306']);
+        expect(parseCommandArguments(ssh, 'bogus').diagnostics[0].code).toEqual('invalid');
     }
 
     @Test('final cluster: /ide /attach accept a variadic free-form tail')
     finalClusterVariadicFreeFormContracts() {
-        const ide = getAgentConsoleCommandDefinition('/ide')!;
-        expect(parseAgentConsoleCommandArguments(ide, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(ide, 'refresh').resolved).toEqual(['refresh']);
-        expect(parseAgentConsoleCommandArguments(ide, 'detach').resolved).toEqual(['detach']);
-        expect(parseAgentConsoleCommandArguments(ide, 'what file is active').resolved).toEqual(['what file is active']);
+        const ide = getCommandDefinition('/ide')!;
+        expect(parseCommandArguments(ide, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(ide, 'refresh').resolved).toEqual(['refresh']);
+        expect(parseCommandArguments(ide, 'detach').resolved).toEqual(['detach']);
+        expect(parseCommandArguments(ide, 'what file is active').resolved).toEqual(['what file is active']);
 
-        const attach = getAgentConsoleCommandDefinition('/attach')!;
-        expect(parseAgentConsoleCommandArguments(attach, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(attach, 'cat.png').resolved).toEqual(['cat.png']);
-        expect(parseAgentConsoleCommandArguments(attach, 'clear').resolved).toEqual(['clear']);
-        expect(parseAgentConsoleCommandArguments(attach, '"cat photo.png"').resolved).toEqual(['cat photo.png']);
+        const attach = getCommandDefinition('/attach')!;
+        expect(parseCommandArguments(attach, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(attach, 'cat.png').resolved).toEqual(['cat.png']);
+        expect(parseCommandArguments(attach, 'clear').resolved).toEqual(['clear']);
+        expect(parseCommandArguments(attach, '"cat photo.png"').resolved).toEqual(['cat photo.png']);
     }
 
     @Test('final cluster: /jobs /tasks /retry /rollback accept a single optional task id')
     finalClusterSingleTaskIdContracts() {
         ['/jobs', '/tasks', '/retry', '/rollback'].forEach(name => {
-            const def = getAgentConsoleCommandDefinition(name)!;
-            expect(parseAgentConsoleCommandArguments(def, '').diagnostics).toEqual([]);
-            expect(parseAgentConsoleCommandArguments(def, 'task-1').resolved).toEqual(['task-1']);
-            expect(parseAgentConsoleCommandArguments(def, 'task-1 extra').diagnostics[0].code).toEqual('extra');
+            const def = getCommandDefinition(name)!;
+            expect(parseCommandArguments(def, '').diagnostics).toEqual([]);
+            expect(parseCommandArguments(def, 'task-1').resolved).toEqual(['task-1']);
+            expect(parseCommandArguments(def, 'task-1 extra').diagnostics[0].code).toEqual('extra');
         });
     }
 
     @Test('final cluster: /memories validates its verb enum then joins the tail')
     finalClusterMemoriesContracts() {
-        const memories = getAgentConsoleCommandDefinition('/memories')!;
-        expect(parseAgentConsoleCommandArguments(memories, '').diagnostics).toEqual([]);
+        const memories = getCommandDefinition('/memories')!;
+        expect(parseCommandArguments(memories, '').diagnostics).toEqual([]);
         ['list', 'injected', 'add', 'remove', 'rm', 'on', 'off'].forEach(v =>
-            expect(parseAgentConsoleCommandArguments(memories, v).diagnostics).toEqual([]));
-        expect(parseAgentConsoleCommandArguments(memories, 'add language=TypeScript').resolved).toEqual(['add', 'language=TypeScript']);
-        expect(parseAgentConsoleCommandArguments(memories, 'remove language').resolved).toEqual(['remove', 'language']);
-        expect(parseAgentConsoleCommandArguments(memories, 'maybe').diagnostics[0].code).toEqual('invalid');
+            expect(parseCommandArguments(memories, v).diagnostics).toEqual([]));
+        expect(parseCommandArguments(memories, 'add language=TypeScript').resolved).toEqual(['add', 'language=TypeScript']);
+        expect(parseCommandArguments(memories, 'remove language').resolved).toEqual(['remove', 'language']);
+        expect(parseCommandArguments(memories, 'maybe').diagnostics[0].code).toEqual('invalid');
     }
 
     @Test('final cluster: /goal keeps a variadic free-form tail')
     finalClusterGoalContracts() {
-        const goal = getAgentConsoleCommandDefinition('/goal')!;
-        expect(parseAgentConsoleCommandArguments(goal, '').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(goal, 'create Release | Ship version 1 | tests pass; build clean').resolved)
+        const goal = getCommandDefinition('/goal')!;
+        expect(parseCommandArguments(goal, '').diagnostics).toEqual([]);
+        expect(parseCommandArguments(goal, 'create Release | Ship version 1 | tests pass; build clean').resolved)
             .toEqual(['create Release | Ship version 1 | tests pass; build clean']);
-        expect(parseAgentConsoleCommandArguments(goal, 'show').resolved).toEqual(['show']);
-        expect(parseAgentConsoleCommandArguments(goal, 'goal-1').resolved).toEqual(['goal-1']);
+        expect(parseCommandArguments(goal, 'show').resolved).toEqual(['show']);
+        expect(parseCommandArguments(goal, 'goal-1').resolved).toEqual(['goal-1']);
     }
 
     @Test('final cluster: /ps validates its verb enum (show/stop/undo + filters) and joins the tail')
     finalClusterPsContracts() {
-        const ps = getAgentConsoleCommandDefinition('/ps')!;
-        expect(parseAgentConsoleCommandArguments(ps, '').diagnostics).toEqual([]);
+        const ps = getCommandDefinition('/ps')!;
+        expect(parseCommandArguments(ps, '').diagnostics).toEqual([]);
         ['show', 'stop', 'undo', 'current', 'all', 'running', 'completed', 'failed', 'cancelled'].forEach(v =>
-            expect(parseAgentConsoleCommandArguments(ps, v).diagnostics).toEqual([]));
-        expect(parseAgentConsoleCommandArguments(ps, 'stop bg-1 bg-2').resolved).toEqual(['stop', 'bg-1 bg-2']);
-        expect(parseAgentConsoleCommandArguments(ps, 'list').diagnostics[0].code).toEqual('invalid');
+            expect(parseCommandArguments(ps, v).diagnostics).toEqual([]));
+        expect(parseCommandArguments(ps, 'stop bg-1 bg-2').resolved).toEqual(['stop', 'bg-1 bg-2']);
+        expect(parseCommandArguments(ps, 'list').diagnostics[0].code).toEqual('invalid');
     }
 
     @Test('registry to handler coverage: every definition resolves a parseable contract')
     registryCoverage() {
         // Every command with an args schema must parse a representative value without crashing,
-        // and formatAgentConsoleCommandArgumentTemplate must render for schema'd commands.
+        // and formatCommandArgumentTemplate must render for schema'd commands.
         const { AGENT_CONSOLE_COMMAND_DEFINITIONS } = require('../src');
         AGENT_CONSOLE_COMMAND_DEFINITIONS.forEach((def: any) => {
-            expect(() => parseAgentConsoleCommandArguments(def, '')).not.toThrow();
+            expect(() => parseCommandArguments(def, '')).not.toThrow();
             if (def.args?.length) {
-                expect(formatAgentConsoleCommandArgumentTemplate(def)).toBeTruthy();
+                expect(formatCommandArgumentTemplate(def)).toBeTruthy();
             }
         });
     }
 
     @Test('registry definitions and handlers map 1:1 (no defined-without-handler, no handler-without-definition)')
     registryHandlerBidirectionalCoverage() {
-        const { AGENT_CONSOLE_COMMAND_DEFINITIONS } = require('../src/AgentConsoleCommandRegistry');
-        const { COMMAND_HANDLERS } = require('../src/AgentConsoleCommandHandlers');
+        const { AGENT_CONSOLE_COMMAND_DEFINITIONS } = require('../src/CommandRegistry');
+        const { COMMAND_HANDLERS } = require('../src/CommandHandlers');
         const defNames = AGENT_CONSOLE_COMMAND_DEFINITIONS.map((def: any) => def.name);
         const handlerNames = Object.keys(COMMAND_HANDLERS);
         const aliases = new Set(
@@ -657,7 +657,7 @@ export class P282DraftRetryConsistencyTest {
 
     @Test('handlers consume parsedArgs.resolved over raw args when meta carries the parse')
     async handlerPrefersCanonicalArgs() {
-        const { COMMAND_HANDLERS } = require('../src/AgentConsoleCommandHandlers');
+        const { COMMAND_HANDLERS } = require('../src/CommandHandlers');
         let received: string | undefined;
         const ctx = {
             runTimelineModeCommand: async (arg: string) => { received = arg; return true; }
@@ -672,7 +672,7 @@ export class P282DraftRetryConsistencyTest {
 
     @Test('handlers fall back to raw args when meta lacks parsedArgs (direct invocation)')
     async handlerRawFallback() {
-        const { COMMAND_HANDLERS } = require('../src/AgentConsoleCommandHandlers');
+        const { COMMAND_HANDLERS } = require('../src/CommandHandlers');
         let received: string | undefined;
         const ctx = {
             runTimelineModeCommand: async (arg: string) => { received = arg; return true; }
@@ -683,7 +683,7 @@ export class P282DraftRetryConsistencyTest {
 
     @Test('handlers consume resolved args for /editor /stash /apps /skills /mcp /plugins /voice')
     async inputClusterHandlersConsumeCanonicalArgs() {
-        const { COMMAND_HANDLERS } = require('../src/AgentConsoleCommandHandlers');
+        const { COMMAND_HANDLERS } = require('../src/CommandHandlers');
         const received: string[] = [];
         const ctx = {
             runEditorCommand: async (arg: string) => { received.push(`editor:${arg}`); return true; },
@@ -718,7 +718,7 @@ export class P282DraftRetryConsistencyTest {
 
     @Test('handlers consume resolved args for /fork /side /sections /unshare')
     async sessionClusterHandlersConsumeCanonicalArgs() {
-        const { COMMAND_HANDLERS } = require('../src/AgentConsoleCommandHandlers');
+        const { COMMAND_HANDLERS } = require('../src/CommandHandlers');
         const received: string[] = [];
         const ctx = {
             isTurnInProgress: () => false,
@@ -770,7 +770,7 @@ export class P282DraftRetryConsistencyTest {
 
     @Test('session-cluster handlers fall back to raw args without parsedArgs')
     async sessionClusterHandlerRawFallback() {
-        const { COMMAND_HANDLERS } = require('../src/AgentConsoleCommandHandlers');
+        const { COMMAND_HANDLERS } = require('../src/CommandHandlers');
         const received: string[] = [];
         const ctx = {
             isTurnInProgress: () => false,
@@ -810,7 +810,7 @@ export class P282DraftRetryConsistencyTest {
 
     @Test('input-cluster handlers fall back to raw args without parsedArgs')
     async inputClusterHandlerRawFallback() {
-        const { COMMAND_HANDLERS } = require('../src/AgentConsoleCommandHandlers');
+        const { COMMAND_HANDLERS } = require('../src/CommandHandlers');
         let received: string | undefined;
         const ctx = {
             runStashCommand: async (arg: string) => { received = arg; return true; }
@@ -826,7 +826,7 @@ export class P282DraftRetryConsistencyTest {
 
     @Test('session-nav handlers consume resolved args for /session /new /title /approve /deny /copy /tools')
     async sessionNavClusterHandlersConsumeCanonicalArgs() {
-        const { COMMAND_HANDLERS } = require('../src/AgentConsoleCommandHandlers');
+        const { COMMAND_HANDLERS } = require('../src/CommandHandlers');
         const received: string[] = [];
         const ctx = {
             isTurnInProgress: () => false,
@@ -897,7 +897,7 @@ export class P282DraftRetryConsistencyTest {
 
     @Test('session-nav handlers fall back to raw args without parsedArgs')
     async sessionNavClusterHandlerRawFallback() {
-        const { COMMAND_HANDLERS } = require('../src/AgentConsoleCommandHandlers');
+        const { COMMAND_HANDLERS } = require('../src/CommandHandlers');
         const received: string[] = [];
         const ctx = {
             isTurnInProgress: () => false,
@@ -961,7 +961,7 @@ export class P282DraftRetryConsistencyTest {
 
     @Test('delegation-cluster handlers consume resolved args')
     async delegationClusterHandlersConsumeCanonicalArgs() {
-        const { COMMAND_HANDLERS } = require('../src/AgentConsoleCommandHandlers');
+        const { COMMAND_HANDLERS } = require('../src/CommandHandlers');
         const received: string[] = [];
         const ctx = {
             isTurnInProgress: () => false,
@@ -983,7 +983,7 @@ export class P282DraftRetryConsistencyTest {
             openTurnDiagnosticsTrend: async (sid?: string, b?: number, m?: number) => { received.push(`diagnostics-trend:${sid}:${b}:${m}`); return true; },
             openDelegationTree: async (sid?: string, status?: string, depth?: number) => { received.push(`tree:${sid ?? ''}:${status ?? ''}:${depth ?? ''}`); return true; },
             openDelegationLineage: async (sid?: string) => { received.push(`lineage:${sid}`); return true; },
-            runDelegationModeCommand: async (cmd: string) => { received.push(`mode:${cmd}`); return true; },
+            runAgentDelegationModeCommand: async (cmd: string) => { received.push(`mode:${cmd}`); return true; },
             openDelegationList: async (sid?: string) => { received.push(`delegation-list:${sid}`); return true; },
             openHarnessAudit: async (sid?: string) => { received.push(`audit:${sid}`); return true; },
             openHarnessProfile: async (s?: string) => { received.push(`profile:${s}`); return true; },
@@ -1031,7 +1031,7 @@ export class P282DraftRetryConsistencyTest {
 
     @Test('delegation-cluster handlers fall back to raw args without parsedArgs')
     async delegationClusterHandlerRawFallback() {
-        const { COMMAND_HANDLERS } = require('../src/AgentConsoleCommandHandlers');
+        const { COMMAND_HANDLERS } = require('../src/CommandHandlers');
         const received: string[] = [];
         const ctx = {
             isTurnInProgress: () => false,
@@ -1053,7 +1053,7 @@ export class P282DraftRetryConsistencyTest {
             openTurnDiagnosticsTrend: async (sid?: string, b?: number, m?: number) => { received.push(`diagnostics-trend:${sid}:${b}:${m}`); return true; },
             openDelegationTree: async (sid?: string, status?: string, depth?: number) => { received.push(`tree:${sid ?? ''}:${status ?? ''}:${depth ?? ''}`); return true; },
             openDelegationLineage: async (sid?: string) => { received.push(`lineage:${sid}`); return true; },
-            runDelegationModeCommand: async (cmd: string) => { received.push(`mode:${cmd}`); return true; },
+            runAgentDelegationModeCommand: async (cmd: string) => { received.push(`mode:${cmd}`); return true; },
             openDelegationList: async (sid?: string) => { received.push(`delegation-list:${sid}`); return true; },
             openHarnessAudit: async (sid?: string) => { received.push(`audit:${sid}`); return true; },
             openHarnessProfile: async (s?: string) => { received.push(`profile:${s}`); return true; },
@@ -1093,7 +1093,7 @@ export class P282DraftRetryConsistencyTest {
 
     @Test('core-mode handlers consume resolved args for /vim /plan /archetype /keymap /permissions')
     async coreModeClusterHandlersConsumeCanonicalArgs() {
-        const { COMMAND_HANDLERS } = require('../src/AgentConsoleCommandHandlers');
+        const { COMMAND_HANDLERS } = require('../src/CommandHandlers');
         const received: string[] = [];
         const ctx = {
             isTurnInProgress: () => false,
@@ -1123,7 +1123,7 @@ export class P282DraftRetryConsistencyTest {
 
     @Test('core-mode handlers fall back to raw args without parsedArgs')
     async coreModeClusterHandlerRawFallback() {
-        const { COMMAND_HANDLERS } = require('../src/AgentConsoleCommandHandlers');
+        const { COMMAND_HANDLERS } = require('../src/CommandHandlers');
         const received: string[] = [];
         const ctx = {
             isTurnInProgress: () => false,
@@ -1149,7 +1149,7 @@ export class P282DraftRetryConsistencyTest {
 
     @Test('session-tools handlers consume resolved args for /git-snapshots /export /cd /init /ssh')
     async sessionToolsHandlersConsumeCanonicalArgs() {
-        const { COMMAND_HANDLERS } = require('../src/AgentConsoleCommandHandlers');
+        const { COMMAND_HANDLERS } = require('../src/CommandHandlers');
         const received: string[] = [];
         const ctx = {
             isTurnInProgress: () => false,
@@ -1180,7 +1180,7 @@ export class P282DraftRetryConsistencyTest {
 
     @Test('session-tools handlers fall back to raw args without parsedArgs')
     async sessionToolsHandlerRawFallback() {
-        const { COMMAND_HANDLERS } = require('../src/AgentConsoleCommandHandlers');
+        const { COMMAND_HANDLERS } = require('../src/CommandHandlers');
         const received: string[] = [];
         const ctx = {
             isTurnInProgress: () => false,
@@ -1218,7 +1218,7 @@ export class P282DraftRetryConsistencyTest {
 
     @Test('final-cluster handlers consume resolved args for /ide /attach /jobs /tasks /memories /goal /retry /rollback /ps')
     async finalClusterHandlersConsumeCanonicalArgs() {
-        const { COMMAND_HANDLERS } = require('../src/AgentConsoleCommandHandlers');
+        const { COMMAND_HANDLERS } = require('../src/CommandHandlers');
         const received: string[] = [];
         const ctx = {
             isTurnInProgress: () => false,
@@ -1267,7 +1267,7 @@ export class P282DraftRetryConsistencyTest {
 
     @Test('final-cluster handlers fall back to raw args without parsedArgs')
     async finalClusterHandlerRawFallback() {
-        const { COMMAND_HANDLERS } = require('../src/AgentConsoleCommandHandlers');
+        const { COMMAND_HANDLERS } = require('../src/CommandHandlers');
         const received: string[] = [];
         const ctx = {
             isTurnInProgress: () => false,

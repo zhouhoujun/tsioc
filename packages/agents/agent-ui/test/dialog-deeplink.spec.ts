@@ -7,9 +7,9 @@ import expect = require('expect');
 import { Suite, Test, Before, After } from '@tsdi/unit';
 import { JSDOM } from 'jsdom';
 
-import { AgentConsoleSessionState } from '../src';
-import { openTextOverlay } from '../src/AgentConsoleOverlayState';
-import { mountAgentWebConsole } from '../web-console';
+import { AgentSessionState } from '../src';
+import { openTextOverlay } from '../src/OverlayState';
+import { mountWebConsole } from '../web-console';
 import { FakeAgentGateway } from '../harness/FakeAgentGateway';
 
 async function waitUntil(predicate: () => boolean, timeoutMs = 8000, intervalMs = 25): Promise<void> {
@@ -58,11 +58,11 @@ export class DialogDeepLinkTest {
     @Test('?dialog=help opens the help route and not the /dialog wrapper')
     async deepLinkOpensRoute() {
         const gateway = new FakeAgentGateway({ sessionId: 'session-A' });
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         // Attach the handler synchronously: bootstrap may reject before the
         // finally block awaits, which would otherwise surface as an unhandled
         // rejection (visible when specs run in a different order/shard).
-        const mountedPromise = mountAgentWebConsole({
+        const mountedPromise = mountWebConsole({
             baseUrl: gateway.clientBaseUrl,
             sessionId: 'session-A',
             fetchImpl: gateway.createFetchImpl(),
@@ -100,12 +100,12 @@ export class DialogDeepLinkTest {
     @Test('the wheel scrolls an open text dialog instead of the transcript')
     async wheelScrollsTextDialog() {
         const gateway = new FakeAgentGateway({ sessionId: 'session-A' });
-        const mounted = await mountAgentWebConsole({
+        const mounted = await mountWebConsole({
             baseUrl: gateway.clientBaseUrl,
             sessionId: 'session-A',
             fetchImpl: gateway.createFetchImpl(),
             mount: this.dom.window.document.getElementById('agent-console') as HTMLElement,
-            state: new AgentConsoleSessionState(),
+            state: new AgentSessionState(),
             pwa: false,
             workspace: ''
         });
@@ -128,12 +128,12 @@ export class DialogDeepLinkTest {
     @Test('the wheel moves a blocking select dialog selection')
     async wheelMovesDialogSelection() {
         const gateway = new FakeAgentGateway({ sessionId: 'session-A' });
-        const mounted = await mountAgentWebConsole({
+        const mounted = await mountWebConsole({
             baseUrl: gateway.clientBaseUrl,
             sessionId: 'session-A',
             fetchImpl: gateway.createFetchImpl(),
             mount: this.dom.window.document.getElementById('agent-console') as HTMLElement,
-            state: new AgentConsoleSessionState(),
+            state: new AgentSessionState(),
             pwa: false,
             workspace: ''
         });
@@ -160,12 +160,12 @@ export class DialogDeepLinkTest {
     @Test('escape from a web text dialog restores its parent dialog')
     async escapeRestoresParent() {
         const gateway = new FakeAgentGateway({ sessionId: 'session-A' });
-        const mounted = await mountAgentWebConsole({
+        const mounted = await mountWebConsole({
             baseUrl: gateway.clientBaseUrl,
             sessionId: 'session-A',
             fetchImpl: gateway.createFetchImpl(),
             mount: this.dom.window.document.getElementById('agent-console') as HTMLElement,
-            state: new AgentConsoleSessionState(),
+            state: new AgentSessionState(),
             pwa: false,
             workspace: ''
         });
@@ -187,12 +187,12 @@ export class DialogDeepLinkTest {
     @Test('approval and question panels share the dialog shell semantics')
     async modalShellClasses() {
         const gateway = new FakeAgentGateway({ sessionId: 'session-A' });
-        const mounted = await mountAgentWebConsole({
+        const mounted = await mountWebConsole({
             baseUrl: gateway.clientBaseUrl,
             sessionId: 'session-A',
             fetchImpl: gateway.createFetchImpl(),
             mount: this.dom.window.document.getElementById('agent-console') as HTMLElement,
-            state: new AgentConsoleSessionState(),
+            state: new AgentSessionState(),
             pwa: false,
             workspace: ''
         });
@@ -235,12 +235,12 @@ export class DialogDeepLinkTest {
     @Test('pending questions answer via digits and Enter in the browser')
     async questionAnswerKeys() {
         const gateway = new FakeAgentGateway({ sessionId: 'session-A' });
-        const mounted = await mountAgentWebConsole({
+        const mounted = await mountWebConsole({
             baseUrl: gateway.clientBaseUrl,
             sessionId: 'session-A',
             fetchImpl: gateway.createFetchImpl(),
             mount: this.dom.window.document.getElementById('agent-console') as HTMLElement,
-            state: new AgentConsoleSessionState(),
+            state: new AgentSessionState(),
             pwa: false,
             workspace: ''
         });
@@ -282,12 +282,12 @@ export class DialogDeepLinkTest {
     @Test('approval decision keys work from the web composer')
     async approvalDecisionKeys() {
         const gateway = new FakeAgentGateway({ sessionId: 'session-A' });
-        const mounted = await mountAgentWebConsole({
+        const mounted = await mountWebConsole({
             baseUrl: gateway.clientBaseUrl,
             sessionId: 'session-A',
             fetchImpl: gateway.createFetchImpl(),
             mount: this.dom.window.document.getElementById('agent-console') as HTMLElement,
-            state: new AgentConsoleSessionState(),
+            state: new AgentSessionState(),
             pwa: false,
             workspace: ''
         });
@@ -330,12 +330,12 @@ export class DialogDeepLinkTest {
     @Test('PageUp pages the transcript unless a panel or draft owns it')
     async pageKeysOwnership() {
         const gateway = new FakeAgentGateway({ sessionId: 'session-A' });
-        const mounted = await mountAgentWebConsole({
+        const mounted = await mountWebConsole({
             baseUrl: gateway.clientBaseUrl,
             sessionId: 'session-A',
             fetchImpl: gateway.createFetchImpl(),
             mount: this.dom.window.document.getElementById('agent-console') as HTMLElement,
-            state: new AgentConsoleSessionState(),
+            state: new AgentSessionState(),
             pwa: false,
             workspace: ''
         });
@@ -364,8 +364,8 @@ export class DialogDeepLinkTest {
     @Test('?dialog=<unknown> reports a toast instead of opening an empty dialog')
     async deepLinkUnknownRoute() {
         const gateway = new FakeAgentGateway({ sessionId: 'session-A' });
-        const state = new AgentConsoleSessionState();
-        const mountedPromise = mountAgentWebConsole({
+        const state = new AgentSessionState();
+        const mountedPromise = mountWebConsole({
             baseUrl: gateway.clientBaseUrl,
             sessionId: 'session-A',
             fetchImpl: gateway.createFetchImpl(),

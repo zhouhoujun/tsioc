@@ -1,13 +1,13 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleCommandOutputHistoryEntry, redactCommandExchangeRecord, redactCommandOutputEntry, redactCommandOutputSecret } from '../src/ui/CommandOutputHistory';
+import { AgentCommandOutputHistoryEntry, redactCommandExchangeRecord, redactCommandOutputEntry, redactCommandOutputSecret } from '../src/ui/CommandOutputHistory';
 import { CommandExchangeRecord } from '../src/memory/timeline-projection';
 
 @Suite('Command output history redaction (v19-B2)')
 export class CommandOutputHistoryRedactionSpec {
     @Test('redactCommandOutputEntry redacts secret-shaped text/command/argsSummary')
     redactsEntry() {
-        const entry: AgentConsoleCommandOutputHistoryEntry = {
+        const entry: AgentCommandOutputHistoryEntry = {
             id: 'o1',
             command: 'curl -H "Authorization: Bearer abc123"',
             text: 'token Bearer def456 and sk-abcdefghijkl123',
@@ -27,7 +27,7 @@ export class CommandOutputHistoryRedactionSpec {
 
     @Test('redactCommandOutputEntry returns the same entry when nothing to redact')
     noop() {
-        const entry: AgentConsoleCommandOutputHistoryEntry = {
+        const entry: AgentCommandOutputHistoryEntry = {
             id: 'o2',
             command: 'echo hi',
             text: 'plain result',
@@ -41,7 +41,7 @@ export class CommandOutputHistoryRedactionSpec {
 
     @Test('redactCommandOutputEntry preserves optional argsSummary as undefined')
     preservesUndefined() {
-        const entry: AgentConsoleCommandOutputHistoryEntry = {
+        const entry: AgentCommandOutputHistoryEntry = {
             id: 'o3',
             command: 'echo hi',
             text: 'plain',

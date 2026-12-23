@@ -5,13 +5,13 @@ import { ComponentsModule } from '@tsdi/components';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DOCUMENT } from '@tsdi/common';
 import { Router } from '@tsdi/components/router';
-import { AgentWebAutomationsPageComponent } from '../web/pages/automations.page';
-import { createAgentWebTranslator, setAgentWebDocumentTitle } from '../web/web-i18n';
-import { AgentWebAutomationsService, type AgentWebAutomation } from '../web-console/automations-data';
-import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
-import { AGENT_WEB_CONFIG } from '../web-console/web-config';
+import { WebAutomationsPageComponent } from '../web/pages/automations.page';
+import { createWebTranslator, setWebDocumentTitle } from '../web/web-i18n';
+import { WebAutomationsService, type WebAutomation } from '../web-console/automations-data';
+import { WebSessionCatalogService } from '../web-console/session-catalog';
+import { WEB_CONFIG } from '../web-console/web-config';
 
-const TASKS: AgentWebAutomation[] = [
+const TASKS: WebAutomation[] = [
     {
         id: 'job-1', sessionId: 's1', prompt: 'ping status', cronExpr: '5,35 * * * *', scheduleType: 'cron',
         nextRunAt: new Date(2026, 11, 13, 14, 5, 0).getTime(), runCount: 2
@@ -38,14 +38,14 @@ function serviceStub(overrides: Record<string, any> = {}) {
 }
 
 async function mountPage(service: any, catalog: any, dom: any, locale = 'en') {
-    return Application.run(AgentWebAutomationsPageComponent, {
+    return Application.run(WebAutomationsPageComponent, {
         deps: [ComponentsModule, HtmlTemplateModule],
         providers: [
             { provide: DOCUMENT, useValue: dom.window.document },
             { provide: Router, useValue: { navigateByUrl: async () => true } },
-            { provide: AgentWebAutomationsService, useValue: service },
-            { provide: AgentWebSessionCatalogService, useValue: catalog },
-            { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale } } }
+            { provide: WebAutomationsService, useValue: service },
+            { provide: WebSessionCatalogService, useValue: catalog },
+            { provide: WEB_CONFIG, useValue: { localeState: { locale } } }
         ]
     });
 }
@@ -69,7 +69,7 @@ function detailText(root: HTMLElement): string {
 }
 
 @Suite('web automations page')
-export class AgentWebAutomationsPageTest {
+export class WebAutomationsPageTest {
 
     @Test('lists gateway jobs and opens the selected job in the inspector')
     async listsJobs() {
@@ -90,7 +90,7 @@ export class AgentWebAutomationsPageTest {
         };
         const ctx = await mountPage(service, catalog, dom);
         try {
-            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebAutomationsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             expect(rowsOf(root).length).toEqual(3);
@@ -139,7 +139,7 @@ export class AgentWebAutomationsPageTest {
         const catalog = { list: async () => [{ id: 's1', projectId: 'ws', title: 'Seed' }], route: () => '/' };
         const ctx = await mountPage(service, catalog, dom);
         try {
-            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebAutomationsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             const row = rowsOf(root).find(item => item.getAttribute('data-automation-id') === 'job-1')!;
@@ -168,7 +168,7 @@ export class AgentWebAutomationsPageTest {
         const catalog = { list: async () => [], route: () => '/' };
         const ctx = await mountPage(service, catalog, dom);
         try {
-            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebAutomationsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
 
@@ -219,7 +219,7 @@ export class AgentWebAutomationsPageTest {
         const catalog = { list: async () => [{ id: 's2', projectId: 'ws', title: 'Night shift' }], route: () => '/' };
         const ctx = await mountPage(service, catalog, dom);
         try {
-            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebAutomationsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             const search = root.querySelector('.agent-web-automations-search') as HTMLInputElement;
@@ -257,7 +257,7 @@ export class AgentWebAutomationsPageTest {
         const catalog = { list: async () => [], route: () => '/' };
         const ctx = await mountPage(service, catalog, dom, 'zh-CN');
         try {
-            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebAutomationsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             const text = detailText(root);
@@ -291,7 +291,7 @@ export class AgentWebAutomationsPageTest {
         const catalog = { list: async () => [], route: () => '/' };
         const ctx = await mountPage(service, catalog, dom);
         try {
-            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebAutomationsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             rowsOf(root)[1].click();
@@ -316,7 +316,7 @@ export class AgentWebAutomationsPageTest {
         const catalog = { list: async () => [], route: () => '/' };
         const ctx = await mountPage(service, catalog, dom);
         try {
-            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebAutomationsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             rowsOf(root)[2].click();
@@ -339,7 +339,7 @@ export class AgentWebAutomationsPageTest {
         const catalog = { list: async () => [], route: () => '/' };
         const ctx = await mountPage(service, catalog, dom);
         try {
-            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebAutomationsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             rowsOf(root)[1].click();
@@ -357,7 +357,7 @@ export class AgentWebAutomationsPageTest {
             const failing = serviceStub({ list: async () => { throw new Error('Scheduler is not configured'); } });
             const ctx2 = await mountPage(failing.service, catalog, new JSDOM('<!doctype html><html><body></body></html>'));
             try {
-                const ref2 = ctx2.runners.getRef(AgentWebAutomationsPageComponent) as any;
+                const ref2 = ctx2.runners.getRef(WebAutomationsPageComponent) as any;
                 const root2 = ref2.hostView.rootNodes[0] as HTMLElement;
                 await settle();
                 expect((root2.textContent || '')).toContain('Scheduler is not configured');
@@ -377,7 +377,7 @@ export class AgentWebAutomationsPageTest {
         const catalog = { list: async () => [], route: () => '/' };
         const ctx = await mountPage(service, catalog, dom);
         try {
-            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebAutomationsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             const text = (root.textContent || '').replace(/\s+/g, ' ');
@@ -401,7 +401,7 @@ export class AgentWebAutomationsPageTest {
         try {
             await settle();
             expect(dom.window.document.title).toEqual('Automations · TSDI Agent');
-            setAgentWebDocumentTitle(createAgentWebTranslator('zh-CN'), 'automations');
+            setWebDocumentTitle(createWebTranslator('zh-CN'), 'automations');
             expect(dom.window.document.title).toEqual('定时任务 · TSDI Agent');
         } finally {
             await ctx.close();
@@ -449,7 +449,7 @@ export class AgentWebAutomationsPageTest {
             return { ok: true, status: 200, json: async () => ({ jsonrpc: '2.0', id: body.id, result }) };
         };
         try {
-            const service = new AgentWebAutomationsService({ baseUrl: 'http://gateway' } as any);
+            const service = new WebAutomationsService({ baseUrl: 'http://gateway' } as any);
             const tasks = await service.list();
             expect(tasks.map(task => task.id)).toEqual(['job-1']);
             expect(tasks[0].runCount).toEqual(3);
@@ -472,13 +472,13 @@ export class AgentWebAutomationsPageTest {
     async createAutomation() {
         const { JSDOM } = require('jsdom');
         const dom = new JSDOM('<!doctype html><html><body></body></html>');
-        const createdTasks: AgentWebAutomation[] = [];
+        const createdTasks: WebAutomation[] = [];
         const createInputs: any[] = [];
         const service = {
             list: async () => [...TASKS, ...createdTasks].map(task => ({ ...task })),
             create: async (input: any) => {
                 createInputs.push(input);
-                const task: AgentWebAutomation = input.cronExpr
+                const task: WebAutomation = input.cronExpr
                     ? { id: 'job-new', sessionId: input.sessionId, name: input.name || undefined, prompt: input.prompt, cronExpr: input.cronExpr, scheduleType: 'cron' }
                     : input.intervalMinutes !== undefined
                         ? { id: 'job-new', sessionId: input.sessionId, name: input.name || undefined, prompt: input.prompt, intervalMs: input.intervalMinutes * 60_000, scheduleType: 'interval' }
@@ -501,7 +501,7 @@ export class AgentWebAutomationsPageTest {
         };
         const ctx = await mountPage(service, catalog, dom);
         try {
-            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebAutomationsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             (root.querySelector('.agent-web-automation-new') as HTMLElement).click();
@@ -564,7 +564,7 @@ export class AgentWebAutomationsPageTest {
         const catalog = { list: async () => [{ id: 's1', projectId: 'ws', title: 'Seed' }], route: () => '/' };
         const ctx = await mountPage(service, catalog, dom);
         try {
-            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebAutomationsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             (root.querySelector('.agent-web-automation-new') as HTMLElement).click();
@@ -626,7 +626,7 @@ export class AgentWebAutomationsPageTest {
         const catalog = { list: async () => [{ id: 's1', projectId: 'ws', title: 'Seed' }, { id: 's2', projectId: 'ws', title: 'Night shift' }], route: () => '/' };
         const ctx = await mountPage(service, catalog, dom);
         try {
-            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebAutomationsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             const button = (label: string) => detailButtons(root).find(item => (item.textContent || '').trim() === label)!;
@@ -716,7 +716,7 @@ export class AgentWebAutomationsPageTest {
             };
         };
         try {
-            const service = new AgentWebAutomationsService({ baseUrl: 'http://gateway' } as any);
+            const service = new WebAutomationsService({ baseUrl: 'http://gateway' } as any);
             const cron = await service.update('job-9', { sessionId: 's1', name: ' Cron edited ', prompt: 'cron edited', cronExpr: ' 0 9 * * * ' });
             await service.update('job-9', { sessionId: 's1', prompt: 'interval edited', intervalMinutes: 45 });
             expect(calls.map(call => call.method)).toEqual(['tools.invoke', 'tools.invoke']);
@@ -750,7 +750,7 @@ export class AgentWebAutomationsPageTest {
             };
         };
         try {
-            const service = new AgentWebAutomationsService({ baseUrl: 'http://gateway' } as any);
+            const service = new WebAutomationsService({ baseUrl: 'http://gateway' } as any);
             const interval = await service.create({ sessionId: 's1', prompt: 'nightly', intervalMinutes: 30 });
             await service.create({ sessionId: 's1', prompt: 'soon', delayMinutes: 5 });
             await service.create({ sessionId: 's1', prompt: 'cron', cronExpr: ' 0 9 * * * ' });

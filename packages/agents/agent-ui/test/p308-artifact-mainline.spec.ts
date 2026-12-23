@@ -1,7 +1,7 @@
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState, projectAgentConsoleArtifactMainline } from '../src';
+import { AgentSessionState, projectArtifactMainline } from '../src';
 
 @Suite('P308 artifact mainline')
 export class ArtifactMainlineSuite {
@@ -14,14 +14,14 @@ export class ArtifactMainlineSuite {
             { id: 'boundary', role: 'assistant', content: 'step', metadata: { uiKind: 'timeline-boundary', planId: 'plan-1', planStepId: 's1' } },
             { id: 'event', role: 'assistant', content: 'step running', metadata: { uiKind: 'event', planId: 'plan-1', stepId: 's1' } }
         ];
-        const once = projectAgentConsoleArtifactMainline(messages);
+        const once = projectArtifactMainline(messages);
         expect(once.map(message => message.id)).toEqual(['p2-replay', 'boundary']);
-        expect(projectAgentConsoleArtifactMainline(once)).toEqual(once);
+        expect(projectArtifactMainline(once)).toEqual(once);
     }
 
     @Test('binds attachments to their source message or plan step')
     attachmentCause() {
-        const [message] = projectAgentConsoleArtifactMainline([{
+        const [message] = projectArtifactMainline([{
             id: 'artifact-1', role: 'assistant', content: '', parts: [{ type: 'file', name: 'report.txt', dataUrl: 'data:text/plain,x' }],
             metadata: { stepId: 'step-2' }
         } as any]);
@@ -31,7 +31,7 @@ export class ArtifactMainlineSuite {
 
     @Test('aggregates repeated edits and labels add rename and delete without inline hunks')
     fileChanges() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.openReview({ id: 'review-1', metadata: { stepId: 'step-2' } }, { diff: [
             'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n+one',
             'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n-two\n+three',
@@ -51,7 +51,7 @@ export class ArtifactMainlineSuite {
 
     @Test('does not create a file change artifact for an empty diff')
     emptyDiff() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.openReview({ id: 'review-empty' }, { diff: '' });
         expect(state.displayMessages.some(item => item.id === '__file_change_inline__')).toEqual(false);
     }

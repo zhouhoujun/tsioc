@@ -2,26 +2,28 @@ import expect = require('expect');
 import { JSDOM } from 'jsdom';
 import { Suite, Test } from '@tsdi/unit';
 import {
-    AGENT_WEB_SESSION_TABS_DEFAULTS,
-    clampAgentWebSessionTabsWidth,
-    loadAgentWebOpenSessionIds,
-    loadAgentWebSessionTabsPrefs,
-    normalizeAgentWebSessionTabsPrefs,
-    saveAgentWebOpenSessionIds,
-    saveAgentWebSessionTabsPrefs
+    WEB_SESSION_TABS_DEFAULTS,
+    clampWebSessionTabsWidth,
+    loadWebOpenSessionIds,
+    loadWebSessionTabsPrefs,
+    normalizeWebSessionTabsPrefs,
+    saveWebOpenSessionIds,
+    saveWebSessionTabsPrefs
 } from '../web-console/ui-prefs';
-import { AGENT_WEB_CONFIG, type AgentWebConfig } from '../web-console/web-config';
+import { WEB_CONFIG, type WebConfig } from '../web-console/web-config';
 import { Application } from '@tsdi/core';
 import { ComponentsModule } from '@tsdi/components';
+import { AgentModule } from '@tsdi/agent';
+import { AgentUiModule } from '../src';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DOCUMENT } from '@tsdi/common';
 import { Router } from '@tsdi/components/router';
-import { AgentWebShellComponent } from '../web/shell';
-import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
-import { AgentWebWorkspaceService } from '../web-console/workspace-service';
-import { AgentWebConsoleHostService } from '../web-console/console-host';
+import { WebShellComponent } from '../web/shell';
+import { WebSessionCatalogService } from '../web-console/session-catalog';
+import { WebWorkspaceService } from '../web-console/workspace-service';
+import { WebConsoleHostService } from '../web-console/console-host';
 
-const CONFIG: AgentWebConfig = { baseUrl: 'http://127.0.0.1:1' };
+const CONFIG: WebConfig = { baseUrl: 'http://127.0.0.1:1' };
 const WORKSPACE = '/fixture/workspace';
 
 interface Call { method: string; params: any; }
@@ -83,20 +85,20 @@ function createShell(url: string) {
     };
     const consoleHost: any = { command: async () => true, hasConsole: false };
     const workspace: any = { search: async () => [] };
-    return new AgentWebShellComponent(router, catalog, workspace, consoleHost, CONFIG);
+    return new WebShellComponent(router, catalog, workspace, consoleHost, CONFIG);
 }
 
 @Suite('web session tab rail preferences')
 export class WebSessionTabsRailPrefsTest {
     @Test('defaults, placement enum and width bounds reject hostile values')
     normalize() {
-        expect(normalizeAgentWebSessionTabsPrefs(null)).toEqual(AGENT_WEB_SESSION_TABS_DEFAULTS);
-        expect(normalizeAgentWebSessionTabsPrefs('nope')).toEqual(AGENT_WEB_SESSION_TABS_DEFAULTS);
-        expect(normalizeAgentWebSessionTabsPrefs({ placement: 'sideways', width: 'wide' })).toEqual(AGENT_WEB_SESSION_TABS_DEFAULTS);
-        expect(normalizeAgentWebSessionTabsPrefs({ placement: 'left', width: 5000 })).toEqual({ placement: 'left', width: 420 });
-        expect(clampAgentWebSessionTabsWidth(10)).toEqual(180);
-        expect(clampAgentWebSessionTabsWidth(233.4)).toEqual(233);
-        expect(clampAgentWebSessionTabsWidth(Number.NaN)).toEqual(AGENT_WEB_SESSION_TABS_DEFAULTS.width);
+        expect(normalizeWebSessionTabsPrefs(null)).toEqual(WEB_SESSION_TABS_DEFAULTS);
+        expect(normalizeWebSessionTabsPrefs('nope')).toEqual(WEB_SESSION_TABS_DEFAULTS);
+        expect(normalizeWebSessionTabsPrefs({ placement: 'sideways', width: 'wide' })).toEqual(WEB_SESSION_TABS_DEFAULTS);
+        expect(normalizeWebSessionTabsPrefs({ placement: 'left', width: 5000 })).toEqual({ placement: 'left', width: 420 });
+        expect(clampWebSessionTabsWidth(10)).toEqual(180);
+        expect(clampWebSessionTabsWidth(233.4)).toEqual(233);
+        expect(clampWebSessionTabsWidth(Number.NaN)).toEqual(WEB_SESSION_TABS_DEFAULTS.width);
     }
 
     @Test('loads the rail layout from the workspace ui store')
@@ -104,7 +106,7 @@ export class WebSessionTabsRailPrefsTest {
         const calls: Call[] = [];
         const restore = mockRpc({ version: 1, sidePanel: { reviewWidth: 500 }, sessionTabs: { placement: 'left', width: 360 } }, calls);
         try {
-            expect(await loadAgentWebSessionTabsPrefs(CONFIG, WORKSPACE)).toEqual({ placement: 'left', width: 360 });
+            expect(await loadWebSessionTabsPrefs(CONFIG, WORKSPACE)).toEqual({ placement: 'left', width: 360 });
             expect(calls).toEqual([{ method: 'settings.store.get', params: { name: 'ui.json', workspace: WORKSPACE } }]);
         } finally {
             restore();
@@ -116,8 +118,8 @@ export class WebSessionTabsRailPrefsTest {
         const calls: Call[] = [];
         const restore = mockRpc({ version: 1, terminal: { font: 13 } }, calls);
         try {
-            await saveAgentWebSessionTabsPrefs(CONFIG, WORKSPACE, { placement: 'left' });
-            await saveAgentWebSessionTabsPrefs(CONFIG, WORKSPACE, { width: 999 });
+            await saveWebSessionTabsPrefs(CONFIG, WORKSPACE, { placement: 'left' });
+            await saveWebSessionTabsPrefs(CONFIG, WORKSPACE, { width: 999 });
             expect(calls.map(call => call.method)).toEqual(['settings.store.set', 'settings.store.set']);
             expect(calls[0].params).toEqual({ name: 'ui.json', workspace: WORKSPACE, data: { sessionTabs: { placement: 'left' } } });
             expect(calls[1].params).toEqual({ name: 'ui.json', workspace: WORKSPACE, data: { sessionTabs: { width: 420 } } });
@@ -131,8 +133,8 @@ export class WebSessionTabsRailPrefsTest {
         const calls: Call[] = [];
         const restore = mockRpc({ sessionTabs: { placement: 'left', openSessionIds: [' b ', 'a', 'b'] } }, calls);
         try {
-            expect(await loadAgentWebOpenSessionIds(CONFIG, WORKSPACE)).toEqual(['b', 'a']);
-            await saveAgentWebOpenSessionIds(CONFIG, WORKSPACE, [' c ', '', 'b']);
+            expect(await loadWebOpenSessionIds(CONFIG, WORKSPACE)).toEqual(['b', 'a']);
+            await saveWebOpenSessionIds(CONFIG, WORKSPACE, [' c ', '', 'b']);
             expect(calls).toEqual([
                 { method: 'settings.store.get', params: { name: 'ui.json', workspace: WORKSPACE } },
                 {
@@ -212,18 +214,18 @@ export class WebShellTabCloseIconTest {
             const catalog: any = { list: async () => [{ id: 'a', title: 'Alpha', projectId: 'workspace', lastActiveAt: 1 }], create: async () => null, route, search: async () => [], pendingApprovalCount: async () => 0 };
             const workspace: any = { search: async () => [] };
             const consoleHost: any = { command: async () => true, hasConsole: false, subscribeState: () => () => undefined };
-            ctx = await Application.run(AgentWebShellComponent, {
-                deps: [HtmlTemplateModule, ComponentsModule],
+            ctx = await Application.run(WebShellComponent, {
+                deps: [HtmlTemplateModule, ComponentsModule, AgentModule, AgentUiModule],
                 providers: [
                     { provide: DOCUMENT, useValue: dom.window.document },
                     { provide: Router, useValue: router },
-                    { provide: AGENT_WEB_CONFIG, useValue: CONFIG },
-                    { provide: AgentWebSessionCatalogService, useValue: catalog },
-                    { provide: AgentWebWorkspaceService, useValue: workspace },
-                    { provide: AgentWebConsoleHostService, useValue: consoleHost }
+                    { provide: WEB_CONFIG, useValue: CONFIG },
+                    { provide: WebSessionCatalogService, useValue: catalog },
+                    { provide: WebWorkspaceService, useValue: workspace },
+                    { provide: WebConsoleHostService, useValue: consoleHost }
                 ]
             });
-            const ref: any = ctx.runners.getRef(AgentWebShellComponent);
+            const ref: any = ctx.runners.getRef(WebShellComponent);
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             const close = root.querySelector('.agent-web-shell-tab-close .tsdi-icon') as HTMLElement | null;
             expect(!!close).toEqual(true);

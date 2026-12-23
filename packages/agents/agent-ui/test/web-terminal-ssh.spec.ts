@@ -1,16 +1,16 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
-    buildAgentWebSshUrl,
+    buildWebSshUrl,
     clampTerminalDimension,
-    parseAgentWebTerminalControl
+    parseWebTerminalControl
 } from '../web/terminal-protocol';
 
 @Suite('web terminal ssh protocol')
-export class AgentWebTerminalSshProtocolTest {
+export class WebTerminalSshProtocolTest {
     @Test('builds a ws/wss WebSSH URL with session, workspace, dimensions and token')
     buildsSshUrl() {
-        const url = new URL(buildAgentWebSshUrl(
+        const url = new URL(buildWebSshUrl(
             { baseUrl: 'https://agent.example.test:4100/base/', token: 'secret token' },
             { sessionId: 's 1', workspace: '/tmp/proj', cols: 120, rows: 40 }
         ));
@@ -23,7 +23,7 @@ export class AgentWebTerminalSshProtocolTest {
         expect(url.searchParams.get('rows')).toEqual('40');
         expect(url.searchParams.get('token')).toEqual('secret token');
 
-        const httpUrl = new URL(buildAgentWebSshUrl({ baseUrl: 'http://127.0.0.1:3100' }, {}));
+        const httpUrl = new URL(buildWebSshUrl({ baseUrl: 'http://127.0.0.1:3100' }, {}));
         expect(httpUrl.protocol).toEqual('ws:');
         expect(httpUrl.pathname).toEqual('/ws/ssh');
         expect(httpUrl.searchParams.get('cols')).toEqual('80');
@@ -41,12 +41,12 @@ export class AgentWebTerminalSshProtocolTest {
 
     @Test('parses gateway control frames and ignores raw terminal text')
     parsesControl() {
-        expect(parseAgentWebTerminalControl(JSON.stringify({ type: 'ready', workspace: '/ws' })))
+        expect(parseWebTerminalControl(JSON.stringify({ type: 'ready', workspace: '/ws' })))
             .toEqual({ type: 'ready', workspace: '/ws' });
-        expect(parseAgentWebTerminalControl(JSON.stringify({ type: 'exit', code: 0 })))
+        expect(parseWebTerminalControl(JSON.stringify({ type: 'exit', code: 0 })))
             .toEqual({ type: 'exit', code: 0 });
-        expect(parseAgentWebTerminalControl('$ echo hi')).toEqual(undefined);
-        expect(parseAgentWebTerminalControl('{not json')).toEqual(undefined);
-        expect(parseAgentWebTerminalControl(JSON.stringify({ nope: true }))).toEqual(undefined);
+        expect(parseWebTerminalControl('$ echo hi')).toEqual(undefined);
+        expect(parseWebTerminalControl('{not json')).toEqual(undefined);
+        expect(parseWebTerminalControl(JSON.stringify({ nope: true }))).toEqual(undefined);
     }
 }

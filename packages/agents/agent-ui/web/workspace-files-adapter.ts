@@ -1,23 +1,23 @@
-import type { AgentWorkspaceFilesAdapter, AgentWorkspaceEditorTabsState } from '../src/AgentWorkspaceFilesAdapter';
-import type { AgentWebConfig } from '../web-console/web-config';
-import type { AgentWebWorkspaceService } from '../web-console/workspace-service';
-import type { AgentWebConsoleHostService } from '../web-console/console-host';
-import { loadAgentWebEditorTabsPrefs, saveAgentWebEditorTabsPrefs } from '../web-console/ui-prefs';
-import { createAgentWebTranslator } from './web-i18n';
-import { AgentWebCodeEditorComponent } from './workspace-code-editor';
-import { AgentWebCodePreviewComponent } from './workspace-code-preview';
+import type { WorkspaceFilesAdapter, WorkspaceEditorTabsState } from '../src/WorkspaceFilesAdapter';
+import type { WebConfig } from '../web-console/web-config';
+import type { WebWorkspaceService } from '../web-console/workspace-service';
+import type { WebConsoleHostService } from '../web-console/console-host';
+import { loadWebEditorTabsPrefs, saveWebEditorTabsPrefs } from '../web-console/ui-prefs';
+import { createWebTranslator } from './web-i18n';
+import { WebCodeEditorComponent } from './workspace-code-editor';
+import { WebCodePreviewComponent } from './workspace-code-preview';
 
 /** Browser platform adapter for the shared workspace files component. */
-export function createAgentWebWorkspaceFilesAdapter(
-    config: AgentWebConfig,
-    service: AgentWebWorkspaceService,
-    host: AgentWebConsoleHostService
-): AgentWorkspaceFilesAdapter {
-    const translator = createAgentWebTranslator(config.localeState || config.locale);
-    const adapter: AgentWorkspaceFilesAdapter = {
+export function createWebWorkspaceFilesAdapter(
+    config: WebConfig,
+    service: WebWorkspaceService,
+    host: WebConsoleHostService
+): WorkspaceFilesAdapter {
+    const translator = createWebTranslator(config.localeState || config.locale);
+    const adapter: WorkspaceFilesAdapter = {
         workspace: String(config.workspace || ''),
-        editorComponent: AgentWebCodeEditorComponent,
-        previewComponent: AgentWebCodePreviewComponent,
+        editorComponent: WebCodeEditorComponent,
+        previewComponent: WebCodePreviewComponent,
         text: (key, params) => translator.text(key, params),
         relativeTime: timestamp => translator.relativeTime(timestamp),
         list: directory => service.list(directory),
@@ -38,13 +38,13 @@ export function createAgentWebWorkspaceFilesAdapter(
         stageFile: path => service.stageFile(path),
         unstageFile: path => service.unstageFile(path),
         commit: message => service.commit(message),
-        loadEditorTabs: async (root): Promise<AgentWorkspaceEditorTabsState | undefined> => {
+        loadEditorTabs: async (root): Promise<WorkspaceEditorTabsState | undefined> => {
             if (!config?.baseUrl || !root) return undefined;
-            return loadAgentWebEditorTabsPrefs(config, root);
+            return loadWebEditorTabsPrefs(config, root);
         },
         saveEditorTabs: async (root, state): Promise<void> => {
             if (!config?.baseUrl || !root) return;
-            await saveAgentWebEditorTabsPrefs(config, root, state);
+            await saveWebEditorTabsPrefs(config, root, state);
         },
         onFileOpenRequest: handler => {
             host.fileOpenHandler = handler;

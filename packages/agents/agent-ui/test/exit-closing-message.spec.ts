@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { requestTerminalExitView } from '../src/AgentConsoleTerminalInputController';
+import { requestTerminalExitView } from '../src/TerminalInputController';
 
 @Suite('console exit closing message')
 export class ConsoleExitClosingMessageTest {

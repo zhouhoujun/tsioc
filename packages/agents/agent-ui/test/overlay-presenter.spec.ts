@@ -1,24 +1,24 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import type { AgentConsoleSelectOption } from '../src';
-import { AGENT_CONSOLE_OVERLAY_HINTS, AGENT_CONSOLE_OVERLAY_TITLES, AGENT_CONSOLE_OVERLAY_EMPTY_STATES, resolveOverlayHint, resolveOverlayTitle, resolveOverlayEmptyState, buildOverlayPresentation, composeOverlayLines, resolveOverlaySelectWindow } from '../src/AgentConsoleOverlayPresenter';
-import type { AgentConsoleOverlayKind, AgentConsoleOverlayPresentation } from '../src/AgentConsoleOverlayPresenter';
-import { getDisplayWidth, fitByDisplayWidth } from '../src/AgentConsoleTextWidth';
+import type { SelectOption } from '../src';
+import { AGENT_CONSOLE_OVERLAY_HINTS, AGENT_CONSOLE_OVERLAY_TITLES, AGENT_CONSOLE_OVERLAY_EMPTY_STATES, resolveOverlayHint, resolveOverlayTitle, resolveOverlayEmptyState, buildOverlayPresentation, composeOverlayLines, resolveOverlaySelectWindow } from '../src/OverlayPresenter';
+import type { OverlayKind, OverlayPresentation } from '../src/OverlayPresenter';
+import { getDisplayWidth, fitByDisplayWidth } from '../src/TextWidth';
 
-const option = (label: string, extra: Partial<AgentConsoleSelectOption> = {}): AgentConsoleSelectOption => {
+const option = (label: string, extra: Partial<SelectOption> = {}): SelectOption => {
     return { label, value: label, ...extra };
 };
 
-const selectOpts = (labels: string[]): AgentConsoleSelectOption[] => labels.map(l => option(l));
+const selectOpts = (labels: string[]): SelectOption[] => labels.map(l => option(l));
 
 const maxWidth = 80;
 
 @Suite('Agent console overlay presenter (P274)')
-export class AgentConsoleOverlayPresenterTest {
+export class OverlayPresenterTest {
 
     @Test('hint catalog has all kind entries')
     async hintCatalogHasAllEntries() {
-        const kinds: AgentConsoleOverlayKind[] = ['select', 'palette', 'suggestions', 'approvals', 'pending-question', 'outputs', 'tasks', 'detail-scroll'];
+        const kinds: OverlayKind[] = ['select', 'palette', 'suggestions', 'approvals', 'pending-question', 'outputs', 'tasks', 'detail-scroll'];
         for (const kind of kinds) {
             const hint = AGENT_CONSOLE_OVERLAY_HINTS[kind];
             expect(hint).toBeTruthy();
@@ -28,7 +28,7 @@ export class AgentConsoleOverlayPresenterTest {
 
     @Test('select hint matches consoleOptions default')
     async selectHintMatchesDefault() {
-        // The catalog select hint must equal the SessionState selectHint default value
+        // The catalog select hint must equal the AgentSessionState selectHint default value
         const selectHint = AGENT_CONSOLE_OVERLAY_HINTS.select;
         expect(selectHint).toBe('1-9 select   up/down move   enter confirm   q cancel');
     }
@@ -50,7 +50,7 @@ export class AgentConsoleOverlayPresenterTest {
 
     @Test('title catalog entries exist')
     async titleCatalogHasEntries() {
-        const kinds: AgentConsoleOverlayKind[] = ['palette', 'suggestions', 'approvals', 'pending-question', 'outputs', 'tasks', 'detail-scroll'];
+        const kinds: OverlayKind[] = ['palette', 'suggestions', 'approvals', 'pending-question', 'outputs', 'tasks', 'detail-scroll'];
         for (const kind of kinds) {
             const title = AGENT_CONSOLE_OVERLAY_TITLES[kind];
             expect(title).toBeTruthy();
@@ -87,7 +87,7 @@ export class AgentConsoleOverlayPresenterTest {
 
     @Test('hint resolution falls back to select for unknown kind')
     async hintResolutionUnknownKindFallback() {
-        const result = resolveOverlayHint('pending-question' as AgentConsoleOverlayKind);
+        const result = resolveOverlayHint('pending-question' as OverlayKind);
         expect(result).toBe('1-9 select   up/down move   enter confirm   q cancel');
     }
 
@@ -165,7 +165,7 @@ export class AgentConsoleOverlayPresenterTest {
 
     @Test('composeOverlayLines mirrors renderSelectMenu line shape')
     async composeOverlayLinesLineShape() {
-        const presentation: AgentConsoleOverlayPresentation = {
+        const presentation: OverlayPresentation = {
             kind: 'select',
             title: 'Select Menu',
             hint: '1-9 select   up/down move   enter confirm   q cancel',
@@ -188,7 +188,7 @@ export class AgentConsoleOverlayPresenterTest {
 
     @Test('composeOverlayLines includes emptyState when no options')
     async composeOverlayLinesWithEmptyState() {
-        const presentation: AgentConsoleOverlayPresentation = {
+        const presentation: OverlayPresentation = {
             kind: 'select',
             title: 'Select',
             hint: 'hint',
@@ -207,7 +207,7 @@ export class AgentConsoleOverlayPresenterTest {
 
     @Test('composeOverlayLines CJK-safe widths')
     async composeOverlayLinesCJKSafeWidths() {
-        const presentation: AgentConsoleOverlayPresentation = {
+        const presentation: OverlayPresentation = {
             kind: 'palette',
             title: 'Command palette: 查找',
             hint: 'type to filter   enter execute',

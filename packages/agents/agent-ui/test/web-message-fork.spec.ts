@@ -8,12 +8,12 @@ import { JSDOM } from 'jsdom';
 import { AgentModule } from '@tsdi/agent';
 import {
     AGENT_CONSOLE_MARKDOWN_COMPONENT,
-    AgentConsoleComponent,
-    AgentConsoleMessagesPanelComponent,
+    AgentComponent,
+    MessagesPanelComponent,
     AgentUiModule
 } from '../src';
-import { forkAgentConsoleMessage } from '../src/AgentConsoleMessageFork';
-import { AgentConsoleWebMarkdownComponent } from '../web-console/AgentConsoleWebMarkdown';
+import { forkMessage } from '../src/MessageFork';
+import { WebMarkdownComponent } from '../web-console/WebMarkdown';
 
 async function settle(): Promise<void> {
     for (let index = 0; index < 40; index++) await Promise.resolve();
@@ -83,7 +83,7 @@ export class WebMessageForkTest {
     @Test('fork opens a branch before the prompt and seeds its composer')
     async forksBeforePrompt() {
         const fixture = createFakeHost();
-        const done = await forkAgentConsoleMessage(fixture.host, fixture.messages[2] as any);
+        const done = await forkMessage(fixture.host, fixture.messages[2] as any);
         expect(done).toBe(true);
         expect(fixture.calls).toEqual(['fork:session-src:a1']);
         expect(fixture.opened).toEqual(['session-branch']);
@@ -95,7 +95,7 @@ export class WebMessageForkTest {
     @Test('forking the first prompt opens a fresh session in the same workspace')
     async forksFirstPromptFresh() {
         const fixture = createFakeHost();
-        const done = await forkAgentConsoleMessage(fixture.host, fixture.messages[0] as any);
+        const done = await forkMessage(fixture.host, fixture.messages[0] as any);
         expect(done).toBe(true);
         expect(fixture.calls).toEqual(['ensure']);
         expect(fixture.opened).toEqual(['session-fresh']);
@@ -105,7 +105,7 @@ export class WebMessageForkTest {
     @Test('fork is blocked while a turn is running')
     async forkBlockedWhileRunning() {
         const fixture = createFakeHost({ busy: true });
-        const done = await forkAgentConsoleMessage(fixture.host, fixture.messages[2] as any);
+        const done = await forkMessage(fixture.host, fixture.messages[2] as any);
         expect(done).toBe(false);
         expect(fixture.calls).toEqual([]);
         expect(fixture.notices.length).toBeGreaterThan(0);
@@ -115,7 +115,7 @@ export class WebMessageForkTest {
     async forkFailureNotice() {
         const fixture = createFakeHost();
         fixture.host.sessionService.forkSession = async () => '';
-        const done = await forkAgentConsoleMessage(fixture.host, fixture.messages[2] as any);
+        const done = await forkMessage(fixture.host, fixture.messages[2] as any);
         expect(done).toBe(false);
         expect(fixture.opened).toEqual([]);
         expect(fixture.notices.at(-1)).toContain('Failed to fork');
@@ -124,14 +124,14 @@ export class WebMessageForkTest {
     @Test('web user message renders Fork from here and runs through the host action')
     async webMessageForkAction() {
         this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
             providers: [
                 { provide: DOCUMENT, useValue: this.dom.window.document },
-                { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: AgentConsoleWebMarkdownComponent }
+                { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: WebMarkdownComponent }
             ]
         });
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.webHost = true;
         ref.instance.sessionState.setMessages([
             { id: 'u1', role: 'user', content: 'first prompt', createdAt: 1 } as any,
@@ -140,7 +140,7 @@ export class WebMessageForkTest {
         ]);
         await ref.render();
         await settle();
-        const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const root = panel.hostView.rootNodes[0] as any;
         const actions = Array.from(root.querySelectorAll('.message-action')) as any[];
         const labels = actions.map((el: any) => String(el.getAttribute('aria-label') || ''));

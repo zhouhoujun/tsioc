@@ -1,7 +1,7 @@
 import { SyntaxState } from '@tsdi/components/ui/syntax';
 import { renderMarkdownBlockLine } from './blocks';
 import { renderCodeLineTokens, resetSyntaxState } from './code';
-import { AgentConsoleMarkdownLine, AgentConsoleMarkdownRenderOptions, AgentConsoleMarkdownToken, DEFAULT_MARKDOWN_TABLE_WIDTH } from './model';
+import { MarkdownLine, MarkdownRenderOptions, MarkdownToken, MARKDOWN_TABLE_WIDTH } from './model';
 import { applyMarkdownBlockSpacing, compactMarkdownLines } from './spacing';
 import { normalizeMarkdownStructure } from './structure';
 import { isMarkdownTableHeader, renderMarkdownTable, splitMarkdownTableRow } from './table';
@@ -10,21 +10,21 @@ import { isMarkdownTableHeader, renderMarkdownTable, splitMarkdownTableRow } fro
  * Document walk: fenced code → code module, header+delimiter pairs → table
  * module, everything else → block module; spacing restores message rhythm.
  */
-export function renderAgentConsoleMarkdownLines(
+export function renderMarkdownLines(
     content: string,
-    options: AgentConsoleMarkdownRenderOptions = {}
-): AgentConsoleMarkdownLine[] {
+    options: MarkdownRenderOptions = {}
+): MarkdownLine[] {
     const normalizedContent = normalizeMarkdownStructure(content);
     const sourceLines = String(normalizedContent || '').replace(/\r/g, '').split('\n');
-    const rendered: AgentConsoleMarkdownLine[] = [];
-    const tableWidth = Math.max(24, Math.floor(Number(options.tableWidth) || DEFAULT_MARKDOWN_TABLE_WIDTH));
+    const rendered: MarkdownLine[] = [];
+    const tableWidth = Math.max(24, Math.floor(Number(options.tableWidth) || MARKDOWN_TABLE_WIDTH));
     const codeState: SyntaxState = {};
     let inFence = false;
     let fenceLanguage = '';
     let codeBlockStart = -1;
     let codeBlockLanguage = '';
     const codeBlockLines: string[] = [];
-    const codeBlockTokenLines: AgentConsoleMarkdownToken[][] = [];
+    const codeBlockTokenLines: MarkdownToken[][] = [];
     let unclosedFenceStart = -1;
     let unclosedFenceRenderStart = -1;
 

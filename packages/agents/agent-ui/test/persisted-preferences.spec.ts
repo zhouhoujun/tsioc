@@ -3,10 +3,10 @@ import * as os from 'os';
 import * as path from 'path';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { runMemoriesCommand, runPersonalityCommand } from '../src/AgentConsolePreferenceCommands';
-import { AgentConsoleSettingsStore, applyPersistedModelProfile, applyPersistedPreferences } from '../src/AgentConsoleSettingsStore';
-import { AgentConsoleComponent } from '../src/AgentConsoleComponent';
-import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
+import { runMemoriesCommand, runPersonalityCommand } from '../src/PreferenceCommands';
+import { SettingsStore, applyPersistedModelProfile, applyPersistedPreferences } from '../src/SettingsStore';
+import { AgentComponent } from '../src/Component';
+import { AgentSessionState } from '../src/AgentSessionState';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import { TestFileAdapter } from './_helpers';
 
@@ -176,7 +176,7 @@ export class PersistedPreferencesTest {
     async storeRoundTrip() {
         const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-ui-prefs-'));
         try {
-            const store = new AgentConsoleSettingsStore(new TestFileAdapter());
+            const store = new SettingsStore(new TestFileAdapter());
             await store.save(workspace, { personality: 'friendly', memoryInjection: false });
             const loaded = await store.load(workspace);
             expect(loaded.personality).toEqual('friendly');
@@ -196,10 +196,10 @@ export class PersistedPreferencesTest {
     async restoresOpenSessions() {
         const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-ui-open-tabs-'));
         try {
-            const store = new AgentConsoleSettingsStore(new TestFileAdapter());
+            const store = new SettingsStore(new TestFileAdapter());
             await store.save(workspace, { lastSessionId: 'chat-b', openSessionIds: ['chat-a', 'chat-b'] });
-            const component: any = Object.create(AgentConsoleComponent.prototype);
-            component.state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+            const component: any = Object.create(AgentComponent.prototype);
+            component.state = new AgentSessionState(new InMemoryCommandExecutionControl());
             component.settingsStore = store;
             component.options = { ui: {} };
             component.resolveHistoryWorkspace = () => workspace;

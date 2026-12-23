@@ -1,9 +1,9 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
-import { projectApprovalDiff } from '../src/AgentConsoleApprovalDiff';
-import { AgentConsoleApprovalsPanelComponent } from '../src/AgentConsoleApprovalPanel';
-import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
+import { projectApprovalDiff } from '../src/ApprovalDiff';
+import { ApprovalsPanelComponent } from '../src/ApprovalPanel';
+import { AgentSessionState } from '../src/AgentSessionState';
 
 function approval(overrides: Record<string, any> = {}) {
     return {
@@ -60,22 +60,22 @@ export class ApprovalDiffPreviewTest {
 
     @Test('the approval panel exposes diff rows and falls back for shell input')
     panelRows() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.upsertPendingApproval(approval({ diffPreview: EDIT_DIFF }) as any);
         state.requestApprovalAttention();
-        const panel = new AgentConsoleApprovalsPanelComponent(state);
+        const panel = new ApprovalsPanelComponent(state);
         const diff = panel.selectedApprovalDiffLines;
         expect(diff.length).toBeGreaterThan(0);
         expect(diff[0].tone).toEqual('accent');
         expect(diff.some(line => line.text === '-const x = 1;')).toEqual(true);
         expect(diff.some(line => line.text === '+const x = 2;')).toEqual(true);
 
-        const shell = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const shell = new AgentSessionState(new InMemoryCommandExecutionControl());
         shell.upsertPendingApproval(approval({
             id: 'approval-shell', toolName: 'shell', inputSummary: '{"command":"npm test"}'
         }) as any);
         shell.requestApprovalAttention();
-        const shellPanel = new AgentConsoleApprovalsPanelComponent(shell);
+        const shellPanel = new ApprovalsPanelComponent(shell);
         expect(shellPanel.selectedApprovalDiffLines).toEqual([]);
         expect(shellPanel.selectedApprovalRequestLines.join('\n')).toContain('$ npm test');
     }

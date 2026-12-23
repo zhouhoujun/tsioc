@@ -1,10 +1,10 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy } from '@tsdi/components';
 import { Inject } from '@tsdi/ioc';
-import { AgentWebConsoleHostService } from '../../web-console/console-host';
-import { AgentWebSessionCatalogService } from '../../web-console/session-catalog';
-import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
-import { createAgentWebTranslator, setAgentWebDocumentTitle, type AgentWebTranslator } from '../web-i18n';
-import { AGENT_CONSOLE_SETTINGS_SECTIONS } from '../../src/AgentConsoleSettingsSchema';
+import { WebConsoleHostService } from '../../web-console/console-host';
+import { WebSessionCatalogService } from '../../web-console/session-catalog';
+import { WEB_CONFIG, WebConfig } from '../../web-console/web-config';
+import { createWebTranslator, setWebDocumentTitle, type WebTranslator } from '../web-i18n';
+import { AGENT_CONSOLE_SETTINGS_SECTIONS } from '../../src/SettingsSchema';
 
 /**
  * Settings route: a standalone routed page below the shell chrome. The
@@ -20,17 +20,17 @@ import { AGENT_CONSOLE_SETTINGS_SECTIONS } from '../../src/AgentConsoleSettingsS
         <div class="agent-web-console-host agent-web-settings-bootstrap" hidden aria-hidden="true"></div>
     </div>`
 })
-export class AgentWebSettingsPageComponent implements AfterViewInit, OnDestroy {
+export class WebSettingsPageComponent implements AfterViewInit, OnDestroy {
     private consoleContainer?: HTMLElement;
-    private readonly webTranslator: AgentWebTranslator;
+    private readonly webTranslator: WebTranslator;
 
     constructor(
         private elementRef: ElementRef,
-        private host: AgentWebConsoleHostService,
-        private catalog: AgentWebSessionCatalogService,
-        @Inject(AGENT_WEB_CONFIG) private config: AgentWebConfig
+        private host: WebConsoleHostService,
+        private catalog: WebSessionCatalogService,
+        @Inject(WEB_CONFIG) private config: WebConfig
     ) {
-        this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
+        this.webTranslator = createWebTranslator(config.localeState || config.locale);
     }
 
     async onAfterViewInit(): Promise<void> {
@@ -55,7 +55,7 @@ export class AgentWebSettingsPageComponent implements AfterViewInit, OnDestroy {
         // The mounted console writes its dynamic session title during bootstrap;
         // the routed settings page owns a stable localized tab title afterwards
         // (the console's title sync skips page-surface settings while open).
-        setAgentWebDocumentTitle(this.webTranslator, 'settings');
+        setWebDocumentTitle(this.webTranslator, 'settings');
     }
 
     async onDestroy(): Promise<void> {

@@ -4,8 +4,8 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { TuiRenderer, TuiTerminalSurface, TuiTemplateModule } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
-import { AgentConsoleSessionUiState } from '../src/AgentConsoleSessionUiState';
+import { AgentComponent, AgentUiModule } from '../src';
+import { SessionUiState } from '../src/SessionUiState';
 import { ansiScreenLines, createAnsiScreenBuffer, feedAnsiScreen } from './ansi-screen';
 
 async function settle(times = 96): Promise<void> {
@@ -26,7 +26,7 @@ function messages(prefix: string, count: number): any[] {
 }
 
 interface SessionHarness {
-    ref: ComponentRef<AgentConsoleComponent>;
+    ref: ComponentRef<AgentComponent>;
     instance: any;
     state: any;
     surface: TuiTerminalSurface;
@@ -41,9 +41,9 @@ interface SessionHarness {
  * over scroll position, new-message counters or composer drafts.
  */
 @Suite('Agent console session tab isolation')
-export class AgentConsoleSessionTabIsolationTest {
+export class SessionTabIsolationTest {
     ctx!: ApplicationContext;
-    private harnessRefs: Array<ComponentRef<AgentConsoleComponent>> = [];
+    private harnessRefs: Array<ComponentRef<AgentComponent>> = [];
 
     @Before()
     async init() {
@@ -67,7 +67,7 @@ export class AgentConsoleSessionTabIsolationTest {
     }
 
     protected async createHarness(service: Record<string, any>): Promise<SessionHarness> {
-        const ref = this.ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: this.ctx });
+        const ref = this.ctx.get(ComponentFactory).create(AgentComponent, { injector: this.ctx });
         this.harnessRefs.push(ref);
         await ref.render();
         const instance: any = ref.instance;
@@ -380,7 +380,7 @@ export class AgentConsoleSessionTabIsolationTest {
             openMessageDetail() { this.messageDetailOpen = true; },
             syncTranscriptFollowing() { this.transcriptFollowing = false; }
         };
-        const ui = new AgentConsoleSessionUiState(() => ({
+        const ui = new SessionUiState(() => ({
             state,
             surfaceAccessor: {
                 getViewportScrollOffset: () => 12,
@@ -414,7 +414,7 @@ export class AgentConsoleSessionTabIsolationTest {
             openMessageDetail() { this.messageDetailOpen = true; },
             syncTranscriptFollowing() { this.transcriptFollowing = false; }
         };
-        const ui = new AgentConsoleSessionUiState(() => ({
+        const ui = new SessionUiState(() => ({
             state,
             surfaceAccessor: {
                 getViewportScrollOffset: () => 12,

@@ -7,7 +7,7 @@ import { Directive, ElementRef, unwrapReactive } from '@tsdi/components';
  * review logic only requests a line/side reveal.
  */
 @Directive({ selector: '[agent-web-review-reveal]' })
-export class AgentWebReviewRevealDirective {
+export class WebReviewRevealDirective {
     constructor(private readonly elementRef: ElementRef) { }
 
     reveal(line: number, side?: string): void {

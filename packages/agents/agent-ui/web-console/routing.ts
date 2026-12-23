@@ -1,5 +1,5 @@
 import type { Router, Routes } from '@tsdi/components/router';
-import { resolveAgentWebSessionProjectId } from './session-project';
+import { resolveWebSessionProjectId } from './session-project';
 
 /**
  * Browser session routes: `/server/:projectId/session/:sessionId`.
@@ -8,21 +8,21 @@ import { resolveAgentWebSessionProjectId } from './session-project';
  * same session. Project ids may contain slashes/colons (`workspace:/path`), so
  * both segments are percent-encoded.
  */
-export interface AgentWebConsoleRoute {
+export interface WebConsoleRoute {
     projectId: string;
     sessionId: string;
 }
 
-export interface AgentWebRouteSession {
+export interface WebRouteSession {
     id?: string;
     projectId?: string;
     projectKey?: string;
     workspace?: string;
 }
 
-export interface AgentWebRouteState {
+export interface WebRouteState {
     sessionId: string;
-    sessions?: AgentWebRouteSession[];
+    sessions?: WebRouteSession[];
     sessionTabsAction?: { select?(sessionId: string): void };
 }
 
@@ -46,7 +46,7 @@ function decodeProjectSegment(segment: string): string | null {
     }
 }
 
-export function parseAgentConsoleRoute(pathname: string | null | undefined): AgentWebConsoleRoute | null {
+export function parseRoute(pathname: string | null | undefined): WebConsoleRoute | null {
     const match = SESSION_ROUTE.exec(String(pathname || ''));
     if (!match) {
         return null;
@@ -62,7 +62,7 @@ export function parseAgentConsoleRoute(pathname: string | null | undefined): Age
     }
 }
 
-export function buildAgentConsoleRoute(projectId: string | null | undefined, sessionId: string): string {
+export function buildRoute(projectId: string | null | undefined, sessionId: string): string {
     const project = String(projectId || '').trim() || 'workspace';
     return `/server/${encodeProjectSegment(project)}/session/${encodeURIComponent(String(sessionId || ''))}`;
 }
@@ -73,20 +73,20 @@ export const AGENT_CONSOLE_WEB_ROUTES: Routes = [
     { path: '', data: { surface: 'home' } }
 ];
 
-export function resolveAgentConsoleProjectId(
-    state: Pick<AgentWebRouteState, 'sessions'>,
+export function resolveProjectId(
+    state: Pick<WebRouteState, 'sessions'>,
     sessionId: string
 ): string {
     const session = (state.sessions || []).find(item => String(item?.id || '') === String(sessionId || ''));
     if (!session) {
         return '';
     }
-    return resolveAgentWebSessionProjectId(session, '');
+    return resolveWebSessionProjectId(session, '');
 }
 
-export interface AgentWebRouteHost {
+export interface WebRouteHost {
     view: (Window & typeof globalThis) | null | undefined;
-    state: AgentWebRouteState;
+    state: WebRouteState;
     effect: { run(fn: Function): unknown };
     /** Shared app router (`@tsdi/components/router`). */
     router: Router;
@@ -102,7 +102,7 @@ export interface AgentWebRouteHost {
  * browser history (replace for the first sync/project refinements, push for a
  * real tab change) and routes browser back/forward through `navigateByUrl`.
  */
-export function bindAgentConsoleRoute(host: AgentWebRouteHost): () => void {
+export function bindRoute(host: WebRouteHost): () => void {
     const view = host.view;
     const router = host.router;
     if (!view?.history || !view.location || !router) {
@@ -116,8 +116,8 @@ export function bindAgentConsoleRoute(host: AgentWebRouteHost): () => void {
         if (!sessionId) {
             return;
         }
-        const projectId = resolveAgentConsoleProjectId(host.state, sessionId) || host.fallbackProjectId;
-        const path = buildAgentConsoleRoute(projectId, sessionId);
+        const projectId = resolveProjectId(host.state, sessionId) || host.fallbackProjectId;
+        const path = buildRoute(projectId, sessionId);
         if (path === router.url) {
             lastSessionId = sessionId;
             first = false;

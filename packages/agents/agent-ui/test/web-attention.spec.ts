@@ -6,8 +6,8 @@ import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@ts
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DOCUMENT } from '@tsdi/common';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
-import { AgentConsoleSessionState } from '../src';
-import { AgentWebConsoleChromeComponent } from '../web-console/chrome';
+import { AgentSessionState } from '../src';
+import { WebConsoleChromeComponent } from '../web-console/chrome';
 
 interface ShownNotification {
     title: string;
@@ -43,12 +43,12 @@ async function flush(): Promise<void> {
 
 @Component({
     selector: 'web-attention-test-host',
-    imports: [AgentWebConsoleChromeComponent],
+    imports: [WebConsoleChromeComponent],
     template: `<agent-web-console-chrome :document="document" :state="state" :notification="notification"></agent-web-console-chrome>`
 })
 class AttentionHost {
     document!: Document;
-    state!: AgentConsoleSessionState;
+    state!: AgentSessionState;
     notification: any;
     get attentionSnapshot(): string {
         const state = this.state as any;
@@ -61,7 +61,7 @@ class AttentionHost {
 }
 
 async function mountAttention(doc: Document, notification: any) {
-    const raw = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    const raw = new AgentSessionState(new InMemoryCommandExecutionControl());
     raw.configure({ sessionId: 'session-a' });
     raw.title = 'Alpha';
     const ctx = await Application.run(ComponentsModule, {

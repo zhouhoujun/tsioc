@@ -1,6 +1,6 @@
-import type { AgentWebContextStats } from './context-panel-stats';
+import type { WebContextStats } from './context-panel-stats';
 
-export interface AgentWebContextStatRow {
+export interface WebContextStatRow {
     id: string;
     label: string;
     value: string;
@@ -38,7 +38,7 @@ function formatCurrency(value: number, locale: string): string {
     }
 }
 
-export function formatAgentWebContextTime(value: number | null, locale: string): string {
+export function formatWebContextTime(value: number | null, locale: string): string {
     if (!value || !Number.isFinite(value)) {
         return '—';
     }
@@ -56,11 +56,11 @@ export function formatAgentWebContextTime(value: number | null, locale: string):
 }
 
 /** Build the opencode Context stats grid rows with locale-aware number formatting. */
-export function buildAgentWebContextStatRows(
-    stats: AgentWebContextStats,
+export function buildWebContextStatRows(
+    stats: WebContextStats,
     text: StatText,
     locale: string
-): AgentWebContextStatRow[] {
+): WebContextStatRow[] {
     const cache = stats.cacheReadTokens == null && stats.cacheWriteTokens == null
         ? '—'
         : `${formatNumber(stats.cacheReadTokens ?? 0, locale)} / ${formatNumber(stats.cacheWriteTokens ?? 0, locale)}`;
@@ -79,7 +79,7 @@ export function buildAgentWebContextStatRows(
         { id: 'user-messages', label: text('contextStatUserMessages'), value: formatNumber(stats.userMessages, locale) },
         { id: 'assistant-messages', label: text('contextStatAssistantMessages'), value: formatNumber(stats.assistantMessages, locale) },
         { id: 'total-cost', label: text('contextStatTotalCost'), value: stats.totalCost == null ? '—' : formatCurrency(stats.totalCost, locale) },
-        { id: 'session-created', label: text('contextStatSessionCreated'), value: formatAgentWebContextTime(stats.sessionCreated, locale) },
-        { id: 'last-activity', label: text('contextStatLastActivity'), value: formatAgentWebContextTime(stats.lastActivity, locale) }
+        { id: 'session-created', label: text('contextStatSessionCreated'), value: formatWebContextTime(stats.sessionCreated, locale) },
+        { id: 'last-activity', label: text('contextStatLastActivity'), value: formatWebContextTime(stats.lastActivity, locale) }
     ];
 }

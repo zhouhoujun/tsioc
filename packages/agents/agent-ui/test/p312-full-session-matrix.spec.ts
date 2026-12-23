@@ -7,24 +7,24 @@ import { TuiRenderer, TuiTemplateModule } from '@tsdi/components/console';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { AgentModule } from '@tsdi/agent';
 import {
-    AgentConsoleComponent,
-    AgentConsoleMessagesPanelComponent,
-    AgentConsoleMessageRendererRegistry,
+    AgentComponent,
+    MessagesPanelComponent,
+    MessageRendererRegistry,
     AgentUiModule,
     getDisplayWidth,
-    projectAgentConsoleArtifactMainline,
-    projectAgentConsoleConversationMainline,
-    projectAgentConsoleDecisionMainline,
-    projectAgentConsoleDiagnosticMainline,
-    projectAgentConsoleExecutionMainline,
-    renderAgentConsoleMessageItems
+    projectArtifactMainline,
+    projectConversationMainline,
+    projectDecisionMainline,
+    projectDiagnosticMainline,
+    projectExecutionMainline,
+    renderMessageItems
 } from '../src';
 import { buildFullSessionFixture, FullSessionBranch } from '../harness/full-session-fixture';
 
 function project(branch: FullSessionBranch) {
-    return projectAgentConsoleExecutionMainline(projectAgentConsoleDiagnosticMainline(
-        projectAgentConsoleDecisionMainline(projectAgentConsoleArtifactMainline(
-            projectAgentConsoleConversationMainline(buildFullSessionFixture(branch))
+    return projectExecutionMainline(projectDiagnosticMainline(
+        projectDecisionMainline(projectArtifactMainline(
+            projectConversationMainline(buildFullSessionFixture(branch))
         ))
     ));
 }
@@ -36,14 +36,14 @@ async function settleDynamicMessages(): Promise<void> {
 @Suite('P312 complete session matrix')
 export class FullSessionMatrixSuite {
     private ctx!: ApplicationContext;
-    private registry!: AgentConsoleMessageRendererRegistry;
+    private registry!: MessageRendererRegistry;
 
     @Before()
     async setup() {
         this.ctx = await Application.run(AgentModule, {
             deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
         });
-        this.registry = this.ctx.get(AgentConsoleMessageRendererRegistry);
+        this.registry = this.ctx.get(MessageRendererRegistry);
     }
 
     @After()
@@ -76,7 +76,7 @@ export class FullSessionMatrixSuite {
     @Test('shared DOM/TUI render model exposes semantic ARIA')
     semanticAria() {
         const messages = project('failed');
-        const rendered = renderAgentConsoleMessageItems(messages, { rendererRegistry: this.registry, timelineMode: true });
+        const rendered = renderMessageItems(messages, { rendererRegistry: this.registry, timelineMode: true });
         expect(rendered.every(item => item.semanticFamily && item.semanticKind)).toEqual(true);
         expect(rendered.some(item => item.lines.some(line => line.ariaLabel?.includes('恢复索引写入失败')))).toEqual(true);
     }
@@ -87,12 +87,12 @@ export class FullSessionMatrixSuite {
             deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
         });
         try {
-            const ref = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const ref = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await ref.render();
             ref.instance.sessionState.setConsoleOptions({ messagesVisibleItems: 40 });
             ref.instance.sessionState.setMessages(buildFullSessionFixture('failed'));
             await settleDynamicMessages();
-            const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+            const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
             const renderer = ctx.get(TuiRenderer);
             for (const width of [80, 100, 120]) {
                 const lines = renderer.renderToTuiLines(panel.hostView.rootNodes[0], { width });
@@ -116,7 +116,7 @@ export class FullSessionMatrixSuite {
 
     @Test('real DOM renderer preserves unique semantic ARIA and markdown at 80 100 and 120 columns')
     async domWidths() {
-        const ctx = await Application.run(AgentConsoleComponent, {
+        const ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
             providers: [{
                 provide: DOCUMENT,
@@ -127,11 +127,11 @@ export class FullSessionMatrixSuite {
             }]
         });
         try {
-            const ref = ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+            const ref = ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
             ref.instance.sessionState.setConsoleOptions({ messagesVisibleItems: 40 });
             ref.instance.sessionState.setMessages(buildFullSessionFixture('failed'));
             await settleDynamicMessages();
-            const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+            const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
             const root = panel.hostView.rootNodes[0] as HTMLElement;
             for (const width of [80, 100, 120]) {
                 root.style.width = `${width}ch`;

@@ -272,7 +272,7 @@ const nodeOnlyThirdPartyStubPlugin: esbuild.Plugin = {
     name: 'node-only-third-party-stub',
     setup(build) {
         // `ssh2` (via @tsdi/agent-ssh) pulls the optional native `cpu-features`
-        // binding, which cannot exist in a browser bundle. AgentConsoleComponent
+        // binding, which cannot exist in a browser bundle. AgentComponent
         // needs the SshConnectionManager *token* for @Inject, so the package is
         // reachable; the browser never opens SSH sockets, so stub the leaves.
         const stubRegex = /^(mkdirp|glob|rimraf|path-scurry|graceful-fs|pg|pgpass|pg-connection-string|ioredis|redis|redis-errors|denque|cluster-key-slot|standard-as-callback|chokidar|ssh2|cpu-features)$/;
@@ -468,8 +468,8 @@ async function main(): Promise<void> {
         logLevel: 'info'
     };
 
-    const workerEntry = path.join(TSC_OUT, 'agents', 'agent-ui', 'src', 'AgentConsoleMarkdownWorker.js');
-    const workerOutfile = path.join(distDir, 'agent-console-markdown-worker.js');
+    const workerEntry = path.join(TSC_OUT, 'agents', 'agent-ui', 'src', 'AgentMarkdownWorker.js');
+    const workerOutfile = path.join(distDir, 'agent-markdown-worker.js');
     if (fs.existsSync(workerEntry)) {
         await esbuild.build({
             ...sharedBuildOptions,
@@ -532,8 +532,8 @@ async function main(): Promise<void> {
     // P4 lazy feature chunk: `/voice` is loaded on demand as its own ESM module.
     const chunksDir = path.join(distDir, 'chunks');
     fs.mkdirSync(chunksDir, { recursive: true });
-    const voiceEntry = path.join(TSC_OUT, 'agents', 'agent-ui', 'src', 'AgentConsoleVoiceHandlers.js');
-    const voiceOutfile = path.join(chunksDir, 'agent-console-voice.js');
+    const voiceEntry = path.join(TSC_OUT, 'agents', 'agent-ui', 'src', 'AgentVoiceHandlers.js');
+    const voiceOutfile = path.join(chunksDir, 'agent-voice.js');
     if (fs.existsSync(voiceEntry)) {
         await esbuild.build({
             ...sharedBuildOptions,
@@ -552,8 +552,8 @@ async function main(): Promise<void> {
     if (uiStylesAsset) {
         fs.copyFileSync(uiStylesSource, path.join(distDir, 'ui-styles.css'));
     }
-    const workerAsset = fs.existsSync(workerOutfile) ? './dist/agent-console-markdown-worker.js' : undefined;
-    const voiceAsset = fs.existsSync(voiceOutfile) ? './dist/chunks/agent-console-voice.js' : undefined;
+    const workerAsset = fs.existsSync(workerOutfile) ? './dist/agent-markdown-worker.js' : undefined;
+    const voiceAsset = fs.existsSync(voiceOutfile) ? './dist/chunks/agent-voice.js' : undefined;
     const assets = Array.from(new Set([
         ...outputs,
         './dist/agent-web-client.js',

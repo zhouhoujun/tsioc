@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { commitProviderWizard } from '../src/AgentConsoleProviderWizardFlow';
-import { getAgentConsoleCommandDefinition } from '../src/AgentConsoleCommandRegistry';
+import { commitProviderWizard } from '../src/ProviderWizardFlow';
+import { getCommandDefinition } from '../src/CommandRegistry';
 
 function makeState(): any {
     const base: any = { consoleOptions: { inputPlaceholder: '' }, input: '', inputSecret: false };
@@ -79,6 +79,6 @@ export class ProviderWizardValidationTest {
 
     @Test('/connect is an alias of the provider connection command')
     connectAlias() {
-        expect(getAgentConsoleCommandDefinition('/connect')?.name).toBe('/provider');
+        expect(getCommandDefinition('/connect')?.name).toBe('/provider');
     }
 }

@@ -1,11 +1,11 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentWorkbenchKeyInputHost, handleAgentWorkbenchKeyInput } from '../src/AgentWorkbenchKeyInput';
+import { WorkbenchKeyInputHost, handleAgentWorkbenchKeyInput } from '../src/WorkbenchKeyInput';
 
 function fixture() {
     const opened: string[] = [];
     let dismissed = 0;
-    const host: AgentWorkbenchKeyInputHost = {
+    const host: WorkbenchKeyInputHost = {
         visible: true, inputBlocked: false, focus: 'projects',
         projectIds: ['', 'p1', 'p2'], selectedProjectId: '',
         sessionIds: ['s1', 's2'], selectedSessionId: 's1', search: '',

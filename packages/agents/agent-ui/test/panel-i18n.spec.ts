@@ -1,17 +1,17 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { agentUiChinese, agentUiEnglish } from '../src/agent-ui.i18n';
-import { buildAgentConsoleHelpOptions } from '../src/AgentConsoleCommandRegistry';
-import { runStatusCommand, runTitleCommand } from '../src/AgentConsoleRuntimeCommands';
+import { buildHelpOptions } from '../src/CommandRegistry';
+import { runStatusCommand, runTitleCommand } from '../src/RuntimeCommands';
 import {
-    AgentConsoleCommandOutputsPanelComponent,
-    AgentConsoleJobsPanelComponent,
-    AgentConsolePendingQuestionPanelComponent,
-    AgentConsoleSessionsPanelComponent,
-    AgentConsoleTextOverlayPanelComponent,
-    AgentConsoleWhichKeyPanelComponent,
-    AgentConsoleWorkingPanelComponent
-} from '../src/AgentConsolePanels';
+    CommandOutputsPanelComponent,
+    JobsPanelComponent,
+    PendingQuestionPanelComponent,
+    SessionsPanelComponent,
+    TextOverlayPanelComponent,
+    WhichKeyPanelComponent,
+    WorkingPanelComponent
+} from '../src/Panels';
 import {
     buildSummaryQualityRecordOption,
     formatCompactionHistoryAggregate,
@@ -20,47 +20,47 @@ import {
     formatTurnDiagnosticsAggregate,
     formatTurnDiagnosticsTrend,
     formatUsageSummary
-} from '../src/AgentConsoleFormatters';
+} from '../src/Formatters';
 import {
     formatSummaryQualityTrend,
     openTurnDiagnosticsListView,
     openSummaryQualityTrendView,
     refreshSummaryQualityDigest,
     refreshUsageDigest
-} from '../src/AgentConsoleDiagnosticsView';
-import { openHarnessAudit, openHarnessProfile } from '../src/AgentConsoleDiagnosticsHandlers';
-import { runBackgroundTasksCommandView } from '../src/AgentConsoleBackgroundTaskCommands';
-import { runIdeCommand } from '../src/AgentConsoleIdeCommands';
-import { runQueueCommand } from '../src/AgentConsoleRpcCommands';
-import { runStashCommand } from '../src/AgentConsoleStashCommands';
-import { handleVoiceCommand } from '../src/AgentConsoleVoiceHandlers';
-import { openApprovalInspector } from '../src/AgentConsoleApprovalCommands';
-import { AgentConsoleInputPanelComponent } from '../src/AgentConsolePanels';
-import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
+} from '../src/DiagnosticsView';
+import { openHarnessAudit, openHarnessProfile } from '../src/DiagnosticsHandlers';
+import { runBackgroundTasksCommandView } from '../src/BackgroundTaskCommands';
+import { runIdeCommand } from '../src/IdeCommands';
+import { runQueueCommand } from '../src/RpcCommands';
+import { runStashCommand } from '../src/StashCommands';
+import { handleVoiceCommand } from '../src/VoiceHandlers';
+import { openApprovalInspector } from '../src/ApprovalCommands';
+import { InputPanelComponent } from '../src/Panels';
+import { AgentSessionState } from '../src/AgentSessionState';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
-import { describePendingAttachments } from '../src/AgentConsoleExportHandlers';
-import { collectHealthItems } from '../src/AgentConsoleHealthView';
-import { parseAgentConsoleCommandArguments, formatAgentConsoleCommandDiagnosticEcho, getAgentConsoleCommandDefinition } from '../src/AgentConsoleCommandRegistry';
-import { describeWorktreeDiffScope, parseWorktreeDiffArgs } from '../src/AgentConsoleReviewHandlers';
-import { openGitSnapshotDiff, runGitSnapshotsCommand } from '../src/AgentConsoleGitSnapshotCommands';
-import { agentUiLocale, formatAgentPanelLabel, formatAgentUiDate, formatAgentUiDateTime, formatAgentUiLabel, formatAgentUiNotice, formatAgentUiTime } from '../src/agent-ui.i18n';
-import { COMMAND_HANDLERS } from '../src/AgentConsoleCommandHandlers';
-import { formatReviewGroupMeta, formatReviewHeaderMeta, formatReviewSelectionMeta, formatReviewStatsMeta } from '../src/AgentConsoleReviewPanelFormat';
+import { describePendingAttachments } from '../src/ExportHandlers';
+import { collectHealthItems } from '../src/HealthView';
+import { parseCommandArguments, formatCommandDiagnosticEcho, getCommandDefinition } from '../src/CommandRegistry';
+import { describeWorktreeDiffScope, parseWorktreeDiffArgs } from '../src/ReviewHandlers';
+import { openGitSnapshotDiff, runGitSnapshotsCommand } from '../src/GitSnapshotCommands';
+import { agentUiLocale, formatPanelLabel, formatUiDate, formatUiDateTime, formatUiLabel, formatUiNotice, formatUiTime } from '../src/agent-ui.i18n';
+import { COMMAND_HANDLERS } from '../src/CommandHandlers';
+import { formatReviewGroupMeta, formatReviewHeaderMeta, formatReviewSelectionMeta, formatReviewStatsMeta } from '../src/ReviewPanelFormat';
 import { createReviewTask } from './_helpers';
-import { loadInputHistory } from '../src/AgentConsoleInputHelpers';
-import { openCommandPaletteView } from '../src/AgentConsoleTerminalInputController';
-import { runKeymapCommand } from '../src/AgentConsoleKeymapCommands';
-import { buildProviderWizardChoiceOptions } from '../src/AgentConsoleProviderWizard';
-import { buildCodingTaskSelectOption, describeCodingTaskRollback } from '../src/AgentConsoleCodingTaskHandlers';
-import { AgentConsoleTasksPanelComponent, AgentConsoleHealthPopoverComponent, AgentConsoleToolRunsPanelComponent } from '../src/AgentConsolePanels';
-import { runDebugConfigCommand, runMemoriesCommand, runPersonalityCommand } from '../src/AgentConsolePreferenceCommands';
-import { runAppsCommand } from '../src/AgentConsoleExtensionCommands';
-import { openHarnessListView } from '../src/AgentConsoleHarnessCommands';
+import { loadInputHistory } from '../src/InputHelpers';
+import { openCommandPaletteView } from '../src/TerminalInputController';
+import { runKeymapCommand } from '../src/KeymapCommands';
+import { buildProviderWizardChoiceOptions } from '../src/ProviderWizard';
+import { buildCodingTaskSelectOption, describeCodingTaskRollback } from '../src/CodingTaskHandlers';
+import { TasksPanelComponent, HealthPopoverComponent, ToolRunsPanelComponent } from '../src/Panels';
+import { runDebugConfigCommand, runMemoriesCommand, runPersonalityCommand } from '../src/PreferenceCommands';
+import { runAppsCommand } from '../src/ExtensionCommands';
+import { openHarnessListView } from '../src/HarnessCommands';
 import { buildHarnessProjection, formatHarnessListLines } from '@tsdi/agent';
-import { formatAgentDiagLabel } from '../src/agent-ui.i18n';
-import { AgentConsoleComponent } from '../src/AgentConsoleComponent';
+import { formatDiagLabel } from '../src/agent-ui.i18n';
+import { AgentComponent } from '../src/Component';
 import { createConsole, RuntimeStub, SchedulerStub } from './_helpers';
-import { renderAgentConsoleMessageItems } from '../src/AgentConsoleMessageRenderers';
+import { renderMessageItems } from '../src/MessageRenderers';
 
 function translateFrom(bundle: typeof agentUiEnglish) {
     return (key: string, params?: Record<string, any>) => {
@@ -112,7 +112,7 @@ export class PanelI18nTest {
                 { id: 's2', title: 'second', workspace: '/tmp/ws', current: false, messageCount: 1, projectKey: 'p1', projectLabel: 'ws', projectSessionCount: 2 }
             ]
         });
-        const panel = new AgentConsoleSessionsPanelComponent(base, zh);
+        const panel = new SessionsPanelComponent(base, zh);
         expect(panel.sessionsSummaryLabel).toEqual('会话 2 · 1/2');
         expect(panel.sessionItems[0].label).toContain('项目 ws · 2 个会话');
         expect(panel.sessionItems[1].label).toContain('first [当前] (3)');
@@ -128,7 +128,7 @@ export class PanelI18nTest {
                 { id: 's2', title: 'second', workspace: '/tmp/ws-b', current: false, messageCount: 2, projectKey: 'p2', projectLabel: 'b' }
             ]
         });
-        const panel = new AgentConsoleSessionsPanelComponent(base, zh);
+        const panel = new SessionsPanelComponent(base, zh);
         const labels = panel.sessionItems.map(item => item.label);
         expect(labels.some(label => label.includes('[ws-a] first'))).toBe(true);
         expect(labels.some(label => label.includes('[ws-b] second'))).toBe(true);
@@ -145,7 +145,7 @@ export class PanelI18nTest {
             navFilter: { text: 'zzz' },
             navFilteredSessions: []
         });
-        const panel = new AgentConsoleSessionsPanelComponent(base, zh);
+        const panel = new SessionsPanelComponent(base, zh);
         expect(panel.sessionsSummaryLabel).toEqual('没有匹配“zzz”的会话');
         expect(panel.sessionsSummaryLabel).toContain('zzz');
         expect((panel as any).sessionsHintLabel).toBeUndefined();
@@ -154,7 +154,7 @@ export class PanelI18nTest {
 
     @Test('jobs panel summary and empty hint are localized')
     async jobsPanelLocalized() {
-        const panel = new AgentConsoleJobsPanelComponent(state({ jobsFocused: true, scheduledTasks: [] }), zh);
+        const panel = new JobsPanelComponent(state({ jobsFocused: true, scheduledTasks: [] }), zh);
         expect(panel.jobsSummaryLabel).toEqual('定时任务 0');
         expect(panel.jobListLines).toEqual(['暂无定时任务']);
         expect(panel.jobsHintLabel).toEqual('暂无定时任务   让 agent 创建定时任务');
@@ -166,7 +166,7 @@ export class PanelI18nTest {
             textOverlay: { title: 'Diff', lines: ['a', 'b', 'c'], scroll: 1 },
             hasTextOverlayFocus: () => true
         });
-        const panel = new AgentConsoleTextOverlayPanelComponent(base, zh);
+        const panel = new TextOverlayPanelComponent(base, zh);
         expect(panel.overlayTitle).toEqual('Diff 3 行 · 2-3');
         expect(panel.hintLabel).toEqual('esc 关闭 · ↑↓ 滚动');
     }
@@ -179,7 +179,7 @@ export class PanelI18nTest {
             commandOutputsSelectedIndex: 0,
             hasCommandOutputsFocus: () => true
         });
-        const panel = new AgentConsoleCommandOutputsPanelComponent(base, zh);
+        const panel = new CommandOutputsPanelComponent(base, zh);
         expect(panel.panelTitle).toEqual('命令结果 0 · 0-0');
         expect(panel.emptyLabel).toEqual('暂无命令结果。');
         expect(panel.hintLabel).toEqual('esc 关闭 · ↑↓/jk 移动 · / 过滤 · 回车 复制');
@@ -194,7 +194,7 @@ export class PanelI18nTest {
             questionAction: 'answer',
             input: ''
         });
-        const panel = new AgentConsolePendingQuestionPanelComponent(base, zh);
+        const panel = new PendingQuestionPanelComponent(base, zh);
         expect(panel.pendingQuestionHeader).toEqual('等待你的回答 · 2 个排队');
         expect(panel.pendingQuestionExpiryHint).toEqual('1 小时 30 分钟后过期');
         expect(panel.pendingQuestionSelectionHint).toContain('已选 1/2');
@@ -212,7 +212,7 @@ export class PanelI18nTest {
             whichKeyPage: 0,
             whichKeyFilterCustom: false
         });
-        const panel = new AgentConsoleWhichKeyPanelComponent(base, zh);
+        const panel = new WhichKeyPanelComponent(base, zh);
         expect(panel.titleText).toEqual('按键映射（2） 分组');
         expect(panel.hintText).toEqual('esc 关闭 · n 下一页 · L 布局 · F 过滤');
         expect(panel.groupedBindings.map(group => group.label)).toEqual(['显示', '会话']);
@@ -220,7 +220,7 @@ export class PanelI18nTest {
 
     @Test('/help subcommand rows and @workspace resolve translated keys')
     async helpSubcommandLocalized() {
-        const options = buildAgentConsoleHelpOptions((key, fallback) => {
+        const options = buildHelpOptions((key, fallback) => {
             const value = zh.translate(key);
             return value && value !== key ? value : fallback;
         });
@@ -240,7 +240,7 @@ export class PanelI18nTest {
             selectedScheduledTask: job,
             selectedScheduledTaskId: 'j1'
         });
-        const panel = new AgentConsoleJobsPanelComponent(base, zh);
+        const panel = new JobsPanelComponent(base, zh);
         expect(panel.selectedJobDetailLabel.split('\n')).toEqual([
             '会话 s1',
             '调度 单次',
@@ -262,7 +262,7 @@ export class PanelI18nTest {
             selectedScheduledTaskId: 'j1',
             sessions: [{ id: 's1', title: '每日同步' }]
         });
-        const titledPanel = new AgentConsoleJobsPanelComponent(titled, zh);
+        const titledPanel = new JobsPanelComponent(titled, zh);
         expect(titledPanel.selectedJobDetailLabel.split('\n')[0]).toEqual('会话 每日同步（s1）');
     }
 
@@ -280,7 +280,7 @@ export class PanelI18nTest {
             },
             pushCommandOutput: (command: string, text: string) => { outputs.push({ command, text }); },
             getSessionSandboxMode: async () => 'default',
-            getSessionDelegationMode: async () => 'explicit'
+            getSessionAgentDelegationMode: async () => 'explicit'
         };
         await runStatusCommand(host);
         expect(outputs[0].text).toContain('会话 s1');
@@ -299,7 +299,7 @@ export class PanelI18nTest {
     @Test('English fallback keeps the previous panel copy')
     async englishPanelFallback() {
         const base = state({ jobsFocused: true, scheduledTasks: [] });
-        const panel = new AgentConsoleJobsPanelComponent(base, en);
+        const panel = new JobsPanelComponent(base, en);
         expect(panel.jobsSummaryLabel).toEqual('jobs 0');
         expect(panel.jobListLines).toEqual(['no scheduled jobs']);
         expect(panel.jobsHintLabel).toEqual('no scheduled jobs   ask the agent to schedule a prompt');
@@ -330,7 +330,7 @@ export class PanelI18nTest {
             zh
         );
         expect(digestState.usageDigest).toContain('今天 1 轮');
-        const panel = new AgentConsoleWorkingPanelComponent(state({ status: 'running', usageDigest: digestState.usageDigest }), zh);
+        const panel = new WorkingPanelComponent(state({ status: 'running', usageDigest: digestState.usageDigest }), zh);
         expect(panel.dashboardUsageLabel).toEqual(`用量 · ${digestState.usageDigest}`);
     }
 
@@ -404,7 +404,7 @@ export class PanelI18nTest {
 
     @Test('shell and git-snapshot command hosts forward the console translator')
     async commandHostsForwardTranslator() {
-        const fake: any = Object.create(AgentConsoleComponent.prototype);
+        const fake: any = Object.create(AgentComponent.prototype);
         fake.state = { sessionId: 's1' };
         fake.sessionService = { listGitStepSnapshots: async () => [] };
         fake.translator = zh;
@@ -433,7 +433,7 @@ export class PanelI18nTest {
             zh
         );
         expect(digestState.digest).toContain('12 条摘要记录');
-        const panel = new AgentConsoleWorkingPanelComponent(state({ status: 'running', summaryQualityDigest: digestState.digest }), zh);
+        const panel = new WorkingPanelComponent(state({ status: 'running', summaryQualityDigest: digestState.digest }), zh);
         expect(panel.dashboardQualityLabel).toContain('质量 · ');
     }
 
@@ -759,7 +759,7 @@ export class PanelI18nTest {
             }
         };
         const build = (translator: any, locale: string) => {
-            const result = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+            const result = new AgentSessionState(new InMemoryCommandExecutionControl());
             (result as any).translator = translator;
             result.applyLocaleDefaults(locale);
             result.configure({ sessionId: 's1' } as any);
@@ -858,7 +858,7 @@ export class PanelI18nTest {
         let shareTitle = '';
         let shareOptions: any[] = [];
         let shareLabel = '';
-        const shareFake: any = Object.create(AgentConsoleComponent.prototype);
+        const shareFake: any = Object.create(AgentComponent.prototype);
         shareFake.translator = zh;
         shareFake.state = { consoleOptions: {} };
         shareFake.select = async (title: string, options: any[]) => { shareTitle = title; shareOptions = options; return 'copy'; };
@@ -874,7 +874,7 @@ export class PanelI18nTest {
 
         let thinkingTitle = '';
         let thinkingOptions: any[] = [];
-        const thinkingFake: any = Object.create(AgentConsoleComponent.prototype);
+        const thinkingFake: any = Object.create(AgentComponent.prototype);
         thinkingFake.translator = zh;
         thinkingFake.modelReasoningEffort = 'medium';
         thinkingFake.select = async (title: string, options: any[]) => { thinkingTitle = title; thinkingOptions = options; return undefined; };
@@ -886,20 +886,20 @@ export class PanelI18nTest {
     }
     @Test('plan nudge copy lives in the input panel and is localized')
     async planNudgePanelCopyLocalized() {
-        const panelState = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
-        const panel = new AgentConsoleInputPanelComponent(panelState, zh);
+        const panelState = new AgentSessionState(new InMemoryCommandExecutionControl());
+        const panel = new InputPanelComponent(panelState, zh);
         panelState.setInput('Please design the architecture before changing any files.');
         expect(panelState.planNudgeActive).toEqual(true);
         expect(panel.metaLabel).toContain('检测到规划意图 · 使用 /plan');
-        const enPanel = new AgentConsoleInputPanelComponent(panelState);
+        const enPanel = new InputPanelComponent(panelState);
         expect(enPanel.metaLabel).toContain('Planning intent detected · use /plan');
     }
 
     @Test('input prompt badges (plan, vim mode, queue) are localized')
     async inputPromptBadgesLocalized() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.configure({ sessionId: 'badge-session' } as any);
-        const panel = new AgentConsoleInputPanelComponent(state, zh);
+        const panel = new InputPanelComponent(state, zh);
         const prompt = () => panel.inputPrompt;
         expect(prompt()).not.toContain('计划');
         state.planMode = true;
@@ -912,7 +912,7 @@ export class PanelI18nTest {
         state.queuedPromptCount = 3;
         expect(prompt()).toContain('3 条排队');
 
-        const enPanel = new AgentConsoleInputPanelComponent(state);
+        const enPanel = new InputPanelComponent(state);
         expect(enPanel.inputPrompt).toContain('plan');
         expect(enPanel.inputPrompt).toContain('vim normal');
         expect(enPanel.inputPrompt).toContain('3 queued');
@@ -924,20 +924,20 @@ export class PanelI18nTest {
             const value = zh.translate(key, params);
             return value && value !== key ? value : (fallback ?? key);
         };
-        const missing = parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/search'), '', translate);
+        const missing = parseCommandArguments(getCommandDefinition('/search'), '', translate);
         expect(missing.diagnostics[0].message).toEqual('缺少必需参数 <query>。');
         expect(missing.diagnostics[0].suggestion).toEqual('用法：/search query。');
-        expect(formatAgentConsoleCommandDiagnosticEcho(missing.diagnostics, translate)).toEqual([
+        expect(formatCommandDiagnosticEcho(missing.diagnostics, translate)).toEqual([
             '缺少必需参数 <query>。',
             '期望：<query>',
             '可能：用法：/search query。'
         ]);
 
         const single = { name: '/single', description: 'single', group: 'core' as const, args: [{ name: 'value' }] };
-        const extra = parseAgentConsoleCommandArguments(single, 'one two', translate);
+        const extra = parseCommandArguments(single, 'one two', translate);
         expect(extra.diagnostics[0].message).toEqual('多余的参数：two。');
         expect(extra.diagnostics[0].suggestion).toEqual('请移除多余参数 —— 该命令不接受更多参数。');
-        expect(parseAgentConsoleCommandArguments(single, 'one two').diagnostics[0].message).toEqual('Unexpected argument: two.');
+        expect(parseCommandArguments(single, 'one two').diagnostics[0].message).toEqual('Unexpected argument: two.');
 
         const staged = parseWorktreeDiffArgs('--staged --untracked', zh as any);
         expect(staged.error).toEqual('--staged、--unstaged、--untracked 只能选其一。');
@@ -946,11 +946,11 @@ export class PanelI18nTest {
         expect(describeWorktreeDiffScope('working-tree', zh as any)).toEqual('工作区');
         expect(describeWorktreeDiffScope('staged', zh as any)).toEqual('已暂存');
         expect(describeWorktreeDiffScope('staged')).toEqual('Staged');
-        expect(formatAgentUiNotice(zh, 'noChangesForScope', { scope: describeWorktreeDiffScope('staged', zh as any) }))
+        expect(formatUiNotice(zh, 'noChangesForScope', { scope: describeWorktreeDiffScope('staged', zh as any) }))
             .toEqual('没有已暂存变更。');
-        expect(formatAgentUiLabel(zh, 'agent.menu.diffScope.title', '{scope} diff', { scope: describeWorktreeDiffScope('working-tree', zh as any) }))
+        expect(formatUiLabel(zh, 'agent.menu.diffScope.title', '{scope} diff', { scope: describeWorktreeDiffScope('working-tree', zh as any) }))
             .toEqual('工作区差异');
-        expect(formatAgentUiLabel(undefined, 'agent.menu.diffScope.title', '{scope} diff', { scope: describeWorktreeDiffScope('working-tree') }))
+        expect(formatUiLabel(undefined, 'agent.menu.diffScope.title', '{scope} diff', { scope: describeWorktreeDiffScope('working-tree') }))
             .toEqual('Working tree diff');
     }
 
@@ -965,7 +965,7 @@ export class PanelI18nTest {
                 }
             }
         };
-        const { previewSessionExport } = await import('../src/AgentConsoleExportHandlers');
+        const { previewSessionExport } = await import('../src/ExportHandlers');
         previewSessionExport(ctx, {
             format: 'json',
             fileName: 'session.json',
@@ -1090,7 +1090,7 @@ export class PanelI18nTest {
         await (component as any).handleCommand('/copy session');
         expect(notices[2]).toEqual('已复制 会话。');
 
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl(), zh as any);
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl(), zh as any);
         const labels: string[] = [];
         state.copyFocusedTextAction = async (_text: string, label: string) => { labels.push(label); };
         state.setSelectedToolName('bash');
@@ -1101,14 +1101,14 @@ export class PanelI18nTest {
     @Test('assistant worked/done footer follows the locale')
     async workedFooterLocalized() {
         const message = { id: 'final-summary', role: 'assistant', content: '完成', createdAt: 1000, metadata: { durationMs: 542000, completedAt: 325000 } } as any;
-        const zhItems = renderAgentConsoleMessageItems([message], { translator: zh } as any);
+        const zhItems = renderMessageItems([message], { translator: zh } as any);
         expect(zhItems[0].lines.at(-1)?.meta).toContain('用时 9m 2s · 完成于 ');
-        const enItems = renderAgentConsoleMessageItems([message], { translator: en } as any);
+        const enItems = renderMessageItems([message], { translator: en } as any);
         expect(enItems[0].lines.at(-1)?.meta).toContain('Worked for 9m 2s · done ');
     }
     @Test('resumed timeline rows are projected in the current locale')
     async replayProjectionLocalized() {
-        const zhState = new AgentConsoleSessionState(new InMemoryCommandExecutionControl(), zh as any);
+        const zhState = new AgentSessionState(new InMemoryCommandExecutionControl(), zh as any);
         zhState.configure({ sessionId: 'seed-zh' } as any);
         zhState.seedTimeline([
             { sessionId: 'seed-zh', kind: 'tool', label: 'bash', status: 'completed', durationMs: 1200, sequence: 1 },
@@ -1122,7 +1122,7 @@ export class PanelI18nTest {
         expect(zhRows).toContain('计划已完成：修复登录');
         expect(zhRows).toContain('步骤开始：改代码');
 
-        const enState = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const enState = new AgentSessionState(new InMemoryCommandExecutionControl());
         enState.configure({ sessionId: 'seed-en' } as any);
         enState.seedTimeline([
             { sessionId: 'seed-en', kind: 'tool', label: 'bash', status: 'completed', durationMs: 1200, sequence: 1 },
@@ -1134,7 +1134,7 @@ export class PanelI18nTest {
     }
     @Test('review header, stats and selection meta are localized')
     async reviewPanelMetaLocalized() {
-        const label = (key: string, fallback: string, params?: Record<string, any>) => formatAgentPanelLabel(zh, 'review', key, fallback, params);
+        const label = (key: string, fallback: string, params?: Record<string, any>) => formatPanelLabel(zh, 'review', key, fallback, params);
         const header = formatReviewHeaderMeta({
             taskId: 'task-1', title: 'Review worktree', sourceSessionId: 's1', projectLabel: '/tmp/ws',
             status: 'completed', mode: 'parallel', workerCount: 2,
@@ -1186,7 +1186,7 @@ export class PanelI18nTest {
     @Test('review detail lines follow the locale while keeping identifiers')
     async reviewDetailLinesLocalized() {
         const reviewTask = createReviewTask();
-        const zhState = new AgentConsoleSessionState(new InMemoryCommandExecutionControl(), zh as any);
+        const zhState = new AgentSessionState(new InMemoryCommandExecutionControl(), zh as any);
         zhState.setReviewTasks([reviewTask as any]);
         zhState.setSelectedReviewTaskId('task-1');
         zhState.openReview(reviewTask as any, {
@@ -1202,7 +1202,7 @@ export class PanelI18nTest {
         expect(lines).toContain('文件：');
         expect(lines).toContain('当前文件：');
 
-        const enState = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const enState = new AgentSessionState(new InMemoryCommandExecutionControl());
         enState.setReviewTasks([reviewTask as any]);
         enState.setSelectedReviewTaskId('task-1');
         enState.openReview(reviewTask as any, {
@@ -1240,7 +1240,7 @@ export class PanelI18nTest {
     @Test('coding task detail block follows the locale')
     async codingTaskDetailLocalized() {
         const buildState = () => {
-            const zhState = new AgentConsoleSessionState(new InMemoryCommandExecutionControl(), zh as any);
+            const zhState = new AgentSessionState(new InMemoryCommandExecutionControl(), zh as any);
             zhState.configure({ sessionId: 's1' } as any);
             zhState.setProjectContext({ projectLabel: 'exam-system', projectSummary: 'latest project summary', projectSessionCount: 2 } as any);
             zhState.setReviewTasks([{
@@ -1280,7 +1280,7 @@ export class PanelI18nTest {
             zhState.setTasksFocused(true);
             return zhState;
         };
-        const detail = new AgentConsoleTasksPanelComponent(buildState() as any, zh).selectedTaskDetailLabel;
+        const detail = new TasksPanelComponent(buildState() as any, zh).selectedTaskDetailLabel;
         expect(detail).toContain('摘要 latest project summary');
         expect(detail).toContain('会话 chat-b');
         expect(detail).toContain('标题 Patch handlers');
@@ -1296,7 +1296,7 @@ export class PanelI18nTest {
         expect(detail).toContain('回滚 可回滚 (parallel)');
         expect(detail).toContain('检查点');
 
-        const enDetail = new AgentConsoleTasksPanelComponent(buildState() as any).selectedTaskDetailLabel;
+        const enDetail = new TasksPanelComponent(buildState() as any).selectedTaskDetailLabel;
         expect(enDetail).toContain('summary latest project summary');
         expect(enDetail).toContain('retry depth 1');
         expect(enDetail).toContain('carry forward worker-1');
@@ -1307,7 +1307,7 @@ export class PanelI18nTest {
             ...createReviewTask(),
             metadata: { ...(createReviewTask() as any).metadata, checkpoints: [{ id: 'c1', status: 'available' }, { id: 'c2', status: 'applied' }] }
         } as any;
-        const zhState = new AgentConsoleSessionState(new InMemoryCommandExecutionControl(), zh as any);
+        const zhState = new AgentSessionState(new InMemoryCommandExecutionControl(), zh as any);
         zhState.setReviewTasks([reviewTask]);
         zhState.setSelectedReviewTaskId(reviewTask.id);
         zhState.openReview(reviewTask, {
@@ -1327,20 +1327,20 @@ export class PanelI18nTest {
     @Test('tasks panel filter label follows the locale')
     async tasksFilterLabelLocalized() {
         const buildState = () => {
-            const st = new AgentConsoleSessionState(new InMemoryCommandExecutionControl(), zh as any);
+            const st = new AgentSessionState(new InMemoryCommandExecutionControl(), zh as any);
             st.configure({ sessionId: 's1' } as any);
             st.setReviewTasks([{ id: 'task-1', title: 'Patch handlers', status: 'failed', lineageTaskCount: 1 } as any]);
             st.setTasksFocused(true);
             return st;
         };
-        const zhPanel = new AgentConsoleTasksPanelComponent(buildState() as any, zh);
+        const zhPanel = new TasksPanelComponent(buildState() as any, zh);
         expect(zhPanel.tasksSummaryLabel).toContain('全部');
-        const enPanel = new AgentConsoleTasksPanelComponent(buildState() as any);
+        const enPanel = new TasksPanelComponent(buildState() as any);
         expect(enPanel.tasksSummaryLabel).toContain('all');
     }
     @Test('command execution status word is normalized at render time')
     async commandExecutionStatusLocalized() {
-        const render = (content: string, translator: any) => renderAgentConsoleMessageItems([{
+        const render = (content: string, translator: any) => renderMessageItems([{
             id: 'cmd-1', role: 'assistant', content, createdAt: 1,
             metadata: { uiKind: 'command-execution', command: '/status', status: 'succeeded' }
         }] as any, { translator, timelineLabels: (zh as any).translate ? undefined : undefined } as any)
@@ -1354,37 +1354,37 @@ export class PanelI18nTest {
     }
     @Test('input history and question errors keep a localized prefix')
     async errorPrefixesLocalized() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl(), zh as any);
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl(), zh as any);
         await loadInputHistory({ load: async () => { throw new Error('disk gone'); } }, () => '/tmp/ws', state as any);
         expect(state.lastError).toEqual('加载输入历史失败：disk gone');
-        const enState = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const enState = new AgentSessionState(new InMemoryCommandExecutionControl());
         await loadInputHistory({ load: async () => { throw new Error('disk gone'); } }, () => '/tmp/ws', enState as any);
         expect(enState.lastError).toEqual('Failed to load input history: disk gone');
     }
     @Test('health popover status words follow the locale')
     async healthStatusLocalized() {
         const buildState = () => {
-            const st = new AgentConsoleSessionState(new InMemoryCommandExecutionControl(), zh as any);
+            const st = new AgentSessionState(new InMemoryCommandExecutionControl(), zh as any);
             st.setHealthItems([
                 { id: 'gateway', label: 'Gateway', status: 'ok', detail: '已连接' },
                 { id: 'mcp', label: 'MCP', status: 'warn', detail: '1/2 个工具已激活' }
             ] as any);
             return st;
         };
-        const zhPanel = new AgentConsoleHealthPopoverComponent(buildState() as any, zh);
+        const zhPanel = new HealthPopoverComponent(buildState() as any, zh);
         expect(zhPanel.titleText).toEqual('健康状态（2）');
         expect(zhPanel.statusLabel('ok')).toEqual('正常');
         expect(zhPanel.statusLabel('warn')).toEqual('警告');
         expect(zhPanel.statusLabel('error')).toEqual('异常');
         expect(zhPanel.statusLabel('unknown')).toEqual('未知');
-        const enPanel = new AgentConsoleHealthPopoverComponent(buildState() as any);
+        const enPanel = new HealthPopoverComponent(buildState() as any);
         expect(enPanel.statusLabel('ok')).toEqual('ok');
         expect(enPanel.statusLabel('warn')).toEqual('warn');
     }
     @Test('command palette title, hint and argument form are localized')
     async paletteLocalized() {
         const build = (translator: any) => {
-            const st = new AgentConsoleSessionState(new InMemoryCommandExecutionControl(), translator);
+            const st = new AgentSessionState(new InMemoryCommandExecutionControl(), translator);
             const host: any = {
                 translator,
                 state: st,
@@ -1420,7 +1420,7 @@ export class PanelI18nTest {
                 whichKeyPage: 0,
                 whichKeyFilterCustom: false
             });
-            return new AgentConsoleWhichKeyPanelComponent(st, translator);
+            return new WhichKeyPanelComponent(st, translator);
         };
         const zhPanel = build(zh);
         expect(zhPanel.bindings.map(binding => binding.label)).toEqual(['新建会话', '健康状态', 'custom-action']);
@@ -1437,7 +1437,7 @@ export class PanelI18nTest {
         };
         const tasks = [{ id: 't1', sessionId: 'child-1', status: 'running', goal: 'build' }];
         const projection = buildHarnessProjection(tree as any, tasks as any);
-        const labels = (key: string, fallback: string, params?: Record<string, any>) => formatAgentDiagLabel(zh, 'harness', key, fallback, params);
+        const labels = (key: string, fallback: string, params?: Record<string, any>) => formatDiagLabel(zh, 'harness', key, fallback, params);
         const zhLines = formatHarnessListLines(projection, labels).join('\n');
         expect(zhLines).toContain('─ 汇总 ─');
         expect(zhLines).toContain('个进行中');
@@ -1463,16 +1463,16 @@ export class PanelI18nTest {
     @Test('tool run status words follow the locale')
     async toolRunStatusLocalized() {
         const build = (translator?: any) => {
-            const st = new AgentConsoleSessionState(new InMemoryCommandExecutionControl(), translator);
+            const st = new AgentSessionState(new InMemoryCommandExecutionControl(), translator);
             st.setToolRunsFocused(true);
             st.upsertToolRun({ name: 'read_file', status: 'success', durationMs: 9, attemptCount: 1, inputSummary: 'a.ts', outputSummary: 'ok', updatedAt: 1 } as any);
             return st;
         };
-        const zhPanel = new AgentConsoleToolRunsPanelComponent(build(zh), zh);
+        const zhPanel = new ToolRunsPanelComponent(build(zh), zh);
         expect(zhPanel.toolRunsSummaryLabel).toContain('read_file 成功');
         expect(zhPanel.toolRunItems[0].label).toContain('[成功]');
         expect(zhPanel.selectedToolRunDetailLabel).toContain('read_file [成功]');
-        const enPanel = new AgentConsoleToolRunsPanelComponent(build());
+        const enPanel = new ToolRunsPanelComponent(build());
         expect(enPanel.toolRunItems[0].label).toContain('[success]');
     }
     @Test('/keymap list shows localized action labels')
@@ -1521,13 +1521,13 @@ export class PanelI18nTest {
         const stamp = new Date(2026, 9, 25, 14, 30, 5).getTime();
         const zhLocale = { ...zh, currentLocale: 'zh-CN' };
         const enLocale = { ...en, currentLocale: 'en' };
-        expect(formatAgentUiDate(stamp, zhLocale)).toEqual('2026/10/25');
-        expect(formatAgentUiDateTime(stamp, zhLocale)).toEqual('2026/10/25 14:30:05');
-        expect(formatAgentUiTime(stamp, zhLocale)).toEqual('14:30:05');
-        expect(formatAgentUiDate(stamp, enLocale)).toEqual('10/25/2026');
-        expect(formatAgentUiDate(stamp, null)).toEqual(new Date(stamp).toLocaleDateString());
-        expect(formatAgentUiDate(undefined, zhLocale)).toEqual('');
-        expect(formatAgentUiDate(Number.NaN, zhLocale)).toEqual('');
+        expect(formatUiDate(stamp, zhLocale)).toEqual('2026/10/25');
+        expect(formatUiDateTime(stamp, zhLocale)).toEqual('2026/10/25 14:30:05');
+        expect(formatUiTime(stamp, zhLocale)).toEqual('14:30:05');
+        expect(formatUiDate(stamp, enLocale)).toEqual('10/25/2026');
+        expect(formatUiDate(stamp, null)).toEqual(new Date(stamp).toLocaleDateString());
+        expect(formatUiDate(undefined, zhLocale)).toEqual('');
+        expect(formatUiDate(Number.NaN, zhLocale)).toEqual('');
         expect(agentUiLocale({ translate: () => undefined, currentLocale: 'not a locale!' })).toEqual(undefined);
         expect(agentUiLocale({ translate: () => undefined })).toEqual(undefined);
     }

@@ -1,9 +1,9 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { createAgentWebTranslator, resolveAgentWebLocale } from '../web/web-i18n';
+import { createWebTranslator, resolveWebLocale } from '../web/web-i18n';
 import { reactive, DefaultReactiveEffect } from '@tsdi/components';
-import { openSettingsLanguage } from '../src/AgentConsoleSettingsLanguage';
-import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
+import { openSettingsLanguage } from '../src/SettingsLanguage';
+import { AgentSessionState } from '../src/AgentSessionState';
 import { restoreWebLocale } from '../web/shell-boot';
 
 @Suite('web i18n shared catalog')
@@ -28,25 +28,25 @@ export class WebI18nTest {
 
     @Test('normalizes supported browser locales')
     locales(): void {
-        expect(resolveAgentWebLocale('zh')).toEqual('zh-CN');
-        expect(resolveAgentWebLocale('zh-TW')).toEqual('zh-CN');
-        expect(resolveAgentWebLocale('en-US')).toEqual('en');
-        expect(resolveAgentWebLocale('fr-FR')).toEqual('en');
+        expect(resolveWebLocale('zh')).toEqual('zh-CN');
+        expect(resolveWebLocale('zh-TW')).toEqual('zh-CN');
+        expect(resolveWebLocale('en-US')).toEqual('en');
+        expect(resolveWebLocale('fr-FR')).toEqual('en');
     }
 
     @Test('settings language changes update translated bindings across applications')
     async runtime(): Promise<void> {
         const locale = { locale: 'en' };
-        const shell = reactive({ translator: createAgentWebTranslator(locale) }, new DefaultReactiveEffect());
+        const shell = reactive({ translator: createWebTranslator(locale) }, new DefaultReactiveEffect());
         const effect = new DefaultReactiveEffect();
-        const teams = reactive({ translator: createAgentWebTranslator(locale) }, effect);
+        const teams = reactive({ translator: createWebTranslator(locale) }, effect);
         let shellText = '';
         let teamsText = '';
         const shellEffect = new DefaultReactiveEffect();
-        const shellView = reactive({ translator: createAgentWebTranslator(locale) }, shellEffect);
+        const shellView = reactive({ translator: createWebTranslator(locale) }, shellEffect);
         shellEffect.run(() => { shellText = shellView.translator.text('newSession'); });
         effect.run(() => { teamsText = teams.translator.text('teams'); });
-        const state = reactive(new AgentConsoleSessionState(), new DefaultReactiveEffect());
+        const state = reactive(new AgentSessionState(), new DefaultReactiveEffect());
         state.localeState = locale;
         const persisted: any[] = [];
         await openSettingsLanguage({
@@ -61,8 +61,8 @@ export class WebI18nTest {
 
     @Test('uses the canonical agent-ui bundles for web copy and relative time')
     copy(): void {
-        const en = createAgentWebTranslator('en-US');
-        const zh = createAgentWebTranslator('zh-CN');
+        const en = createWebTranslator('en-US');
+        const zh = createWebTranslator('zh-CN');
         expect(en.text('newSession')).toEqual('New session');
         expect(zh.text('newSession')).toEqual('新建会话');
         expect(en.text('messagesScanned', { messages: 2, sessions: 1 })).toEqual('2 messages · 1 sessions scanned');

@@ -1,7 +1,7 @@
 import { InjectToken } from '@tsdi/ioc';
 
 /** Gateway connection supplied to every routed web page. */
-export interface AgentWebConfig {
+export interface WebConfig {
     baseUrl: string;
     token?: string;
     workspace?: string;
@@ -12,4 +12,4 @@ export interface AgentWebConfig {
     localeState?: { locale: string };
 }
 
-export const AGENT_WEB_CONFIG = new InjectToken<AgentWebConfig>('AGENT_WEB_CONFIG');
+export const WEB_CONFIG = new InjectToken<WebConfig>('WEB_CONFIG');

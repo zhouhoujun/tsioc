@@ -17,7 +17,7 @@ import { reviewLineRangeLabel } from './review-panel-model';
     selector: 'agent-web-review-code-view',
     template: `<div class="agent-web-review-code-view-body" #body></div>`
 })
-export class AgentWebReviewCodeViewComponent implements AfterViewInit, OnDestroy {
+export class WebReviewCodeViewComponent implements AfterViewInit, OnDestroy {
     @ViewChild('body', ElementRef) private bodyRef?: ElementRef;
 
     @Attribute() get rows(): any[] { return this.rowsValue; }

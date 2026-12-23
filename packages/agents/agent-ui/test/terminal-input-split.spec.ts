@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { handleTerminalInputView } from '../src/AgentConsoleTerminalInputController';
+import { handleTerminalInputView } from '../src/TerminalInputController';
 
 /**
  * The terminal decoder splits Enter/Tab that arrive in the same read as their

@@ -7,14 +7,14 @@ import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { AgentModule } from '@tsdi/agent';
 import {
-    AgentConsoleComponent,
-    AgentConsoleMessagesPanelComponent,
+    AgentComponent,
+    MessagesPanelComponent,
     AgentUiModule
 } from '../src';
 import {
     resolveTimelineWindowLedger,
     TimelineWindowMessage
-} from '../src/AgentConsoleTimelineWindow';
+} from '../src/TimelineWindow';
 
 // P286: v19-C2 UI 编排细节
 //  - C2-1 消息默认展开：仅具体 Thought 组件主动采用预览折叠
@@ -41,7 +41,7 @@ export class C2FixedExpandStableKeysTest {
 
     @BeforeEach()
     async init() {
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
             providers: [{
                 provide: DOCUMENT,
@@ -54,15 +54,15 @@ export class C2FixedExpandStableKeysTest {
         });
     }
 
-    private async bootRef(): Promise<ComponentRef<AgentConsoleComponent>> {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+    private async bootRef(): Promise<ComponentRef<AgentComponent>> {
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         await ref.render();
         for (let index = 0; index < 16; index++) await Promise.resolve();
         return ref;
     }
 
-    private panelLines(ref: ComponentRef<AgentConsoleComponent>) {
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+    private panelLines(ref: ComponentRef<AgentComponent>) {
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         return messagesPanel.instance.renderedLines;
     }
 

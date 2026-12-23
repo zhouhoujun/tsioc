@@ -5,7 +5,7 @@ import { ComponentRef, ComponentsModule } from '@tsdi/components';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { JSDOM } from 'jsdom';
-import { AgentConsoleRoutedTokensComponent } from '../src';
+import { RoutedTokensComponent } from '../src';
 
 async function settle(): Promise<void> {
     for (let index = 0; index < 80; index++) await Promise.resolve();
@@ -26,7 +26,7 @@ export class RoutedTokenClassesTest {
     @Before()
     async init() {
         this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
-        this.ctx = await Application.run(AgentConsoleRoutedTokensComponent, {
+        this.ctx = await Application.run(RoutedTokensComponent, {
             deps: [HtmlTemplateModule, ComponentsModule],
             providers: [{ provide: DOCUMENT, useValue: this.dom.window.document }]
         });
@@ -34,7 +34,7 @@ export class RoutedTokenClassesTest {
 
     @Test('tone tokens get a class, and no literal interpolation leaks into the DOM')
     async toneClasses() {
-        const ref = this.ctx.runners.getRef(AgentConsoleRoutedTokensComponent) as ComponentRef<AgentConsoleRoutedTokensComponent>;
+        const ref = this.ctx.runners.getRef(RoutedTokensComponent) as ComponentRef<RoutedTokensComponent>;
         ref.instance.tokens = [
             { text: 'const', tone: 'code' },
             { text: ' plain ' },

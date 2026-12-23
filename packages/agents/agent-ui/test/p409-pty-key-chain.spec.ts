@@ -11,7 +11,7 @@ import {
     ConsoleTerminalApplicationLifecycleService
 } from '@tsdi/components/console';
 import { AgentModule, AGENT_CONSOLE_APP_RPC } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
+import { AgentComponent, AgentUiModule } from '../src';
 import { ConsoleTerminalSurfaceAccessor as AgentConsoleTerminalSurfaceAccessor } from '../src/console-ports';
 
 /**
@@ -20,13 +20,13 @@ import { ConsoleTerminalSurfaceAccessor as AgentConsoleTerminalSurfaceAccessor }
  *
  * Drives the ACTUAL raw stdin path end-to-end:
  *   ConsoleTerminalInputController (fake input stream + real sequence decoder)
- *   -> AgentConsoleComponent.handleTerminalInput
+ *   -> AgentComponent.handleTerminalInput
  *   -> session state / turn submission
  * across repeated turns, so an injector reference left destroyed by turn one
  * would be dereferenced by turn two.
  */
 @Suite('Agent Console PTY key chain across turns')
-export class AgentConsolePtyKeyChainTest {
+export class PtyKeyChainTest {
     ctx!: ApplicationContext;
     private turnChunks: any[] = [];
     private unhandled: unknown[] = [];
@@ -50,12 +50,12 @@ export class AgentConsolePtyKeyChainTest {
                     {
                         provide: ConsoleTerminalInputHandler,
                         deps: [ApplicationRunners],
-                        useFactory: (runners: ApplicationRunners) => runners.getRef(AgentConsoleComponent)?.instance
+                        useFactory: (runners: ApplicationRunners) => runners.getRef(AgentComponent)?.instance
                     },
                     {
                         provide: ConsoleTerminalSurfaceLifecycle,
                         deps: [ApplicationRunners],
-                        useFactory: (runners: ApplicationRunners) => runners.getRef(AgentConsoleComponent)?.instance
+                        useFactory: (runners: ApplicationRunners) => runners.getRef(AgentComponent)?.instance
                     },
                     {
                         provide: AGENT_CONSOLE_APP_RPC,
@@ -70,7 +70,7 @@ export class AgentConsolePtyKeyChainTest {
                         }
                     }
                 ],
-                bootstrap: [AgentConsoleComponent, ConsoleTerminalApplicationLifecycleService]
+                bootstrap: [AgentComponent, ConsoleTerminalApplicationLifecycleService]
             }
         });
     }
@@ -90,8 +90,8 @@ export class AgentConsolePtyKeyChainTest {
         }
     }
 
-    protected console(): AgentConsoleComponent {
-        const ref = this.ctx.get(ApplicationRunners).getRef(AgentConsoleComponent);
+    protected console(): AgentComponent {
+        const ref = this.ctx.get(ApplicationRunners).getRef(AgentComponent);
         expect(ref).toBeDefined();
         return ref!.instance;
     }
@@ -207,7 +207,7 @@ export class AgentConsolePtyKeyChainTest {
         this.expectNoDestroyedInjector();
     }
 
-    private stubSessionService(instance: AgentConsoleComponent): void {
+    private stubSessionService(instance: AgentComponent): void {
         const overrides: Record<string, unknown> = {
             ensureSession: async (sessionId?: string) => ({
                 id: sessionId || 'session-switch-target',

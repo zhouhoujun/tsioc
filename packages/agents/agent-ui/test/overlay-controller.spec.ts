@@ -1,16 +1,16 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleOverlayController } from '../src/AgentConsoleOverlay';
-import type { AgentConsoleSelectOption } from '../src';
+import { OverlayController } from '../src/Overlay';
+import type { SelectOption } from '../src';
 
-const controller = new AgentConsoleOverlayController();
+const controller = new OverlayController();
 
-function option(label: string, extra: Partial<AgentConsoleSelectOption> = {}): AgentConsoleSelectOption {
+function option(label: string, extra: Partial<SelectOption> = {}): SelectOption {
     return { label, value: label, ...extra };
 }
 
 @Suite('Agent console overlay controller (P266)')
-export class AgentConsoleOverlayControllerTest {
+export class OverlayControllerTest {
 
     @Test('clampIndex clamps into range and returns 0 for empty')
     async clampIndexClamps() {

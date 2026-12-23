@@ -2,7 +2,7 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { DefaultReactiveEffect, reactive } from '@tsdi/components';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
-import { AgentConsoleSessionState } from '../src';
+import { AgentSessionState } from '../src';
 
 /**
  * Extracted domain modules are still driven by the reactive state proxy: they
@@ -12,9 +12,9 @@ import { AgentConsoleSessionState } from '../src';
 export class ReactiveDomainStateTest {
     @Test('plan mutations retrigger a binding that read plan state')
     planDomainIsReactive() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const effect = new DefaultReactiveEffect();
-        const proxy = reactive(state, effect) as AgentConsoleSessionState;
+        const proxy = reactive(state, effect) as AgentSessionState;
         let runs = 0;
         effect.run(() => {
             runs++;
@@ -30,9 +30,9 @@ export class ReactiveDomainStateTest {
 
     @Test('overlay mutations reach bindings through the same proxy')
     overlayDomainIsReactive() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const effect = new DefaultReactiveEffect();
-        const proxy = reactive(state, effect) as AgentConsoleSessionState;
+        const proxy = reactive(state, effect) as AgentSessionState;
         let runs = 0;
         effect.run(() => {
             runs++;
@@ -49,9 +49,9 @@ export class ReactiveDomainStateTest {
 
     @Test('review domain mutations reach bindings')
     reviewDomainIsReactive() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const effect = new DefaultReactiveEffect();
-        const proxy = reactive(state, effect) as AgentConsoleSessionState;
+        const proxy = reactive(state, effect) as AgentSessionState;
         let runs = 0;
         effect.run(() => {
             runs++;
@@ -70,9 +70,9 @@ export class ReactiveDomainStateTest {
 
     @Test('select menu and session navigation stay reactive')
     menuAndSessionDomainAreReactive() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const effect = new DefaultReactiveEffect();
-        const proxy = reactive(state, effect) as AgentConsoleSessionState;
+        const proxy = reactive(state, effect) as AgentSessionState;
         let runs = 0;
         effect.run(() => {
             runs++;

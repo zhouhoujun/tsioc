@@ -7,26 +7,26 @@ import { ConsoleElement, ConsoleRenderer, ConsoleTemplateModule, TuiRenderer, Tu
 import { AgentModule } from '@tsdi/agent';
 
 import {
-    AgentConsoleActivityPanelComponent,
-    AgentConsoleApprovalsPanelComponent,
-    AgentConsoleComponent,
-    AgentConsoleInputPanelComponent,
-    AgentConsoleMessagePanelComponent,
-    AgentConsoleMessagesPanelComponent,
-    AgentConsolePendingQuestionPanelComponent,
-    AgentConsoleReviewPanelComponent,
-    AgentConsoleSettingsCenterPanelComponent,
-    AgentConsoleSessionsPanelComponent,
-    AgentConsoleStatusPanelComponent,
-    AgentConsoleJobsPanelComponent,
-    AgentConsoleTasksPanelComponent,
-    AgentConsoleTextOverlayPanelComponent,
-    AgentConsoleToolRunsPanelComponent,
-    AgentConsoleToolsPanelComponent,
-    AgentConsoleWorkingPanelComponent,
+    ActivityPanelComponent,
+    ApprovalsPanelComponent,
+    AgentComponent,
+    InputPanelComponent,
+    MessagePanelComponent,
+    MessagesPanelComponent,
+    PendingQuestionPanelComponent,
+    ReviewPanelComponent,
+    SettingsCenterPanelComponent,
+    SessionsPanelComponent,
+    StatusPanelComponent,
+    JobsPanelComponent,
+    TasksPanelComponent,
+    TextOverlayPanelComponent,
+    ToolRunsPanelComponent,
+    ToolsPanelComponent,
+    WorkingPanelComponent,
     AgentUiModule
 } from '../src';
-import { DEFAULT_TIMELINE_LABELS } from '../src/AgentConsoleTimelineWindow';
+import { DEFAULT_TIMELINE_LABELS } from '../src/TimelineWindow';
 
 async function settleDynamicMessages(ref?: ComponentRef<unknown>): Promise<void> {
     void ref;
@@ -41,7 +41,7 @@ async function settleDynamicMessages(ref?: ComponentRef<unknown>): Promise<void>
  * so pin the locale overrides instead of depending on the machine environment.
  */
 function pinChineseConsoleCopy(ctx: ApplicationContext): void {
-    const ref = ctx?.runners?.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent> | undefined;
+    const ref = ctx?.runners?.getRef(AgentComponent) as ComponentRef<AgentComponent> | undefined;
     const state = ref?.instance?.sessionState as any;
     if (!state) {
         return;
@@ -54,12 +54,12 @@ function pinChineseConsoleCopy(ctx: ApplicationContext): void {
 }
 
 @Suite('Agent Console Messages Renderer')
-export class AgentConsoleMessagesRendererTest {
+export class MessagesRendererTest {
     ctx!: ApplicationContext;
 
     @Before()
     async init() {
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, ConsoleTemplateModule, ComponentsModule]
         });
         pinChineseConsoleCopy(this.ctx);
@@ -70,7 +70,7 @@ export class AgentConsoleMessagesRendererTest {
 
     @Test('renders message history before jobs panel in root output')
     async renderMessagesBeforeJobsPanel() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setMessages([
             { id: 'u1', role: 'user', content: 'keep chat above jobs', createdAt: 1 } as any
         ]);
@@ -101,7 +101,7 @@ export class AgentConsoleMessagesRendererTest {
 
     @Test('renders shared reply statuses in messages panel')
     async renderMessageStatuses() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setMessages([
             { id: 'user-duration', role: 'user', content: '今天天气怎么样', createdAt: 500 },
             {
@@ -122,7 +122,7 @@ export class AgentConsoleMessagesRendererTest {
         await settleDynamicMessages(ref);
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const messageLines = renderer.renderToLines(messagesPanel.hostView.rootNodes[0]);
 
         expect(messageLines.some(line => line.includes('•') && line.includes('streaming response'))).toBe(true);
@@ -131,7 +131,7 @@ export class AgentConsoleMessagesRendererTest {
 
     @Test('renders elapsed time at the end of tool rows and a worked/done footer on final replies')
     async rendersElapsedTimeAtRowEnd() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setMessages([
             {
                 id: 'tool-duration', role: 'assistant',
@@ -149,7 +149,7 @@ export class AgentConsoleMessagesRendererTest {
         await settleDynamicMessages(ref);
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const lines = renderer.renderToLines(panel.hostView.rootNodes[0]);
         const toolLine = lines.find(line => line.includes('agent.tool.weather completed')) || '';
         const answerLine = lines.find(line => line.includes('你现在所在位置约为四川成都。')) || '';
@@ -165,13 +165,13 @@ export class AgentConsoleMessagesRendererTest {
 
     @Test('turn completion invalidates the cached running-state final message')
     async turnCompletionRefreshesWorkedFooter() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setStatus('running');
         ref.instance.sessionState.setMessages([
             { id: 'u-worked', role: 'user', content: 'do the work', createdAt: 1_000 },
             { id: 'a-worked', role: 'assistant', content: 'done', createdAt: 5_000, metadata: { finishReason: 'stop' } }
         ] as any);
-        const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const runningItems = panel.instance.messageItems;
         expect(runningItems.flatMap(item => item.lines.map(line => line.meta || '')).join('\n')).toContain('Worked for');
 
@@ -185,7 +185,7 @@ export class AgentConsoleMessagesRendererTest {
 
     @Test('failed tool event keeps one separator and a space before content')
     async failedToolEventSpacing() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setMessages([
             { id: 'u1', role: 'user', content: 'search the docs', createdAt: 1_000 },
             {
@@ -197,7 +197,7 @@ export class AgentConsoleMessagesRendererTest {
         await settleDynamicMessages(ref);
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const lines = renderer.renderToLines(panel.hostView.rootNodes[0]);
         const toolLine = lines.find(line => line.includes('agent.tool.web_search failed')) || '';
 
@@ -209,7 +209,7 @@ export class AgentConsoleMessagesRendererTest {
 
     @Test('mounts semantic route components and only folds Thought in stream layout')
     async mountsSemanticRouteComponents() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setConsoleOptions({ messageLayout: 'scrollback', activityVerbosity: 'high' });
         const content = Array.from({ length: 12 }, (_, index) => `semantic line ${index + 1}`).join('\n');
         ref.instance.sessionState.setMessages([
@@ -224,7 +224,7 @@ export class AgentConsoleMessagesRendererTest {
         ] as any);
         await settleDynamicMessages(ref);
 
-        const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const selectors = ['thought', 'tool', 'command', 'plan', 'files', 'question', 'approval', 'error']
             .map(kind => `.message-template-${kind}`);
         selectors.forEach(selector => expect(panel.hostView.queryAll(selector).length).toEqual(1));
@@ -242,7 +242,7 @@ export class AgentConsoleMessagesRendererTest {
 
     @Test('keeps system messages expanded by default')
     async keepsSystemMessagesExpandedByDefault() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setMessages([{
             id: 'a1',
             role: 'system',
@@ -252,7 +252,7 @@ export class AgentConsoleMessagesRendererTest {
         await settleDynamicMessages(ref);
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const messageLines = renderer.renderToLines(messagesPanel.hostView.rootNodes[0]);
 
         expect(messageLines.some(line => line.includes('line 1'))).toBe(true);
@@ -262,7 +262,7 @@ export class AgentConsoleMessagesRendererTest {
 
     @Test('auxiliary render budget does not fold default message types')
     async auxiliaryRenderBudgetDoesNotFoldDefaultMessageTypes() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setConsoleOptions({ auxiliaryPreviewLines: 2 });
         ref.instance.sessionState.setMessages([{
             id: 'a1',
@@ -273,7 +273,7 @@ export class AgentConsoleMessagesRendererTest {
         await settleDynamicMessages(ref);
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const messageLines = renderer.renderToLines(messagesPanel.hostView.rootNodes[0]);
 
         expect(messageLines.some(line => line.includes('line 1'))).toBe(true);
@@ -283,7 +283,7 @@ export class AgentConsoleMessagesRendererTest {
 
     @Test('shows assistant replies in full in default unfocused mode (opencode-style)')
     async showsAssistantRepliesInFullWhenUnfocused() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setMessages([{
             id: 'a1',
             role: 'assistant',
@@ -293,7 +293,7 @@ export class AgentConsoleMessagesRendererTest {
         await settleDynamicMessages(ref);
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const messageLines = renderer.renderToLines(messagesPanel.hostView.rootNodes[0]);
 
         expect(messageLines.some(line => line.includes('line 1'))).toBe(true);
@@ -305,7 +305,7 @@ export class AgentConsoleMessagesRendererTest {
 
     @Test('stream layout keeps focused assistant replies fully visible')
     async streamLayoutKeepsFocusedAssistantRepliesFull() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setConsoleOptions({ messageLayout: 'scrollback' });
         ref.instance.sessionState.setMessages([{
             id: 'a-stream',
@@ -318,7 +318,7 @@ export class AgentConsoleMessagesRendererTest {
         await settleDynamicMessages(ref);
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const messageLines = renderer.renderToLines(messagesPanel.hostView.rootNodes[0]);
 
         expect(messageLines.some(line => line.includes('focused line 1'))).toBe(true);
@@ -329,7 +329,7 @@ export class AgentConsoleMessagesRendererTest {
 
     @Test('stream layout shows very long assistant replies in full (opencode-style)')
     async showsVeryLongAssistantRepliesInFullWhenUnfocused() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setConsoleOptions({ messageLayout: 'scrollback' });
         ref.instance.sessionState.setMessages([{
             id: 'a1',
@@ -340,7 +340,7 @@ export class AgentConsoleMessagesRendererTest {
         await settleDynamicMessages(ref);
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const messageLines = renderer.renderToLines(messagesPanel.hostView.rootNodes[0]);
 
         expect(messageLines.some(line => line.includes('line 1'))).toBe(true);
@@ -352,7 +352,7 @@ export class AgentConsoleMessagesRendererTest {
 
     @Test('keeps long system questions fully expanded')
     async keepsLongSystemQuestionsFullyExpanded() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setMessages([{
             id: 'a2',
             role: 'system',
@@ -365,7 +365,7 @@ export class AgentConsoleMessagesRendererTest {
         await settleDynamicMessages(ref);
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const messageLines = renderer.renderToLines(messagesPanel.hostView.rootNodes[0]);
 
         expect(messageLines.some(line => line.includes('detail 1'))).toBe(true);
@@ -382,7 +382,7 @@ export class AgentConsoleMessagesRendererTest {
         let surface: TuiTerminalSurface | undefined;
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             expect(consoleRef.instance.resolveTerminalCursorStyle()).toEqual('bar');
             expect(consoleRef.instance.shouldUseNativeScrollback()).toBe(false);
@@ -451,7 +451,7 @@ export class AgentConsoleMessagesRendererTest {
         });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const state = consoleRef.instance.sessionState;
             state.setCommandHints(['/help', '/model', '/status']);
@@ -506,7 +506,7 @@ export class AgentConsoleMessagesRendererTest {
         });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const instance: any = consoleRef.instance;
             const state = instance.sessionState;
@@ -562,7 +562,7 @@ export class AgentConsoleMessagesRendererTest {
         });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const state = consoleRef.instance.sessionState;
             state.openSelectMenu('Security level', [
@@ -603,7 +603,7 @@ export class AgentConsoleMessagesRendererTest {
         });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const state = consoleRef.instance.sessionState;
             state.setMessages(Array.from({ length: 40 }, (_value, index) => ({
@@ -657,7 +657,7 @@ export class AgentConsoleMessagesRendererTest {
         });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const state = consoleRef.instance.sessionState;
             state.openSelectMenu('Security level', [
@@ -700,7 +700,7 @@ export class AgentConsoleMessagesRendererTest {
         });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const state = consoleRef.instance.sessionState;
             state.openSelectMenu('Security level', [
@@ -739,7 +739,7 @@ export class AgentConsoleMessagesRendererTest {
         });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const state = consoleRef.instance.sessionState;
             state.setMessages(Array.from({ length: 20 }, (_value, index) => ({
@@ -797,7 +797,7 @@ export class AgentConsoleMessagesRendererTest {
         });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const state = consoleRef.instance.sessionState;
             state.setConsoleOptions({ showMessageTimestamps: false });
@@ -848,7 +848,7 @@ export class AgentConsoleMessagesRendererTest {
             deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
         });
         try {
-            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const state = consoleRef.instance.sessionState;
             expect(consoleRef.instance.resolveTerminalCursorMode()).toEqual('prompt');
@@ -873,7 +873,7 @@ export class AgentConsoleMessagesRendererTest {
             deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
         });
         try {
-            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const state = consoleRef.instance.sessionState;
             state.setMessages([
@@ -920,7 +920,7 @@ export class AgentConsoleMessagesRendererTest {
         });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const state = consoleRef.instance.sessionState;
             state.setMessages(Array.from({ length: 40 }, (_value, index) => ({
@@ -981,7 +981,7 @@ export class AgentConsoleMessagesRendererTest {
         let surface: TuiTerminalSurface | undefined;
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(TuiRenderer);
             const stdout = Array.from({ length: 60 }, (_value, index) => String(index + 1)).join('\n');
@@ -1022,7 +1022,7 @@ export class AgentConsoleMessagesRendererTest {
         let surface: TuiTerminalSurface | undefined;
         try {
             const componentFactory = tuiCtx.get(ComponentFactory);
-            const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: tuiCtx });
+            const consoleRef = componentFactory.create(AgentComponent, { injector: tuiCtx });
             await consoleRef.render();
             const renderer = tuiCtx.get(TuiRenderer);
             const copied: Array<{ text: string; label: string }> = [];
@@ -1070,7 +1070,7 @@ export class AgentConsoleMessagesRendererTest {
 
     @Test('viewport renders the full transcript and lets the platform clip it')
     async viewportRendersFullTranscript() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setConsoleOptions({ messagesVisibleItems: 4, messageLayout: 'viewport' });
         navigationFor(ref.instance.sessionState).setFocused(false);
         ref.instance.sessionState.setMessages([
@@ -1084,7 +1084,7 @@ export class AgentConsoleMessagesRendererTest {
         await ref.render();
         await Promise.resolve();
 
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const visibleIds = messagesPanel.instance.visibleMessages.map(message => message.id);
 
         expect(visibleIds).toEqual(['u1', 'a1', 'u2', 'a2', 'u3', 'a3']);
@@ -1092,7 +1092,7 @@ export class AgentConsoleMessagesRendererTest {
 
     @Test('viewport renders the full transcript regardless of terminal window items')
     async viewportUsesTerminalWindowItems() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setConsoleOptions({ messageLayout: 'viewport', messagesVisibleItems: 2 });
         ref.instance.sessionState.setMessages(Array.from({ length: 12 }, (_, index) => ({
             id: `msg-${index + 1}`,
@@ -1102,7 +1102,7 @@ export class AgentConsoleMessagesRendererTest {
         })) as any);
         await settleDynamicMessages(ref);
 
-        const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         expect(panel.instance.visibleMessages.length).toBe(12);
 
         expect(panel.instance.visibleMessages.length).toBe(12);

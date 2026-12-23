@@ -1,50 +1,50 @@
 import { Inject, Injectable } from '@tsdi/ioc';
-import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
+import { WEB_CONFIG, WebConfig } from './web-config';
 import { map, type Observable } from 'rxjs';
-import { observeAgentWebRpc, requestAgentWebRpc, type AgentWebRequestOptions } from './agent-web-client';
-import { sanitizeAgentConsoleProjectMetadata, type AgentConsoleWorkspaceInfo } from '../src/AgentConsoleProjectMetadata';
-import type { AgentWorkspaceChange, AgentWorkspaceDiff, AgentWorkspaceEntry, AgentWorkspaceFile, AgentWorkspaceTrashEntry } from '../src/AgentWorkspaceFilesAdapter';
+import { observeWebRpc, requestWebRpc, type WebRequestOptions } from './agent-web-client';
+import { sanitizeProjectMetadata, type WorkspaceInfo } from '../src/ProjectMetadata';
+import type { WorkspaceChange, WorkspaceDiff, WorkspaceEntry, WorkspaceFile, WorkspaceTrashEntry } from '../src/WorkspaceFilesAdapter';
 
-export type AgentWebWorkspaceEntry = AgentWorkspaceEntry;
+export type WebWorkspaceEntry = WorkspaceEntry;
 
 /** One directory returned by the workspace picker's root browser. */
-export interface AgentWebWorkspaceDirectory {
+export interface WebWorkspaceDirectory {
     name: string;
     /** Path relative to the root, using `/` separators. */
     path: string;
 }
 
-export interface AgentWebWorkspaceBrowse {
+export interface WebWorkspaceBrowse {
     root: string;
     /** Path relative to the root; empty at the root. */
     path: string;
-    entries: AgentWebWorkspaceDirectory[];
+    entries: WebWorkspaceDirectory[];
 }
 
-export type AgentWebWorkspaceFile = AgentWorkspaceFile;
+export type WebWorkspaceFile = WorkspaceFile;
 
-export type AgentWebWorkspaceChange = AgentWorkspaceChange;
+export type WebWorkspaceChange = WorkspaceChange;
 
-export interface AgentWebWorkspaceContentMatch {
+export interface WebWorkspaceContentMatch {
     path: string;
     line: number;
     text: string;
 }
 
-export interface AgentWebWorkspaceSymbol {
+export interface WebWorkspaceSymbol {
     path: string;
     line: number;
     kind: string;
     name: string;
 }
 
-export type AgentWebWorkspaceDiff = AgentWorkspaceDiff;
+export type WebWorkspaceDiff = WorkspaceDiff;
 
-export type AgentWebWorkspaceInfo = AgentConsoleWorkspaceInfo;
+export type WebWorkspaceInfo = WorkspaceInfo;
 
-export type AgentWebWorkspaceTrashEntry = AgentWorkspaceTrashEntry;
+export type WebWorkspaceTrashEntry = WorkspaceTrashEntry;
 
-export interface AgentWebTerminalResult {
+export interface WebTerminalResult {
     stdout: string;
     stderr: string;
     exitCode: number;
@@ -55,7 +55,7 @@ export interface AgentWebTerminalResult {
 const IGNORED_DIRECTORIES = new Set(['.tsdi-agent', '.git', 'node_modules', 'dist', 'build', 'coverage', '.next', '.turbo']);
 
 /** Directories first, then a case-insensitive natural name order. */
-export function compareWorkspaceEntries(a: AgentWebWorkspaceEntry, b: AgentWebWorkspaceEntry): number {
+export function compareWorkspaceEntries(a: WebWorkspaceEntry, b: WebWorkspaceEntry): number {
     const aDirectory = a.kind === 'directory' ? 0 : 1;
     const bDirectory = b.kind === 'directory' ? 0 : 1;
     if (aDirectory !== bDirectory) {
@@ -68,7 +68,7 @@ export function compareWorkspaceEntries(a: AgentWebWorkspaceEntry, b: AgentWebWo
     return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
 }
 
-function normalizeAgentWebWorkspaceInfo(result: any): AgentWebWorkspaceInfo {
+function normalizeWebWorkspaceInfo(result: any): WebWorkspaceInfo {
     return {
         workspace: String(result?.workspace || ''),
         git: {
@@ -76,27 +76,27 @@ function normalizeAgentWebWorkspaceInfo(result: any): AgentWebWorkspaceInfo {
             branch: result?.git?.branch ? String(result.git.branch) : undefined,
             modified: Number(result?.git?.modified || 0)
         },
-        metadata: sanitizeAgentConsoleProjectMetadata(result?.metadata)
+        metadata: sanitizeProjectMetadata(result?.metadata)
     };
 }
 
 /** Browser workspace filesystem access through the gateway RPC. */
 @Injectable()
-export class AgentWebWorkspaceService {
-    constructor(@Inject(AGENT_WEB_CONFIG) private readonly config: AgentWebConfig) { }
+export class WebWorkspaceService {
+    constructor(@Inject(WEB_CONFIG) private readonly config: WebConfig) { }
 
-    async list(directory: string): Promise<AgentWebWorkspaceEntry[]> {
+    async list(directory: string): Promise<WebWorkspaceEntry[]> {
         const entries = await this.rpc('workspace.list', { path: directory });
         return (Array.isArray(entries) ? entries : [])
-            .map((entry: any): AgentWebWorkspaceEntry => ({
+            .map((entry: any): WebWorkspaceEntry => ({
                 name: String(entry?.name || ''),
                 kind: entry?.kind === 'directory' ? 'directory' : entry?.kind === 'file' ? 'file' : 'other'
             }))
-            .filter((entry: AgentWebWorkspaceEntry) => !!entry.name && !(entry.kind === 'directory' && IGNORED_DIRECTORIES.has(entry.name)))
+            .filter((entry: WebWorkspaceEntry) => !!entry.name && !(entry.kind === 'directory' && IGNORED_DIRECTORIES.has(entry.name)))
             .sort(compareWorkspaceEntries);
     }
 
-    async read(path: string): Promise<AgentWebWorkspaceFile> {
+    async read(path: string): Promise<WebWorkspaceFile> {
         const result = await this.rpc('workspace.read', { path });
         return {
             path,
@@ -133,10 +133,10 @@ export class AgentWebWorkspaceService {
         await this.rpc('workspace.move', { from, to });
     }
 
-    async trash(): Promise<AgentWebWorkspaceTrashEntry[]> {
+    async trash(): Promise<WebWorkspaceTrashEntry[]> {
         const entries = await this.rpc('workspace.trash.list', {});
         return (Array.isArray(entries) ? entries : [])
-            .map((entry: any): AgentWebWorkspaceTrashEntry => ({
+            .map((entry: any): WebWorkspaceTrashEntry => ({
                 id: String(entry?.id || ''),
                 name: String(entry?.name || ''),
                 originalPath: String(entry?.originalPath || ''),
@@ -161,17 +161,17 @@ export class AgentWebWorkspaceService {
     }
 
     /** List project directories below one allowed workspace root. */
-    async browse(root: string, path = ''): Promise<AgentWebWorkspaceBrowse> {
+    async browse(root: string, path = ''): Promise<WebWorkspaceBrowse> {
         const result = await this.rpc('workspace.browse', { root, path });
         return {
             root: String(result?.root || root),
             path: String(result?.path || ''),
             entries: (Array.isArray(result?.entries) ? result.entries : [])
-                .map((entry: any): AgentWebWorkspaceDirectory => ({
+                .map((entry: any): WebWorkspaceDirectory => ({
                     name: String(entry?.name || ''),
                     path: String(entry?.path || '')
                 }))
-                .filter((entry: AgentWebWorkspaceDirectory) => !!entry.name && !!entry.path && !IGNORED_DIRECTORIES.has(entry.name))
+                .filter((entry: WebWorkspaceDirectory) => !!entry.name && !!entry.path && !IGNORED_DIRECTORIES.has(entry.name))
         };
     }
 
@@ -190,46 +190,46 @@ export class AgentWebWorkspaceService {
         return (Array.isArray(roots) ? roots : []).map(String).filter(Boolean);
     }
 
-    async info(workspace?: string): Promise<AgentWebWorkspaceInfo> {
+    async info(workspace?: string): Promise<WebWorkspaceInfo> {
         const result = await this.rpc('workspace.info', workspace ? { workspace } : {});
-        return normalizeAgentWebWorkspaceInfo(result);
+        return normalizeWebWorkspaceInfo(result);
     }
 
     /** Cold Observable data source for reactive project-info bindings. */
-    info$(workspace?: string): Observable<AgentWebWorkspaceInfo> {
+    info$(workspace?: string): Observable<WebWorkspaceInfo> {
         return this.observeRpc('workspace.info', workspace ? { workspace } : {})
-            .pipe(map(normalizeAgentWebWorkspaceInfo));
+            .pipe(map(normalizeWebWorkspaceInfo));
     }
 
-    async projectMetadata(workspace?: string): Promise<AgentWebWorkspaceInfo['metadata']> {
+    async projectMetadata(workspace?: string): Promise<WebWorkspaceInfo['metadata']> {
         const result = await this.rpc('workspace.project.get', workspace ? { workspace } : {});
-        return sanitizeAgentConsoleProjectMetadata(result);
+        return sanitizeProjectMetadata(result);
     }
 
-    projectMetadata$(workspace?: string): Observable<AgentWebWorkspaceInfo['metadata']> {
+    projectMetadata$(workspace?: string): Observable<WebWorkspaceInfo['metadata']> {
         return this.observeRpc('workspace.project.get', workspace ? { workspace } : {})
-            .pipe(map(result => sanitizeAgentConsoleProjectMetadata(result)));
+            .pipe(map(result => sanitizeProjectMetadata(result)));
     }
 
-    async saveProjectMetadata(metadata: AgentWebWorkspaceInfo['metadata'], workspace?: string): Promise<AgentWebWorkspaceInfo['metadata']> {
-        const result = await this.rpc('workspace.project.set', { metadata: sanitizeAgentConsoleProjectMetadata(metadata), ...(workspace ? { workspace } : {}) });
-        return sanitizeAgentConsoleProjectMetadata(result);
+    async saveProjectMetadata(metadata: WebWorkspaceInfo['metadata'], workspace?: string): Promise<WebWorkspaceInfo['metadata']> {
+        const result = await this.rpc('workspace.project.set', { metadata: sanitizeProjectMetadata(metadata), ...(workspace ? { workspace } : {}) });
+        return sanitizeProjectMetadata(result);
     }
 
     /** Worktree diff for the review tab. */
-    async diff(staged = false): Promise<AgentWebWorkspaceDiff> {
+    async diff(staged = false): Promise<WebWorkspaceDiff> {
         const result = await this.rpc('workspace.diff', { staged });
         return {
             available: result?.available === true,
             staged: result?.staged === true,
             files: Array.isArray(result?.files)
-                ? result.files.map((file: any): AgentWebWorkspaceChange => ({
+                ? result.files.map((file: any): WebWorkspaceChange => ({
                     path: String(file?.path || ''),
                     status: ['added', 'deleted', 'renamed', 'untracked'].includes(file?.status) ? file.status : 'modified',
                     additions: Number(file?.additions || 0),
                     deletions: Number(file?.deletions || 0),
                     diff: String(file?.diff || '')
-                })).filter((file: AgentWebWorkspaceChange) => !!file.path)
+                })).filter((file: WebWorkspaceChange) => !!file.path)
                 : [],
             text: String(result?.text || '')
         };
@@ -261,14 +261,14 @@ export class AgentWebWorkspaceService {
     }
 
     /** Content search across workspace text files for the palette. */
-    async searchContent(query: string, limit = 12, options?: AgentWebRequestOptions): Promise<AgentWebWorkspaceContentMatch[]> {
+    async searchContent(query: string, limit = 12, options?: WebRequestOptions): Promise<WebWorkspaceContentMatch[]> {
         const value = String(query || '').trim();
         if (!value) {
             return [];
         }
         const results = await this.rpc('workspace.search_content', { query: value, limit }, options);
         return (Array.isArray(results) ? results : [])
-            .map((item: any): AgentWebWorkspaceContentMatch => ({
+            .map((item: any): WebWorkspaceContentMatch => ({
                 path: String(item?.path || ''),
                 line: Number(item?.line || 0),
                 text: String(item?.text || '')
@@ -277,14 +277,14 @@ export class AgentWebWorkspaceService {
     }
 
     /** Cross-file declaration search for the palette. */
-    async searchSymbols(query: string, limit = 12, options?: AgentWebRequestOptions): Promise<AgentWebWorkspaceSymbol[]> {
+    async searchSymbols(query: string, limit = 12, options?: WebRequestOptions): Promise<WebWorkspaceSymbol[]> {
         const value = String(query || '').trim();
         if (!value) {
             return [];
         }
         const results = await this.rpc('workspace.search_symbols', { query: value, limit }, options);
         return (Array.isArray(results) ? results : [])
-            .map((item: any): AgentWebWorkspaceSymbol => ({
+            .map((item: any): WebWorkspaceSymbol => ({
                 path: String(item?.path || ''),
                 line: Number(item?.line || 0),
                 kind: String(item?.kind || ''),
@@ -294,7 +294,7 @@ export class AgentWebWorkspaceService {
     }
 
     /** File path search for the global palette. */
-    async search(query: string, limit = 20, options?: AgentWebRequestOptions): Promise<string[]> {
+    async search(query: string, limit = 20, options?: WebRequestOptions): Promise<string[]> {
         const value = String(query || '').trim();
         if (!value) {
             return [];
@@ -304,12 +304,12 @@ export class AgentWebWorkspaceService {
     }
 
     /** AppRpc-compatible request so shared agent-ui controllers reuse the gateway client. */
-    request(method: string, params: Record<string, unknown>, options?: AgentWebRequestOptions): Promise<any> {
+    request(method: string, params: Record<string, unknown>, options?: WebRequestOptions): Promise<any> {
         return this.rpc(method, params, options);
     }
 
     /** Run one foreground command through the same terminal tool as `!cmd`. */
-    async runTerminal(command: string, sessionId: string, workspace = ''): Promise<AgentWebTerminalResult> {
+    async runTerminal(command: string, sessionId: string, workspace = ''): Promise<WebTerminalResult> {
         await this.rpc('tools.activate', { sessionId, name: 'terminal' }).catch(() => undefined);
         const result = await this.rpc('tools.invoke', {
             sessionId,
@@ -327,11 +327,11 @@ export class AgentWebWorkspaceService {
         };
     }
 
-    protected rpc(method: string, params: Record<string, unknown>, options?: AgentWebRequestOptions): Promise<any> {
-        return requestAgentWebRpc(this.config, method, params, options);
+    protected rpc(method: string, params: Record<string, unknown>, options?: WebRequestOptions): Promise<any> {
+        return requestWebRpc(this.config, method, params, options);
     }
 
-    protected observeRpc(method: string, params: Record<string, unknown>, options?: AgentWebRequestOptions): Observable<any> {
-        return observeAgentWebRpc(this.config, method, params, options);
+    protected observeRpc(method: string, params: Record<string, unknown>, options?: WebRequestOptions): Observable<any> {
+        return observeWebRpc(this.config, method, params, options);
     }
 }

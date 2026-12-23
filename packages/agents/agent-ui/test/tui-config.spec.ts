@@ -1,14 +1,14 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { defaultAgentTuiConfig, mergeAgentTuiConfig, normalizeAgentTuiConfig } from '../src/AgentTuiConfig';
+import { defaultTuiConfig, mergeTuiConfig, normalizeTuiConfig } from '../src/TuiConfig';
 
 @Suite('tui.json config layer (P127)')
-export class AgentTuiConfigTest {
+export class TuiConfigTest {
 
     @Test('defaults apply when no layers are provided')
     defaults() {
-        const resolved = normalizeAgentTuiConfig();
-        expect(resolved).toEqual(defaultAgentTuiConfig);
+        const resolved = normalizeTuiConfig();
+        expect(resolved).toEqual(defaultTuiConfig);
         expect(resolved.theme).toEqual('dark');
         expect(resolved.scrollSpeed).toEqual(1);
         expect(resolved.attentionSound).toEqual(false);
@@ -22,7 +22,7 @@ export class AgentTuiConfigTest {
 
     @Test('file layer overrides defaults')
     fileOverridesDefaults() {
-        const resolved = mergeAgentTuiConfig({
+        const resolved = mergeTuiConfig({
             theme: 'light',
             scrollSpeed: 2,
             attentionSound: true,
@@ -44,7 +44,7 @@ export class AgentTuiConfigTest {
 
     @Test('later layers win (CLI > env > file)')
     priorityOrder() {
-        const resolved = mergeAgentTuiConfig(
+        const resolved = mergeTuiConfig(
             { theme: 'light', scrollSpeed: 2, diffStyle: 'stacked', scrollAcceleration: true, cursor: { style: 'line' } },
             { theme: 'solarized', scrollSpeed: 3, diffStyle: 'auto' },
             { theme: 'high-contrast' }
@@ -58,7 +58,7 @@ export class AgentTuiConfigTest {
 
     @Test('keybinds merge shallowly across layers')
     keybindsMerge() {
-        const resolved = mergeAgentTuiConfig(
+        const resolved = mergeTuiConfig(
             { keybinds: { send: 'ctrl+enter', cancel: 'escape' } },
             { keybinds: { send: 'enter', copy: 'ctrl+c' } }
         );
@@ -67,7 +67,7 @@ export class AgentTuiConfigTest {
 
     @Test('cursor and attention configs merge shallowly across layers')
     nestedMerges() {
-        const resolved = mergeAgentTuiConfig(
+        const resolved = mergeTuiConfig(
             { cursor: { style: 'block' }, attention: { soundPack: 'classic', volume: 0.9 } },
             { cursor: { blinking: false }, attention: { volume: 0.3, sounds: { approval: 'snd/ok.wav' } } }
         );
@@ -82,7 +82,7 @@ export class AgentTuiConfigTest {
 
     @Test('invalid field types fall back to defaults')
     invalidTypes() {
-        const resolved = normalizeAgentTuiConfig({
+        const resolved = normalizeTuiConfig({
             scrollSpeed: -5,
             leaderTimeout: -1,
             theme: '',
@@ -103,21 +103,21 @@ export class AgentTuiConfigTest {
 
     @Test('terminalTitle false is honored and defaults to true otherwise')
     terminalTitleFlag() {
-        expect(mergeAgentTuiConfig({ terminalTitle: false }).terminalTitle).toEqual(false);
-        expect(mergeAgentTuiConfig({ terminalTitle: false }, {}).terminalTitle).toEqual(false);
-        expect(mergeAgentTuiConfig({}, { terminalTitle: true }).terminalTitle).toEqual(true);
-        expect(normalizeAgentTuiConfig({ terminalTitle: 'no' as any }).terminalTitle).toEqual(true);
+        expect(mergeTuiConfig({ terminalTitle: false }).terminalTitle).toEqual(false);
+        expect(mergeTuiConfig({ terminalTitle: false }, {}).terminalTitle).toEqual(false);
+        expect(mergeTuiConfig({}, { terminalTitle: true }).terminalTitle).toEqual(true);
+        expect(normalizeTuiConfig({ terminalTitle: 'no' as any }).terminalTitle).toEqual(true);
     }
 
     @Test('volume is clamped to the 0..1 range')
     volumeClamp() {
-        const resolved = normalizeAgentTuiConfig({ attention: { volume: 1.5 } });
+        const resolved = normalizeTuiConfig({ attention: { volume: 1.5 } });
         expect(resolved.attention.volume).toEqual(0.5);
     }
 
     @Test('nullish layers are ignored')
     nullishLayers() {
-        const resolved = mergeAgentTuiConfig(undefined, null as any, { theme: 'light' });
+        const resolved = mergeTuiConfig(undefined, null as any, { theme: 'light' });
         expect(resolved.theme).toEqual('light');
         expect(resolved.diffStyle).toEqual('auto');
     }

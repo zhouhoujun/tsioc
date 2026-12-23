@@ -5,11 +5,11 @@ import { ComponentsModule } from '@tsdi/components';
 import { TuiTemplateModule } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
 import {
-    AgentConsoleMessageRendererRegistry,
+    MessageRendererRegistry,
     AgentUiModule,
-    renderAgentConsoleMessageItem
+    renderMessageItem
 } from '../src';
-import { formatToolCallLabel, describeStreamEventContent, formatToolEventRow } from '../src/AgentConsoleStreamHelpers';
+import { formatToolCallLabel, describeStreamEventContent, formatToolEventRow } from '../src/StreamHelpers';
 import { agentUiEnglish } from '../src/agent-ui.i18n';
 import type { AgentMessage } from '@tsdi/agent';
 
@@ -45,14 +45,14 @@ const en = { translate: translateFrom(agentUiEnglish) };
 @Suite('tool timeline rows keep one stable shape')
 export class ToolRowFormatTest {
     private ctx!: ApplicationContext;
-    private registry!: AgentConsoleMessageRendererRegistry;
+    private registry!: MessageRendererRegistry;
 
     @Before()
     async setup() {
         this.ctx = await Application.run(AgentModule, {
             deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
         });
-        this.registry = this.ctx.get(AgentConsoleMessageRendererRegistry);
+        this.registry = this.ctx.get(MessageRendererRegistry);
     }
 
     @After()
@@ -110,7 +110,7 @@ export class ToolRowFormatTest {
 
     @Test('a rendered tool event omits the redundant `Tool · ` family label')
     renderedToolRowHasNoFamilyLabel() {
-        const rendered = renderAgentConsoleMessageItem(
+        const rendered = renderMessageItem(
             this.toolEvent('tool_completed', 'Read file · README.md'),
             { rendererRegistry: this.registry }
         );
@@ -122,7 +122,7 @@ export class ToolRowFormatTest {
 
     @Test('thought rows still render their family label')
     thoughtRowKeepsLabel() {
-        const rendered = renderAgentConsoleMessageItem({
+        const rendered = renderMessageItem({
             id: 'thought-1',
             role: 'assistant',
             content: '检查计时器实现',

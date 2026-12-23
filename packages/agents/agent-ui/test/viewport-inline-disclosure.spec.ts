@@ -2,17 +2,17 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import {
-    AgentConsoleMarkdownComponent,
-    AgentConsoleSessionState,
-    AgentConsoleThoughtTemplate,
-    AgentConsoleToolTemplate,
-    renderAgentConsoleMessageItems
+    MarkdownComponent,
+    AgentSessionState,
+    ThoughtTemplate,
+    ToolTemplate,
+    renderMessageItems
 } from '../src';
 
 @Suite('viewport inline disclosure')
 export class ViewportInlineDisclosureTest {
-    protected state(): AgentConsoleSessionState {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    protected state(): AgentSessionState {
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setConsoleOptions({ messageLayout: 'viewport', reasoningPreviewLines: 1, auxiliaryPreviewLines: 1 });
         state.setMessages([
             { id: 'thought', role: 'assistant', content: 'thinking one\nthinking two\nthinking three', metadata: { uiEventType: 'reasoning' } },
@@ -25,18 +25,18 @@ export class ViewportInlineDisclosureTest {
     @Test('collapses only reasoning and tool invocation rows')
     collapsesOnlyExecutionRows() {
         const state = this.state();
-        const items = renderAgentConsoleMessageItems(state.displayMessages, {});
+        const items = renderMessageItems(state.displayMessages, {});
         const thoughtItem = items.find(item => item.semanticKind === 'thought');
         const answerItem = items.find(item => item.semanticKind === 'assistant-final');
         const toolItem = items.find(item => item.templateKind === 'tool');
 
-        const thought = new AgentConsoleThoughtTemplate();
+        const thought = new ThoughtTemplate();
         thought.state = state;
         thought.item = thoughtItem;
-        const tool = new AgentConsoleToolTemplate();
+        const tool = new ToolTemplate();
         tool.state = state;
         tool.item = toolItem;
-        const answer = new AgentConsoleMarkdownComponent();
+        const answer = new MarkdownComponent();
         answer.state = state;
         answer.item = answerItem;
 
@@ -52,8 +52,8 @@ export class ViewportInlineDisclosureTest {
     @Test('expanding a reasoning row reveals the remaining lines inline')
     expandsInline() {
         const state = this.state();
-        const items = renderAgentConsoleMessageItems(state.displayMessages, {});
-        const thought = new AgentConsoleThoughtTemplate();
+        const items = renderMessageItems(state.displayMessages, {});
+        const thought = new ThoughtTemplate();
         thought.state = state;
         thought.item = items.find(item => item.semanticKind === 'thought');
         expect(thought.lines.length).toBe(1);

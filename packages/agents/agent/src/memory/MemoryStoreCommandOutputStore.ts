@@ -1,5 +1,5 @@
 /**
- * AgentConsole command-output durable history (P267) — `MemoryStore` backend.
+ * Agent command-output durable history (P267) — `MemoryStore` backend.
  *
  * Concrete `CommandOutputStore` persisted as a single `MemoryStore` aggregate
  * record, keyed by an ownership-scoped `recordId` supplied by the host (e.g. a
@@ -14,7 +14,7 @@
  * or any node API (`node:`, `process`, `Buffer`, `fs`, `__dirname`).
  */
 
-import { AbstractCommandOutputStore, AgentConsoleCommandOutputHistoryEntry, AGENT_CONSOLE_COMMAND_OUTPUT_HISTORY_CAP, CommandOutputPage, CommandOutputQuery } from '../ui/CommandOutputHistory';
+import { AbstractCommandOutputStore, AgentCommandOutputHistoryEntry, AGENT_CONSOLE_COMMAND_OUTPUT_HISTORY_CAP, CommandOutputPage, CommandOutputQuery } from '../ui/CommandOutputHistory';
 import { MemoryStore } from './MemoryStore';
 import { AgentPolicyConfig } from '../options';
 
@@ -105,12 +105,12 @@ export class MemoryCommandOutputStore extends AbstractCommandOutputStore {
         return super.list(query);
     }
 
-    override async get(id: string, sessionId?: string): Promise<AgentConsoleCommandOutputHistoryEntry | undefined> {
+    override async get(id: string, sessionId?: string): Promise<AgentCommandOutputHistoryEntry | undefined> {
         await this.load();
         return super.get(id, sessionId);
     }
 
-    override async append(entry: AgentConsoleCommandOutputHistoryEntry): Promise<void> {
+    override async append(entry: AgentCommandOutputHistoryEntry): Promise<void> {
         await this.load();
         await super.append(entry);
         await this.persist();

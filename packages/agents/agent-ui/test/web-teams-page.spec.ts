@@ -5,15 +5,15 @@ import { ComponentsModule } from '@tsdi/components';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DOCUMENT } from '@tsdi/common';
 import { Router } from '@tsdi/components/router';
-import { AgentWebTeamsPageComponent } from '../web/pages/teams.page';
-import { createAgentWebTranslator, setAgentWebDocumentTitle } from '../web/web-i18n';
-import { AgentWebTeamsService, type AgentWebCrossSessionMessage } from '../web-console/teams-data';
-import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
-import { AGENT_WEB_CONFIG } from '../web-console/web-config';
+import { WebTeamsPageComponent } from '../web/pages/teams.page';
+import { createWebTranslator, setWebDocumentTitle } from '../web/web-i18n';
+import { WebTeamsService, type WebCrossSessionMessage } from '../web-console/teams-data';
+import { WebSessionCatalogService } from '../web-console/session-catalog';
+import { WEB_CONFIG } from '../web-console/web-config';
 
 const BASE_TIME = new Date(2026, 11, 13, 10, 0, 0).getTime();
 
-const MESSAGES: AgentWebCrossSessionMessage[] = [
+const MESSAGES: WebCrossSessionMessage[] = [
     { messageId: 'm1', sessionId: 's1', fromSessionId: 's2', content: 'Handoff: parity review passed', createdAt: BASE_TIME + 3000 },
     { messageId: 'm2', sessionId: 's1', fromSessionId: 's3', content: 'Second note from a sibling', createdAt: BASE_TIME + 2000 },
     { messageId: 'm3', sessionId: 's2', content: 'Standalone team note', createdAt: BASE_TIME + 1000 }
@@ -36,14 +36,14 @@ function serviceStub(overrides: Record<string, any> = {}) {
 }
 
 async function mountPage(service: any, catalog: any, dom: any, locale = 'en') {
-    return Application.run(AgentWebTeamsPageComponent, {
+    return Application.run(WebTeamsPageComponent, {
         deps: [ComponentsModule, HtmlTemplateModule],
         providers: [
             { provide: DOCUMENT, useValue: dom.window.document },
             { provide: Router, useValue: { navigateByUrl: async () => true } },
-            { provide: AgentWebTeamsService, useValue: service },
-            { provide: AgentWebSessionCatalogService, useValue: catalog },
-            { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale } } }
+            { provide: WebTeamsService, useValue: service },
+            { provide: WebSessionCatalogService, useValue: catalog },
+            { provide: WEB_CONFIG, useValue: { localeState: { locale } } }
         ]
     });
 }
@@ -67,7 +67,7 @@ function pageText(root: HTMLElement): string {
 }
 
 @Suite('web teams page')
-export class AgentWebTeamsPageTest {
+export class WebTeamsPageTest {
 
     @Test('groups cross-session messages by target session with human titles')
     async groupsMessages() {
@@ -83,7 +83,7 @@ export class AgentWebTeamsPageTest {
             },
             route: (project: string, id: string) => `/server/${project}/session/${id}`
         };
-        const ctx = await Application.run(AgentWebTeamsPageComponent, {
+        const ctx = await Application.run(WebTeamsPageComponent, {
             deps: [ComponentsModule, HtmlTemplateModule],
             providers: [
                 { provide: DOCUMENT, useValue: dom.window.document },
@@ -91,13 +91,13 @@ export class AgentWebTeamsPageTest {
                     provide: Router,
                     useValue: { navigateByUrl: async (url: string) => { navigated.push(url); return true; } }
                 },
-                { provide: AgentWebTeamsService, useValue: service },
-                { provide: AgentWebSessionCatalogService, useValue: catalog },
-                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+                { provide: WebTeamsService, useValue: service },
+                { provide: WebSessionCatalogService, useValue: catalog },
+                { provide: WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
             ]
         });
         try {
-            const ref = ctx.runners.getRef(AgentWebTeamsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebTeamsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
 
@@ -142,7 +142,7 @@ export class AgentWebTeamsPageTest {
         };
         const ctx = await mountPage(service, catalog, dom);
         try {
-            const ref = ctx.runners.getRef(AgentWebTeamsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebTeamsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             const search = root.querySelector('.agent-web-teams-search') as HTMLInputElement;
@@ -186,7 +186,7 @@ export class AgentWebTeamsPageTest {
         const catalog = { list: async () => [], route: () => '/' };
         const ctx = await mountPage(service, catalog, dom);
         try {
-            const ref = ctx.runners.getRef(AgentWebTeamsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebTeamsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             const text = pageText(root);
@@ -206,7 +206,7 @@ export class AgentWebTeamsPageTest {
         const empty = serviceStub({ listWithStats: async () => ({ messages: [], scannedSessions: 0 }) });
         const ctx = await mountPage(empty.service, catalog, dom);
         try {
-            const ref = ctx.runners.getRef(AgentWebTeamsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebTeamsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             expect(pageText(root)).toContain('No cross-session messages yet.');
@@ -218,7 +218,7 @@ export class AgentWebTeamsPageTest {
         const failing = serviceStub({ listWithStats: async () => { throw new Error('Cross-session messaging is disabled'); } });
         const ctx2 = await mountPage(failing.service, catalog, new JSDOM('<!doctype html><html><body></body></html>'));
         try {
-            const ref2 = ctx2.runners.getRef(AgentWebTeamsPageComponent) as any;
+            const ref2 = ctx2.runners.getRef(WebTeamsPageComponent) as any;
             const root2 = ref2.hostView.rootNodes[0] as HTMLElement;
             await settle();
             expect(pageText(root2)).toContain('Cross-session messaging is disabled');
@@ -248,7 +248,7 @@ export class AgentWebTeamsPageTest {
         };
         const ctx = await mountPage(service, catalog, dom);
         try {
-            const ref = ctx.runners.getRef(AgentWebTeamsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebTeamsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             const target = root.querySelector('.agent-web-teams-target') as HTMLSelectElement;
@@ -280,7 +280,7 @@ export class AgentWebTeamsPageTest {
         try {
             await settle();
             expect(dom.window.document.title).toEqual('Teams · TSDI Agent');
-            setAgentWebDocumentTitle(createAgentWebTranslator('zh-CN'), 'teams');
+            setWebDocumentTitle(createWebTranslator('zh-CN'), 'teams');
             expect(dom.window.document.title).toEqual('协作 · TSDI Agent');
         } finally {
             await ctx.close();
@@ -340,7 +340,7 @@ export class AgentWebTeamsPageTest {
         };
         const ctx = await mountPage(service, catalog, dom);
         try {
-            const ref = ctx.runners.getRef(AgentWebTeamsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebTeamsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             const target = root.querySelector('.agent-web-teams-target') as HTMLSelectElement;
@@ -413,7 +413,7 @@ export class AgentWebTeamsPageTest {
         const catalog = { list: async () => [{ id: 's1', projectId: 'p1', title: 'Alpha workspace' }], route: () => '/' };
         const ctx = await mountPage(service, catalog, dom);
         try {
-            const ref = ctx.runners.getRef(AgentWebTeamsPageComponent) as any;
+            const ref = ctx.runners.getRef(WebTeamsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
             expect(rowsOf(root).length).toEqual(100);
@@ -458,7 +458,7 @@ export class AgentWebTeamsPageTest {
             };
         };
         try {
-            const service = new AgentWebTeamsService({ baseUrl: 'http://gateway' } as any);
+            const service = new WebTeamsService({ baseUrl: 'http://gateway' } as any);
             const page = await service.listWithStats(1000);
             expect(page.messages.map(message => message.messageId)).toEqual(['m1']);
             expect(page.messages[0].createdAt).toEqual(5);

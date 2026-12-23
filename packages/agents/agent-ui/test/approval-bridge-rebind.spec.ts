@@ -1,11 +1,11 @@
 import { AgentApprovalRequestedEvent, InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleEventBridge, AgentConsoleSessionState } from '../src';
+import { EventBridge, AgentSessionState } from '../src';
 import { ApplicationContextStub, RuntimeStub, ToolRegistryStub } from './_helpers';
 
-function makeState(sessionId: string): AgentConsoleSessionState {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function makeState(sessionId: string): AgentSessionState {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.sessionId = sessionId;
     return state;
 }
@@ -37,7 +37,7 @@ export class ApprovalBridgeRebindTest {
     async approvalFollowsReboundState() {
         const app = new ApplicationContextStub();
         const runtime = new RuntimeStub();
-        const bridge = new AgentConsoleEventBridge(
+        const bridge = new EventBridge(
             makeState('initial-session'),
             runtime as any,
             new ToolRegistryStub() as any,

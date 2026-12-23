@@ -1,20 +1,20 @@
 import { Component, OnDestroy, OnInit, ViewChild } from '@tsdi/components';
 import { Inject } from '@tsdi/ioc';
 import { Router } from '@tsdi/components/router';
-import { createAgentWebTranslator, createAgentWebPanelTranslator, setAgentWebDocumentTitle, type AgentWebTranslator } from '../web-i18n';
-import { AgentWebAutomationsService } from '../../web-console/automations-data';
-import { AgentWebSessionCatalogService } from '../../web-console/session-catalog';
-import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
-import { AgentAutomationsComponent } from '../../src/AgentAutomationsComponent';
-import { AGENT_AUTOMATIONS_ADAPTER, type AgentAutomationTask, type AgentAutomationsAdapter } from '../../src/AgentAutomationsAdapter';
+import { createWebTranslator, createWebPanelTranslator, setWebDocumentTitle, type WebTranslator } from '../web-i18n';
+import { WebAutomationsService } from '../../web-console/automations-data';
+import { WebSessionCatalogService } from '../../web-console/session-catalog';
+import { WEB_CONFIG, WebConfig } from '../../web-console/web-config';
+import { AutomationsComponent } from '../../src/AutomationsComponent';
+import { AGENT_AUTOMATIONS_ADAPTER, type AutomationTask, type AutomationsAdapter } from '../../src/AutomationsAdapter';
 
 /** Web automations route: thin platform adapter around the shared Automations component. */
 @Component({
     selector: 'agent-web-automations-page',
-    imports: [AgentAutomationsComponent],
+    imports: [AutomationsComponent],
     providers: [{
         provide: AGENT_AUTOMATIONS_ADAPTER,
-        useFactory: (automations: AgentWebAutomationsService, catalog: AgentWebSessionCatalogService, router: Router): AgentAutomationsAdapter => ({
+        useFactory: (automations: WebAutomationsService, catalog: WebSessionCatalogService, router: Router): AutomationsAdapter => ({
             list: () => automations.list(),
             listSessions: () => catalog.list({ includeArchived: true }).catch(() => []),
             create: (input) => automations.create(input),
@@ -26,20 +26,20 @@ import { AGENT_AUTOMATIONS_ADAPTER, type AgentAutomationTask, type AgentAutomati
             cancel: (taskId) => automations.cancel(taskId),
             openSession: (projectId, sessionId) => { void router.navigateByUrl(catalog.route(projectId, sessionId)); }
         }),
-        deps: [AgentWebAutomationsService, AgentWebSessionCatalogService, Router]
+        deps: [WebAutomationsService, WebSessionCatalogService, Router]
     }],
     template: `
     <div class="agent-web-home agent-web-route-page">
         <agent-automations :labels="automationsLabels" :panelTranslator="automationPanelTranslator" :locale="automationsLocale"></agent-automations>
     </div>`
 })
-export class AgentWebAutomationsPageComponent implements OnInit, OnDestroy {
-    @ViewChild(AgentAutomationsComponent) private automations?: AgentAutomationsComponent;
+export class WebAutomationsPageComponent implements OnInit, OnDestroy {
+    @ViewChild(AutomationsComponent) private automations?: AutomationsComponent;
     private disposeFocusRefresh?: () => void;
-    readonly webTranslator: AgentWebTranslator;
+    readonly webTranslator: WebTranslator;
 
-    constructor(@Inject(AGENT_WEB_CONFIG) config: AgentWebConfig) {
-        this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
+    constructor(@Inject(WEB_CONFIG) config: WebConfig) {
+        this.webTranslator = createWebTranslator(config.localeState || config.locale);
     }
 
     webText(key: string, params?: Record<string, unknown>): string {
@@ -51,7 +51,7 @@ export class AgentWebAutomationsPageComponent implements OnInit, OnDestroy {
     }
 
     get automationPanelTranslator() {
-        return createAgentWebPanelTranslator(this.webTranslator.locale);
+        return createWebPanelTranslator(this.webTranslator.locale);
     }
 
     get automationsLabels(): Record<string, string> {
@@ -75,7 +75,7 @@ export class AgentWebAutomationsPageComponent implements OnInit, OnDestroy {
     }
 
     async onInit(): Promise<void> {
-        setAgentWebDocumentTitle(this.webTranslator, 'automations');
+        setWebDocumentTitle(this.webTranslator, 'automations');
         // Jobs can change from the terminal or another tab: refresh when the
         // window regains focus/visibility (event-driven, never a poll timer).
         const doc = (globalThis as any)?.document;

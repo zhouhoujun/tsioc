@@ -2,7 +2,7 @@ import { Attribute, Component, ElementRef, EventEmitter, NoReactive, OnDestroy, 
 import { DOCUMENT } from '@tsdi/common';
 import { Inject, Optional } from '@tsdi/ioc';
 import { IconDirective } from '@tsdi/components/ui/icon';
-import type { AgentConsoleMessageImage } from '@tsdi/agent-ui';
+import type { MessageImage } from '@tsdi/agent-ui';
 
 /**
  * Browser image attachment viewer.
@@ -26,11 +26,11 @@ import type { AgentConsoleMessageImage } from '@tsdi/agent-ui';
     </div>
     `
 })
-export class AgentWebImageViewerComponent implements OnInit, OnDestroy {
+export class WebImageViewerComponent implements OnInit, OnDestroy {
     @Attribute() label = '';
     @Attribute() closeAction = new EventEmitter<void>();
 
-    private _image: AgentConsoleMessageImage | null = null;
+    private _image: MessageImage | null = null;
     @NoReactive() private previousFocus: HTMLElement | null = null;
     @NoReactive() private keydown?: (event: KeyboardEvent) => void;
 
@@ -40,7 +40,7 @@ export class AgentWebImageViewerComponent implements OnInit, OnDestroy {
     ) {}
 
     @Attribute()
-    set image(value: AgentConsoleMessageImage | null) {
+    set image(value: MessageImage | null) {
         const next = value && String(value.url || '').trim() ? value : null;
         if (next && !this._image) {
             this.rememberFocus();
@@ -52,7 +52,7 @@ export class AgentWebImageViewerComponent implements OnInit, OnDestroy {
             this.restoreFocus();
         }
     }
-    get image(): AgentConsoleMessageImage | null {
+    get image(): MessageImage | null {
         return this._image;
     }
 
@@ -86,7 +86,7 @@ export class AgentWebImageViewerComponent implements OnInit, OnDestroy {
     @ViewChild('closeButton', ElementRef) @NoReactive() private closeButton?: ElementRef;
 
     /** Programmatic entry used by the web console host action. */
-    openImage(image: AgentConsoleMessageImage): void {
+    openImage(image: MessageImage): void {
         this.image = image;
     }
 

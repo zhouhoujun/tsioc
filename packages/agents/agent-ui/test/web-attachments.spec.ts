@@ -6,24 +6,24 @@ import { DOCUMENT } from '@tsdi/common';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { JSDOM } from 'jsdom';
-import { AgentConsoleSessionState } from '../src';
-import { buildTurnMessageInput } from '../src/AgentConsoleExportHandlers';
+import { AgentSessionState } from '../src';
+import { buildTurnMessageInput } from '../src/ExportHandlers';
 import {
     AGENT_WEB_ATTACHMENT_MAX_BYTES,
-    AgentWebAttachmentIntakeComponent
+    WebAttachmentIntakeComponent
 } from '../web-console/attachments';
 
 @Component({
     selector: 'attachments-test-host',
-    imports: [AgentWebAttachmentIntakeComponent],
+    imports: [WebAttachmentIntakeComponent],
     template: `<agent-web-attachment-intake :document="document" :mount="mount" :state="state" @notifyAction="onNotify"></agent-web-attachment-intake>`
 })
 class AttachmentsTestHost {
     document!: Document;
     mount!: HTMLElement;
-    state!: AgentConsoleSessionState;
+    state!: AgentSessionState;
     notices: string[] = [];
-    @ViewChild(AgentWebAttachmentIntakeComponent) intake?: AgentWebAttachmentIntakeComponent;
+    @ViewChild(WebAttachmentIntakeComponent) intake?: WebAttachmentIntakeComponent;
     onNotify(message: string): void {
         this.notices.push(message);
     }
@@ -32,7 +32,7 @@ class AttachmentsTestHost {
 async function createFixture(): Promise<{
     dom: JSDOM;
     mount: HTMLElement;
-    state: AgentConsoleSessionState;
+    state: AgentSessionState;
     notices: string[];
     pick(): void;
     dispose(): void;
@@ -41,7 +41,7 @@ async function createFixture(): Promise<{
         url: 'http://localhost:3100/?session=root'
     });
     const mount = dom.window.document.getElementById('agent-console') as HTMLElement;
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: 'root', workspace: '' });
     const ctx = await Application.run(ComponentsModule, {
         deps: [HtmlTemplateModule],

@@ -1,6 +1,6 @@
 import { tokenizeMarkdownInline } from './inline';
-import { AgentConsoleMarkdownLine, AgentConsoleMarkdownToken } from './model';
-import { getDisplayWidth, sliceByDisplayWidth } from '../AgentConsoleTextWidth';
+import { MarkdownLine, MarkdownToken } from './model';
+import { getDisplayWidth, sliceByDisplayWidth } from '../TextWidth';
 
 /**
  * Grid tables modelled on opencode's `tableOptions: { style: "grid", cellPaddingX: 1 }`:
@@ -63,7 +63,7 @@ function markdownTableAligns(delimiterCells: string[]): MarkdownTableAlign[] {
     });
 }
 
-function markdownTokensWidth(tokens: AgentConsoleMarkdownToken[]): number {
+function markdownTokensWidth(tokens: MarkdownToken[]): number {
     return tokens.reduce((width, token) => width + getDisplayWidth(token.text), 0);
 }
 
@@ -74,13 +74,13 @@ function longestWordWidth(value: string): number {
 }
 
 interface WrapUnit {
-    tokens: AgentConsoleMarkdownToken[];
+    tokens: MarkdownToken[];
     whitespace: boolean;
     width: number;
 }
 
 /** Split styled text into word/space units so cells wrap on words, not columns. */
-function buildWrapUnits(tokens: AgentConsoleMarkdownToken[]): WrapUnit[] {
+function buildWrapUnits(tokens: MarkdownToken[]): WrapUnit[] {
     const units: WrapUnit[] = [];
     tokens.forEach(token => {
         const parts = String(token.text || '').match(/\s+|\S+/g) || [];
@@ -102,12 +102,12 @@ function buildWrapUnits(tokens: AgentConsoleMarkdownToken[]): WrapUnit[] {
     return units;
 }
 
-function sliceTokens(tokens: AgentConsoleMarkdownToken[], width: number): {
-    head: AgentConsoleMarkdownToken[];
-    tail: AgentConsoleMarkdownToken[];
+function sliceTokens(tokens: MarkdownToken[], width: number): {
+    head: MarkdownToken[];
+    tail: MarkdownToken[];
 } {
-    const head: AgentConsoleMarkdownToken[] = [];
-    const tail: AgentConsoleMarkdownToken[] = [];
+    const head: MarkdownToken[] = [];
+    const tail: MarkdownToken[] = [];
     let remaining = width;
     tokens.forEach(token => {
         const chunk = remaining > 0 ? sliceByDisplayWidth(token.text, remaining) : '';
@@ -123,10 +123,10 @@ function sliceTokens(tokens: AgentConsoleMarkdownToken[], width: number): {
     return { head, tail };
 }
 
-function wrapMarkdownTokens(tokens: AgentConsoleMarkdownToken[], width: number): AgentConsoleMarkdownToken[][] {
+function wrapMarkdownTokens(tokens: MarkdownToken[], width: number): MarkdownToken[][] {
     const limit = Math.max(1, width);
-    const lines: AgentConsoleMarkdownToken[][] = [];
-    let current: AgentConsoleMarkdownToken[] = [];
+    const lines: MarkdownToken[][] = [];
+    let current: MarkdownToken[] = [];
     let currentWidth = 0;
     const flush = () => {
         lines.push(current);
@@ -191,17 +191,17 @@ function wrapMarkdownTokens(tokens: AgentConsoleMarkdownToken[], width: number):
 }
 
 function padMarkdownTokens(
-    tokens: AgentConsoleMarkdownToken[],
+    tokens: MarkdownToken[],
     width: number,
     align: MarkdownTableAlign
-): AgentConsoleMarkdownToken[] {
+): MarkdownToken[] {
     const diff = Math.max(0, width - markdownTokensWidth(tokens));
     if (!diff) {
         return tokens;
     }
     const left = align === 'right' ? diff : align === 'center' ? Math.floor(diff / 2) : 0;
     const right = diff - left;
-    const padded: AgentConsoleMarkdownToken[] = [];
+    const padded: MarkdownToken[] = [];
     if (left) {
         padded.push({ text: ' '.repeat(left) });
     }
@@ -265,7 +265,7 @@ function distributeColumnWidths(
     return widths;
 }
 
-function markdownTableLine(tokens: AgentConsoleMarkdownToken[]): AgentConsoleMarkdownLine {
+function markdownTableLine(tokens: MarkdownToken[]): MarkdownLine {
     return {
         rawText: tokens.map(token => token.text).join(''),
         tokens,
@@ -278,7 +278,7 @@ export function renderMarkdownTable(
     delimiterCells: string[],
     rows: string[][],
     width: number
-): AgentConsoleMarkdownLine[] {
+): MarkdownLine[] {
     const columnCount = Math.max(headerCells.length, delimiterCells.length, ...rows.map(row => row.length));
     const aligns: Array<'left' | 'center' | 'right'> = markdownTableAligns(delimiterCells);
     const headerRows = Array.from({ length: columnCount }, (_value, index) => headerCells[index] || '');
@@ -323,7 +323,7 @@ export function renderMarkdownTable(
         text: `${left}${contentWidths.map(item => '─'.repeat(item + TABLE_CELL_PADDING_X * 2)).join(middle)}${right}`,
         tone: 'muted'
     }]);
-    const renderRow = (cells: string[], headerRow: boolean): AgentConsoleMarkdownLine[] => {
+    const renderRow = (cells: string[], headerRow: boolean): MarkdownLine[] => {
         const cellLines = cells.map((cell, column) => {
             const tokens = tokenizeMarkdownInline(cell, headerRow ? 'heading' : undefined);
             return wrapMarkdownTokens(tokens, contentWidths[column]).map(line =>
@@ -332,7 +332,7 @@ export function renderMarkdownTable(
         });
         const height = Math.max(1, ...cellLines.map(lines => lines.length));
         return Array.from({ length: height }, (_value, rowIndex) => {
-            const tokens: AgentConsoleMarkdownToken[] = [{ text: '│', tone: 'muted' }];
+            const tokens: MarkdownToken[] = [{ text: '│', tone: 'muted' }];
             cellLines.forEach((lines, column) => {
                 tokens.push({ text: ' ' });
                 if (rowIndex < lines.length && lines[rowIndex].length) {
@@ -347,7 +347,7 @@ export function renderMarkdownTable(
         });
     };
 
-    const lines: AgentConsoleMarkdownLine[] = [
+    const lines: MarkdownLine[] = [
         border('┌', '┬', '┐'),
         ...renderRow(headerRows, true),
         border('├', '┼', '┤')
@@ -369,14 +369,14 @@ export function renderMarkdownTable(
     return lines;
 }
 
-function renderMarkdownColumnTable(headerCells: string[], rows: string[][]): AgentConsoleMarkdownLine[] {
+function renderMarkdownColumnTable(headerCells: string[], rows: string[][]): MarkdownLine[] {
     const width = Math.max(headerCells.length, ...rows.map(row => row.length));
     const header = Array.from({ length: width }, (_value, index) => headerCells[index] || '');
     const body = rows.map(row => Array.from({ length: width }, (_value, index) => row[index] || ''));
-    const renderRow = (cells: string[], headerRow: boolean): AgentConsoleMarkdownLine => ({
+    const renderRow = (cells: string[], headerRow: boolean): MarkdownLine => ({
         rawText: cells.join(' | '),
         tokens: cells.flatMap((cell, index) => [
-            ...(index ? [{ text: '  ' } as AgentConsoleMarkdownToken] : []),
+            ...(index ? [{ text: '  ' } as MarkdownToken] : []),
             ...tokenizeMarkdownInline(cell, headerRow ? 'heading' : undefined)
         ]),
         table: true

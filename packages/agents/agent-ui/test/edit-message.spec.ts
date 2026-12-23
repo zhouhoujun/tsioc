@@ -1,7 +1,7 @@
 import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleComponent, AgentConsoleEventBridge, AgentConsoleSessionService, AgentConsoleSessionState } from '../src';
+import { AgentComponent, EventBridge, SessionService, AgentSessionState } from '../src';
 
 /**
  * P130 (G55/G70): Esc,Esc edits the last user message; submitting an edited
@@ -59,7 +59,7 @@ class FakeAppRpc {
  * Records fork/ensure invocations and returns deterministic branch ids so the
  * fork assertions don't depend on FakeAppRpc's 'session.fork' semantics.
  */
-class RecordingSessionService extends AgentConsoleSessionService {
+class RecordingSessionService extends SessionService {
     forkCalls: Array<{ sessionId: string; messageId?: string }> = [];
     ensureCalls: Array<string | undefined> = [];
 
@@ -79,18 +79,18 @@ class RecordingSessionService extends AgentConsoleSessionService {
 }
 
 function createEditConsole(messages: any[]): {
-    state: AgentConsoleSessionState;
-    component: AgentConsoleComponent;
+    state: AgentSessionState;
+    component: AgentComponent;
     service: RecordingSessionService;
 } {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: 'active-1' } as any);
     state.setMessages(messages as any);
     const runtime = new RuntimeStub() as any;
     const rpc = new FakeAppRpc();
     const service = new RecordingSessionService(rpc as any);
-    const bridge = new AgentConsoleEventBridge(state, runtime, null, rpc as any, null);
-    const component = new AgentConsoleComponent(
+    const bridge = new EventBridge(state, runtime, null, rpc as any, null);
+    const component = new AgentComponent(
         state,
         runtime,
         new SchedulerStub() as any,
@@ -103,7 +103,7 @@ function createEditConsole(messages: any[]): {
     return { state, component, service };
 }
 
-function pressEsc(component: AgentConsoleComponent): Promise<boolean> {
+function pressEsc(component: AgentComponent): Promise<boolean> {
     return (component as any).handleGlobalKeyInput('\u001b');
 }
 

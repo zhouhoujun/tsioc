@@ -1,10 +1,10 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
+import { AgentSessionState } from '../src';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
-import { renderAgentConsoleMessageItems } from '../src';
-import { TIMELINE_HEADER_FOOTER_MAX_WIDTH } from '../src/AgentConsoleTimelineWindow';
-import { getDisplayWidth } from '../src/AgentConsoleTextWidth';
+import { renderMessageItems } from '../src';
+import { TIMELINE_HEADER_FOOTER_MAX_WIDTH } from '../src/TimelineWindow';
+import { getDisplayWidth } from '../src/TextWidth';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -66,7 +66,7 @@ export class P302TurnStepEventSyntaxTest {
 
     @Test('turn header carries only context and start time; no step or error count (P302)')
     headerContextOnly() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setConsoleOptions({ messagesVisibleItems: 5 });
         state.setTitle('重构用户模块');
         state.setTimelineMode('steps');
@@ -91,7 +91,7 @@ export class P302TurnStepEventSyntaxTest {
 
     @Test('in_progress boundary renders running ● glyph (P302)')
     inProgressBoundaryRendersRunning() {
-        const items = renderAgentConsoleMessageItems([boundaryMsg('b1', '第 1/2 步 · 分析', {
+        const items = renderMessageItems([boundaryMsg('b1', '第 1/2 步 · 分析', {
             planStepStatus: 'in_progress'
         })], { timelineMode: true });
         expect(items.length).toBe(1);
@@ -101,7 +101,7 @@ export class P302TurnStepEventSyntaxTest {
 
     @Test('pending boundary renders running ● glyph (P302)')
     pendingBoundaryRendersRunning() {
-        const items = renderAgentConsoleMessageItems([boundaryMsg('b1', '第 2/2 步 · 实施', {
+        const items = renderMessageItems([boundaryMsg('b1', '第 2/2 步 · 实施', {
             planStepStatus: 'pending'
         })], { timelineMode: true });
         expect(items[0].status).toContain('●');
@@ -110,7 +110,7 @@ export class P302TurnStepEventSyntaxTest {
 
     @Test('completed boundary renders success ✓ glyph (P302)')
     completedBoundaryRendersSuccess() {
-        const items = renderAgentConsoleMessageItems([boundaryMsg('b1', '第 1/1 步 · 完成', {
+        const items = renderMessageItems([boundaryMsg('b1', '第 1/1 步 · 完成', {
             planStepStatus: 'completed'
         })], { timelineMode: true });
         expect(items[0].status).toContain('✓');
@@ -119,7 +119,7 @@ export class P302TurnStepEventSyntaxTest {
 
     @Test('failed boundary renders failed ✕ glyph (P302)')
     failedBoundaryRendersFailed() {
-        const items = renderAgentConsoleMessageItems([boundaryMsg('b1', '第 1/1 步 · 失败', {
+        const items = renderMessageItems([boundaryMsg('b1', '第 1/1 步 · 失败', {
             planStepStatus: 'failed'
         })], { timelineMode: true });
         expect(items[0].status).toContain('✕');
@@ -130,7 +130,7 @@ export class P302TurnStepEventSyntaxTest {
 
     @Test('boundary meta contains duration when planStepElapsedMs is present (P302)')
     boundaryMetaWithElapsed() {
-        const items = renderAgentConsoleMessageItems([boundaryMsg('b1', '第 1/2 步 · 分析', {
+        const items = renderMessageItems([boundaryMsg('b1', '第 1/2 步 · 分析', {
             planStepElapsedMs: 65000
         })], { timelineMode: true });
         expect(items[0].lines[0].meta).toContain('1m 5s');
@@ -138,7 +138,7 @@ export class P302TurnStepEventSyntaxTest {
 
     @Test('boundary meta is empty when planStepElapsedMs is absent (P302)')
     boundaryMetaWithoutElapsed() {
-        const items = renderAgentConsoleMessageItems([boundaryMsg('b1', '第 1/2 步 · 分析')], {
+        const items = renderMessageItems([boundaryMsg('b1', '第 1/2 步 · 分析')], {
             timelineMode: true
         });
         expect(items[0].lines[0].meta).toBe('');
@@ -146,7 +146,7 @@ export class P302TurnStepEventSyntaxTest {
 
     @Test('boundary meta does not include statusLabel text (P302)')
     boundaryMetaExcludesStatusLabel() {
-        const items = renderAgentConsoleMessageItems([boundaryMsg('b1', '第 1/2 步 · 分析', {
+        const items = renderMessageItems([boundaryMsg('b1', '第 1/2 步 · 分析', {
             planStepElapsedMs: 1000
         })], { timelineMode: true });
         expect(items[0].lines[0].meta).not.toContain('正在执行');
@@ -155,7 +155,7 @@ export class P302TurnStepEventSyntaxTest {
 
     @Test('boundary meta duration is display-width aware (P302)')
     boundaryMetaCjkSafe() {
-        const items = renderAgentConsoleMessageItems([boundaryMsg('b1', '第 1/2 步 · 分析', {
+        const items = renderMessageItems([boundaryMsg('b1', '第 1/2 步 · 分析', {
             planStepElapsedMs: 120000
         })], { timelineMode: true });
         expect(items[0].lines[0].meta).toContain('2m 0s');
@@ -165,7 +165,7 @@ export class P302TurnStepEventSyntaxTest {
 
     @Test('boundary content is truncated to the single-line width budget (P302)')
     boundaryContentTruncated() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setConsoleOptions({ messagesVisibleItems: 5 });
         state.setTimelineMode('steps');
         state.setPlanTodos([
@@ -178,7 +178,7 @@ export class P302TurnStepEventSyntaxTest {
 
     @Test('boundary CJK content truncation is display-width safe (P302)')
     boundaryCjkTruncation() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setConsoleOptions({ messagesVisibleItems: 5 });
         state.setTimelineMode('steps');
         state.setPlanTodos([
@@ -193,7 +193,7 @@ export class P302TurnStepEventSyntaxTest {
 
     @Test('boundary row has no rail or card separators (P302)')
     boundaryNotCard() {
-        const items = renderAgentConsoleMessageItems([boundaryMsg('b1', '第 1/1 步 · 分析')], {
+        const items = renderMessageItems([boundaryMsg('b1', '第 1/1 步 · 分析')], {
             timelineMode: true
         });
         expect(items[0].itemStyle['border-top']).toBeUndefined();
@@ -204,7 +204,7 @@ export class P302TurnStepEventSyntaxTest {
 
     @Test('boundary role continues the timeline rail with ├ (P302)')
     boundaryRolePrefix() {
-        const items = renderAgentConsoleMessageItems([boundaryMsg('b1', '第 1/1 步 · 分析')], {
+        const items = renderMessageItems([boundaryMsg('b1', '第 1/1 步 · 分析')], {
             timelineMode: true
         });
         expect(items[0].lines[0].role).toContain('├');
@@ -214,7 +214,7 @@ export class P302TurnStepEventSyntaxTest {
 
     @Test('event rows use a compact continuation rail (P302)')
     eventIndentMaxTwo() {
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             eventMsg('e1'),
             eventMsg('e2'),
             eventMsg('e3')
@@ -228,7 +228,7 @@ export class P302TurnStepEventSyntaxTest {
 
     @Test('event itemStyle has no separators or leading rail (P302)')
     eventNoPerRowSeparators() {
-        const items = renderAgentConsoleMessageItems([
+        const items = renderMessageItems([
             eventMsg('e1'),
             eventMsg('e2')
         ], { timelineMode: true });
@@ -241,7 +241,7 @@ export class P302TurnStepEventSyntaxTest {
 
     @Test('event padding is compact (no card look) (P302)')
     eventCompactPadding() {
-        const items = renderAgentConsoleMessageItems([eventMsg('e1')], {
+        const items = renderMessageItems([eventMsg('e1')], {
             timelineMode: true
         });
         const firstLine = items[0]!.lines[0]!;
@@ -252,13 +252,13 @@ export class P302TurnStepEventSyntaxTest {
 
     @Test('turn layers form a coherent start, branch, continuation rail (P302)')
     threeLayerIndentHierarchy() {
-        const headerItems = renderAgentConsoleMessageItems([headerMsg()], {
+        const headerItems = renderMessageItems([headerMsg()], {
             timelineMode: true
         });
-        const boundaryItems = renderAgentConsoleMessageItems([boundaryMsg('b1', '第 1/1 步 · 分析')], {
+        const boundaryItems = renderMessageItems([boundaryMsg('b1', '第 1/1 步 · 分析')], {
             timelineMode: true
         });
-        const eventItems = renderAgentConsoleMessageItems([eventMsg('e1')], {
+        const eventItems = renderMessageItems([eventMsg('e1')], {
             timelineMode: true
         });
         expect(headerItems[0].lines[0].role).toContain('┌');

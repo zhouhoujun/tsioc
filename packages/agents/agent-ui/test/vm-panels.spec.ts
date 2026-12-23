@@ -22,31 +22,31 @@ import {
     normalizeAgentWorkspaceIdentity
 } from '@tsdi/agent';
 import {
-    AgentConsoleComponent,
-    AgentConsoleEventBridge,
-    AgentConsoleInputHistoryStore,
-    AgentConsoleInputPanelComponent,
-    AgentConsoleSelectPanelComponent,
-    AgentConsoleStatusPanelComponent,
-    AgentConsoleApprovalRequest,
-    AgentConsoleSessionService,
-    AgentConsoleSessionState,
-    AgentConsoleSessionChoice,
-    AgentConsoleSessionProjectGroup,
-    AgentConsoleWorkspaceMentionsProvider,
-    AgentConsoleKeymap,
-    AgentConsoleKeymapStore,
-    AgentConsoleSettingsStore,
-    AgentConsoleThemeStore,
-    agentConsoleThemes,
+    AgentComponent,
+    EventBridge,
+    InputHistoryStore,
+    InputPanelComponent,
+    SelectPanelComponent,
+    StatusPanelComponent,
+    ApprovalRequest,
+    SessionService,
+    AgentSessionState,
+    SessionChoice,
+    SessionProjectGroup,
+    WorkspaceMentionsProvider,
+    Keymap,
+    KeymapStore,
+    SettingsStore,
+    ThemeStore,
+    consoleThemes,
     AGENT_CONSOLE_COMMAND_OUTPUT_RING_CAP,
     AGENT_CONSOLE_COMMAND_EXECUTION_RING_CAP,
-    reduceAgentConsoleCommandExecution,
+    reduceAgentCommandExecution,
     createBeginCommandExecutionAction,
     createCompleteCommandExecutionAction,
     createFailCommandExecutionAction,
     createLinkCommandOutputAction,
-    AgentConsoleCommandExecution
+    AgentCommandExecution
 } from '../src';
 import { runAgentUiOrmApp } from '../testing/agent-orm';
 import {
@@ -78,7 +78,7 @@ export class VmPanelsTest {
     @Test('input panel submits on enter variants and keeps ctrl-enter for newline')
     async inputPanelSubmitsOnEnterVariantsAndKeepsCtrlEnterForNewline() {
         let submitCount = 0;
-        const panel = new AgentConsoleInputPanelComponent();
+        const panel = new InputPanelComponent();
         panel.submitAction.subscribe(async () => {
             submitCount++;
         });
@@ -95,10 +95,10 @@ export class VmPanelsTest {
 
     @Test('input panel routes suggestion keys through shared session state')
     async inputPanelRoutesSuggestionKeysThroughSharedState() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setCommandHints(['/help', '/hello']);
         state.setInput('/');
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const panel = new InputPanelComponent(state);
 
         await panel.onKeydown({ key: 'ArrowDown', preventDefault() {} } as KeyboardEvent);
         expect(state.selectMenu?.selectedIndex).toEqual(1);
@@ -136,7 +136,7 @@ export class VmPanelsTest {
 
     @Test('input panel confirms normal select menus with enter')
     async inputPanelConfirmsNormalSelectMenusWithEnter() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const resolved: Array<string | undefined> = [];
         state.openSelectMenu('Help', [
             { label: '/model', value: '/model' },
@@ -145,7 +145,7 @@ export class VmPanelsTest {
         state.selectMenuAction = value => {
             resolved.push(value);
         };
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const panel = new InputPanelComponent(state);
 
         await panel.onKeydown({ key: 'Enter', preventDefault() {} } as KeyboardEvent);
 
@@ -196,7 +196,7 @@ export class VmPanelsTest {
 
     @Test('timeline boundary uses readable step label and preserves active content')
     timelineBoundaryUsesReadableStepLabel() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         state.setPlanTodos([{ id: 's1', content: 'write tests', status: 'in_progress' } as any]);
         state.setTimelineMode('steps');
         const boundary = state.displayMessages.find(message => message.metadata?.uiKind === 'timeline-boundary');
@@ -293,8 +293,8 @@ export class VmPanelsTest {
 
     @Test('input panel closes normal select menus with q and escape')
     async inputPanelClosesNormalSelectMenusWithQAndEscape() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
+        const panel = new InputPanelComponent(state);
 
         state.openSelectMenu('Help', [
             { label: '/model', value: '/model' },
@@ -313,8 +313,8 @@ export class VmPanelsTest {
 
     @Test('select panel closes menus with q and esc aliases')
     async selectPanelClosesMenusWithDismissKeys() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
-        const panel = new AgentConsoleSelectPanelComponent(state);
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
+        const panel = new SelectPanelComponent(state);
 
         state.openSelectMenu('Help', [
             { label: '/model', value: '/model' },
@@ -333,7 +333,7 @@ export class VmPanelsTest {
 
     @Test('handleFocusKey treats q like escape for focused panels')
     async handleFocusKeyTreatsQAsDismissAcrossFocusedPanels() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setSessions([
             { id: 'default', current: true, messageCount: 1, updatedAt: 1 } as any
         ]);
@@ -357,7 +357,7 @@ export class VmPanelsTest {
 
     @Test('focused tool panel activates selected tool on enter')
     async focusedToolPanelActivatesSelectedToolOnEnter() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const activated: string[] = [];
         state.setTools([
             { name: 'read_file', toolset: 'filesystem', active: false, activationKind: 'deferred' }
@@ -384,7 +384,7 @@ export class VmPanelsTest {
 
     @Test('session state supports focused session list navigation')
     sessionStateSupportsFocusedSessionListNavigation() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setSessions([
             { id: 'chat-1', current: true, messageCount: 4, updatedAt: 4 },
             { id: 'chat-2', current: false, messageCount: 2, updatedAt: 2 }
@@ -408,7 +408,7 @@ export class VmPanelsTest {
 
     @Test('session state supports focused tool list navigation')
     sessionStateSupportsFocusedToolListNavigation() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setTools([
             { name: 'read_file', toolset: 'filesystem', active: true, activationKind: 'always' },
             { name: 'write_file', toolset: 'filesystem', active: false, activationKind: 'approval' }
@@ -431,7 +431,7 @@ export class VmPanelsTest {
 
     @Test('session state supports paged session navigation and edges')
     sessionStateSupportsPagedSessionNavigationAndEdges() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setSessions([
             { id: 'chat-1', current: true } as any,
             { id: 'chat-2', current: false } as any,
@@ -457,7 +457,7 @@ export class VmPanelsTest {
 
     @Test('session state supports focused message list navigation')
     sessionStateSupportsFocusedMessageListNavigation() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setMessages([
             { id: 'm1', role: 'user', content: 'hello', createdAt: 1 } as any,
             { id: 'm2', role: 'assistant', content: 'world', createdAt: 2 } as any
@@ -481,7 +481,7 @@ export class VmPanelsTest {
 
     @Test('session state follows the latest message when not browsing messages')
     sessionStateFollowsLatestMessageWhenNotBrowsing() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setMessages([
             { id: 'm1', role: 'user', content: 'hello', createdAt: 1 } as any,
             { id: 'm2', role: 'assistant', content: 'world', createdAt: 2 } as any
@@ -510,7 +510,7 @@ export class VmPanelsTest {
 
     @Test('session state hides tool messages and blank assistant placeholders from visible navigation')
     sessionStateHidesToolMessagesFromVisibleNavigation() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setMessages([
             { id: 'u1', role: 'user', content: '查天气', createdAt: 1 } as any,
             { id: 'a1', role: 'assistant', content: '', createdAt: 2, metadata: { toolCalls: [{ id: 'tc1', name: 'weather' }] } } as any,
@@ -533,7 +533,7 @@ export class VmPanelsTest {
 
     @Test('session state hides reasoning messages when showThinking is disabled')
     sessionStateHidesReasoningMessagesWhenThinkingHidden() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.upsertUiEventMessage(state.qualifyUiEventKey('reasoning'), 'Reasoning about implementation', {
             eventType: 'reasoning',
             label: 'think',
@@ -555,7 +555,7 @@ export class VmPanelsTest {
 
     @Test('routine turn lifecycle rows stay hidden in every timeline mode')
     sessionStateHidesRoutineTurnLifecycleRows() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.upsertUiEventMessage('turn-start', 'Analyzing request', {
             eventType: 'turn_started', label: 'state', status: 'running'
         });
@@ -586,7 +586,7 @@ export class VmPanelsTest {
 
     @Test('session state dedupes identical ui event upserts')
     sessionStateDedupesIdenticalUiEventUpserts() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
 
         state.upsertUiEventMessage('turn-start', 'Analyzing request', {
             eventType: 'turn_started',
@@ -612,7 +612,7 @@ export class VmPanelsTest {
 
     @Test('session state supports message detail open and scroll')
     sessionStateSupportsMessageDetailOpenAndScroll() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setMessages([
             {
                 id: 'm1',
@@ -637,7 +637,7 @@ export class VmPanelsTest {
 
     @Test('session state opens message detail on enter when messages are focused')
     async sessionStateOpensMessageDetailOnEnterWhenMessagesFocused() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setMessages([
             {
                 id: 'm1',
@@ -656,7 +656,7 @@ export class VmPanelsTest {
 
     @Test('page up entry focuses the latest long message without a command')
     pageUpEntryFocusesLatestLongMessage() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setMessages([
             { id: 'long', role: 'assistant', content: Array.from({ length: 12 }, (_value, index) => `line ${index}`).join('\n'), createdAt: 1 },
             { id: 'short', role: 'assistant', content: 'done', createdAt: 2 }
@@ -669,7 +669,7 @@ export class VmPanelsTest {
 
     @Test('session state supports paged message navigation and detail edges')
     sessionStateSupportsPagedMessageNavigationAndDetailEdges() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setMessages([
             { id: 'm1', role: 'user', content: '1', createdAt: 1 } as any,
             { id: 'm2', role: 'assistant', content: '2', createdAt: 2 } as any,
@@ -700,7 +700,7 @@ export class VmPanelsTest {
 
     @Test('session state supports message detail horizontal scrolling with tab expansion')
     sessionStateSupportsMessageDetailHorizontalScrollingWithTabExpansion() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setMessages([
             {
                 id: 'm1',
@@ -729,7 +729,7 @@ export class VmPanelsTest {
 
     @Test('handleSelectKey navigates and confirms select menu')
     handleSelectKeyNavigatesSelectMenu() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.openSelectMenu('Test', [
             { label: 'A', value: 'a' },
             { label: 'B', value: 'b' },
@@ -756,7 +756,7 @@ export class VmPanelsTest {
 
     @Test('handleSelectKey treats q like escape for select menus')
     handleSelectKeyTreatsQAsEscapeForSelectMenus() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.openSelectMenu('Test', [
             { label: 'A', value: 'a' },
             { label: 'B', value: 'b' }
@@ -769,7 +769,7 @@ export class VmPanelsTest {
 
     @Test('handleSelectKey returns to parent menu before closing root menu')
     async handleSelectKeyReturnsToParentMenuBeforeClosingRootMenu() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.openSelectMenu('Parent', [
             { label: 'A', value: 'a' },
             { label: 'B', value: 'b' }
@@ -789,7 +789,7 @@ export class VmPanelsTest {
 
     @Test('handleMenuInput returns to parent menu before closing root menu')
     async handleMenuInputReturnsToParentMenuBeforeClosingRootMenu() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.openSelectMenu('Parent', [
             { label: 'A', value: 'a' },
             { label: 'B', value: 'b' }
@@ -808,7 +808,7 @@ export class VmPanelsTest {
 
     @Test('handleSelectKey selects by number and returns true on handled keys')
     handleSelectKeyReturnsTrueOnHandledKeys() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.openSelectMenu('Test', [
             { label: 'A', value: 'a' },
             { label: 'B', value: 'b' }
@@ -832,7 +832,7 @@ export class VmPanelsTest {
 
     @Test('handleSelectKey moves to edge and by page (P266)')
     handleSelectKeyMovesToEdgeAndPage() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.openSelectMenu('Test', [
             { label: 'A', value: 'a' },
             { label: 'B', value: 'b' },
@@ -861,7 +861,7 @@ export class VmPanelsTest {
 
     @Test('handleMenuInput moves to edge and by page (P266)')
     handleMenuInputMovesToEdgeAndPage() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.openSelectMenu('Test', [
             { label: 'A', value: 'a' },
             { label: 'B', value: 'b' },
@@ -882,7 +882,7 @@ export class VmPanelsTest {
 
     @Test('handleFocusKey pendingQuestion navigates edge and page (P266)')
     async handleFocusKeyPendingQuestionNavigatesEdgeAndPage() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.pendingQuestion = {
             questionId: 'q1',
             question: 'pick one',
@@ -911,9 +911,9 @@ export class VmPanelsTest {
 
     @Test('input panel prompt shows a plan-mode badge when enabled')
     async inputPromptShowsPlanBadge() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.inputPrompt = '>';
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const panel = new InputPanelComponent(state);
         expect(panel.inputPrompt).toEqual('>');
 
         state.setPlanMode(true);
@@ -925,9 +925,9 @@ export class VmPanelsTest {
 
     @Test('input panel prompt shows the queued prompt count')
     async inputPromptShowsQueuedBadge() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.inputPrompt = '>';
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const panel = new InputPanelComponent(state);
         expect(panel.inputPrompt).toEqual('>');
 
         state.setQueuedPrompts([{ input: 'first' }, { input: 'second' }]);
@@ -939,8 +939,8 @@ export class VmPanelsTest {
 
     @Test('input panel nudges explicit planning drafts toward plan mode')
     async inputPanelNudgesPlanningDrafts() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
+        const panel = new InputPanelComponent(state);
 
         state.setInput('Please design the architecture before changing any files.');
         expect(state.planNudgeActive).toEqual(true);
@@ -955,8 +955,8 @@ export class VmPanelsTest {
 
     @Test('input panel routes browser global keys through shared resolver')
     async inputPanelRoutesBrowserGlobalKeys() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
+        const panel = new InputPanelComponent(state);
         const calls: Array<{ key: string; ctrlKey?: boolean }> = [];
         state.globalKeyInputAction = async (key, modifiers) => {
             calls.push({ key, ctrlKey: modifiers.ctrlKey });
@@ -972,7 +972,7 @@ export class VmPanelsTest {
     async browserPanelTabQueuesDraft() {
         const { state, component } = createConsoleParts(new RuntimeStub(), new SchedulerStub());
         await component.onInit();
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const panel = new InputPanelComponent(state);
         state.setStatus('running');
         state.setInput('browser draft');
 

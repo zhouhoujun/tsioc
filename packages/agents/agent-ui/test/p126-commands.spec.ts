@@ -1,9 +1,9 @@
 import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleComponent, AgentConsoleEventBridge, AgentConsoleSessionService, AgentConsoleSessionState } from '../src';
+import { AgentComponent, EventBridge, SessionService, AgentSessionState } from '../src';
 import { AGENT_PERSONALITY_PRESETS } from '@tsdi/agent';
-import { VscodeIdeBridge } from '../src/AgentIdeBridge';
+import { VscodeIdeBridge } from '../src/IdeBridge';
 
 class RuntimeStub {
     async runTurn(sessionId: string, input: string): Promise<any> {
@@ -46,16 +46,16 @@ class FakeAppRpc {
 }
 
 function createConsole(options?: any, extras?: { backgroundTasks?: any; ideBridge?: any }): {
-    state: AgentConsoleSessionState;
-    component: AgentConsoleComponent;
+    state: AgentSessionState;
+    component: AgentComponent;
 } {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: 'active-1' } as any);
     const runtime = new RuntimeStub() as any;
     const rpc = new FakeAppRpc();
-    const sessionService = new AgentConsoleSessionService(rpc as any, null);
-    const bridge = new AgentConsoleEventBridge(state, runtime, null, rpc as any, null);
-    const component = new AgentConsoleComponent(
+    const sessionService = new SessionService(rpc as any, null);
+    const bridge = new EventBridge(state, runtime, null, rpc as any, null);
+    const component = new AgentComponent(
         state,
         runtime,
         new SchedulerStub() as any,

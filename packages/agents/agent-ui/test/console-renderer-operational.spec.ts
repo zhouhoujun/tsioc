@@ -7,26 +7,26 @@ import { ConsoleElement, ConsoleRenderer, ConsoleTemplateModule, TuiRenderer, Tu
 import { AgentModule } from '@tsdi/agent';
 
 import {
-    AgentConsoleActivityPanelComponent,
-    AgentConsoleApprovalsPanelComponent,
-    AgentConsoleComponent,
-    AgentConsoleInputPanelComponent,
-    AgentConsoleMessagePanelComponent,
-    AgentConsoleMessagesPanelComponent,
-    AgentConsolePendingQuestionPanelComponent,
-    AgentConsoleReviewPanelComponent,
-    AgentConsoleSettingsCenterPanelComponent,
-    AgentConsoleSessionsPanelComponent,
-    AgentConsoleStatusPanelComponent,
-    AgentConsoleJobsPanelComponent,
-    AgentConsoleTasksPanelComponent,
-    AgentConsoleTextOverlayPanelComponent,
-    AgentConsoleToolRunsPanelComponent,
-    AgentConsoleToolsPanelComponent,
-    AgentConsoleWorkingPanelComponent,
+    ActivityPanelComponent,
+    ApprovalsPanelComponent,
+    AgentComponent,
+    InputPanelComponent,
+    MessagePanelComponent,
+    MessagesPanelComponent,
+    PendingQuestionPanelComponent,
+    ReviewPanelComponent,
+    SettingsCenterPanelComponent,
+    SessionsPanelComponent,
+    StatusPanelComponent,
+    JobsPanelComponent,
+    TasksPanelComponent,
+    TextOverlayPanelComponent,
+    ToolRunsPanelComponent,
+    ToolsPanelComponent,
+    WorkingPanelComponent,
     AgentUiModule
 } from '../src';
-import { DEFAULT_TIMELINE_LABELS } from '../src/AgentConsoleTimelineWindow';
+import { DEFAULT_TIMELINE_LABELS } from '../src/TimelineWindow';
 
 async function settleDynamicMessages(ref?: ComponentRef<unknown>): Promise<void> {
     void ref;
@@ -41,7 +41,7 @@ async function settleDynamicMessages(ref?: ComponentRef<unknown>): Promise<void>
  * so pin the locale overrides instead of depending on the machine environment.
  */
 function pinChineseConsoleCopy(ctx: ApplicationContext): void {
-    const ref = ctx?.runners?.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent> | undefined;
+    const ref = ctx?.runners?.getRef(AgentComponent) as ComponentRef<AgentComponent> | undefined;
     const state = ref?.instance?.sessionState as any;
     if (!state) {
         return;
@@ -54,12 +54,12 @@ function pinChineseConsoleCopy(ctx: ApplicationContext): void {
 }
 
 @Suite('Agent Console Operational Panels Renderer')
-export class AgentConsoleOperationalPanelsRendererTest {
+export class OperationalPanelsRendererTest {
     ctx!: ApplicationContext;
 
     @Before()
     async init() {
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, ConsoleTemplateModule, ComponentsModule]
         });
         pinChineseConsoleCopy(this.ctx);
@@ -71,7 +71,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
 
     @Test('viewport renders every message including the latest substantive user request')
     async replacesPinnedRootRequestWhenNewerSubstantiveUserRequestAppears() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setConsoleOptions({ messagesVisibleItems: 4, messageLayout: 'viewport' });
         navigationFor(ref.instance.sessionState).setFocused(false);
         ref.instance.sessionState.setMessages([
@@ -89,7 +89,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
         await ref.render();
         await Promise.resolve();
 
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const visibleIds = messagesPanel.instance.visibleMessages.map(message => message.id);
 
         expect(visibleIds).toEqual(['u1', 'a1', 'u2', 'a2', 'u3', 'a3', 'u4', 'a4', 'u5', 'a5']);
@@ -97,7 +97,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
 
     @Test('viewport layout collapses long non-final bodies but keeps the final answer expanded')
     async viewportCollapsesNonFinalBodies() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setConsoleOptions({ messageLayout: 'viewport', auxiliaryPreviewLines: 3, messagesVisibleItems: 20 });
         ref.instance.sessionState.setMessages([
             { id: 'a-old', role: 'tool', content: Array.from({ length: 12 }, (_, index) => `old line ${index + 1}`).join('\n'), createdAt: 1, metadata: { type: 'shell' } },
@@ -106,7 +106,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
         await settleDynamicMessages(ref);
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const messageLines = renderer.renderToLines(messagesPanel.hostView.rootNodes[0]);
 
         expect(messageLines.some(line => line.includes('old line 1'))).toBe(true);
@@ -117,12 +117,12 @@ export class AgentConsoleOperationalPanelsRendererTest {
 
     @Test('settings center renders its sections and rows')
     async renderSettingsCenter() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         await (ref.instance as any).handleCommand('/settings');
         await ref.render();
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const panel = ref.hostView.query(AgentConsoleSettingsCenterPanelComponent) as ComponentRef<AgentConsoleSettingsCenterPanelComponent>;
+        const panel = ref.hostView.query(SettingsCenterPanelComponent) as ComponentRef<SettingsCenterPanelComponent>;
         const lines = renderer.renderToLines(panel.hostView.rootNodes[0]);
         const text = lines.join('\n');
         expect(text).toContain('Settings');
@@ -151,7 +151,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
 
     @Test('renders working line with token usage while running')
     async renderWorkingLine() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setStatus('running');
         ref.instance.sessionState.turnStartedAt = Date.now() - 65000;
         ref.instance.sessionState.setTokenUsage({
@@ -163,7 +163,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
         await ref.render();
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const workingPanel = ref.hostView.query(AgentConsoleWorkingPanelComponent) as ComponentRef<AgentConsoleWorkingPanelComponent>;
+        const workingPanel = ref.hostView.query(WorkingPanelComponent) as ComponentRef<WorkingPanelComponent>;
         const workingLines = renderer.renderToLines(workingPanel.hostView.rootNodes[0]);
             expect(workingLines.some(line => line.includes('• Working'))).toBe(true);
             expect(workingLines.some(line => line.includes('esc to interrupt'))).toBe(true);
@@ -177,14 +177,14 @@ export class AgentConsoleOperationalPanelsRendererTest {
 
     @Test('working line advertises Enter steering when steer mode is on')
     async renderWorkingLineSteerHint() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setStatus('running');
         ref.instance.sessionState.turnStartedAt = Date.now() - 3000;
         ref.instance.sessionState.setSteerMode(true);
         await ref.render();
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const workingPanel = ref.hostView.query(AgentConsoleWorkingPanelComponent) as ComponentRef<AgentConsoleWorkingPanelComponent>;
+        const workingPanel = ref.hostView.query(WorkingPanelComponent) as ComponentRef<WorkingPanelComponent>;
         const workingLines = renderer.renderToLines(workingPanel.hostView.rootNodes[0]);
         expect(workingLines.some(line => line.includes('esc to interrupt · enter steers'))).toBe(true);
 
@@ -196,13 +196,13 @@ export class AgentConsoleOperationalPanelsRendererTest {
 
     @Test('working detail names the reasoning phase instead of preparing the response')
     async workingDetailNamesReasoningPhase() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setStatus('reasoning');
         ref.instance.sessionState.turnStartedAt = Date.now() - 3000;
         await ref.render();
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const workingPanel = ref.hostView.query(AgentConsoleWorkingPanelComponent) as ComponentRef<AgentConsoleWorkingPanelComponent>;
+        const workingPanel = ref.hostView.query(WorkingPanelComponent) as ComponentRef<WorkingPanelComponent>;
         const workingLines = renderer.renderToLines(workingPanel.hostView.rootNodes[0]);
         expect(workingLines.some(line => line.includes('Reasoning'))).toBe(true);
         expect(workingLines.some(line => line.includes('Preparing the response'))).toBe(false);
@@ -210,7 +210,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
 
     @Test('renders focused tool list with selected tool details')
     async renderFocusedToolList() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setTools([
             { name: 'read_file', toolset: 'filesystem', active: true, activationKind: 'always' } as any,
             { name: 'write_file', toolset: 'filesystem', active: false, activationKind: 'approval' } as any
@@ -227,7 +227,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
         await ref.render();
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const toolsPanel = ref.hostView.query(AgentConsoleToolsPanelComponent) as ComponentRef<AgentConsoleToolsPanelComponent>;
+        const toolsPanel = ref.hostView.query(ToolsPanelComponent) as ComponentRef<ToolsPanelComponent>;
         const toolLines = renderer.renderToLines(toolsPanel.hostView.rootNodes[0]);
 
         expect(toolLines.some(line => line.includes('tools 2'))).toBe(true);
@@ -238,7 +238,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
 
     @Test('focused tool list renders each tool on its own line')
     async renderFocusedToolListLinesPerItem() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setTools([
             { name: 'read_file', toolset: 'filesystem', active: true, activationKind: 'always' } as any,
             { name: 'write_file', toolset: 'filesystem', active: false, activationKind: 'approval' } as any,
@@ -249,7 +249,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
         await ref.render();
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const toolsPanel = ref.hostView.query(AgentConsoleToolsPanelComponent) as ComponentRef<AgentConsoleToolsPanelComponent>;
+        const toolsPanel = ref.hostView.query(ToolsPanelComponent) as ComponentRef<ToolsPanelComponent>;
         const toolLines = renderer.renderToLines(toolsPanel.hostView.rootNodes[0]);
         const toolItemLines = toolLines.filter(line => /read_file|write_file|list_dir/.test(line));
 
@@ -259,7 +259,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
 
     @Test('tasks panel renders each background task feed line on its own line')
     async renderBackgroundTaskFeedLinesPerTask() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setTasksFocused(true);
         ref.instance.sessionState.setBackgroundTaskFeed([
             { id: 'bg-1', sessionId: 's-1', status: 'running', goal: 'first task', startedAt: 2 } as any,
@@ -268,7 +268,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
         await ref.render();
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const tasksPanel = ref.hostView.query(AgentConsoleTasksPanelComponent) as ComponentRef<AgentConsoleTasksPanelComponent>;
+        const tasksPanel = ref.hostView.query(TasksPanelComponent) as ComponentRef<TasksPanelComponent>;
         const feedLines = renderer.renderToLines(tasksPanel.hostView.rootNodes[0]);
         const taskFeedLines = feedLines.filter(line => /bg-1|bg-2/.test(line));
 
@@ -279,7 +279,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
 
     @Test('pressing e inline-expands the selected collapsed message without opening detail')
     async inlineExpandKeyExpandsSelectedMessage() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         const state = ref.instance.sessionState;
         state.setConsoleOptions({ messageLayout: 'viewport', auxiliaryPreviewLines: 3, messagesVisibleItems: 20 });
         state.setMessages([
@@ -291,7 +291,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
         await settleDynamicMessages(ref);
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const collapsedLines = renderer.renderToLines(panel.hostView.rootNodes[0]);
         expect(collapsedLines.some(line => line.includes('alpha line 6'))).toBe(false);
 
@@ -308,7 +308,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
 
     @Test('e keeps multiple messages inline-expanded at once and toggles back off')
     async inlineExpandHandlesMultipleSelections() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         const state = ref.instance.sessionState;
         state.setConsoleOptions({ messageLayout: 'viewport', auxiliaryPreviewLines: 3, messagesVisibleItems: 20 });
         state.setMessages([
@@ -326,7 +326,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
 
         await settleDynamicMessages(ref);
         const renderer = this.ctx.get(ConsoleRenderer);
-        const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
         const lines = renderer.renderToLines(panel.hostView.rootNodes[0]);
         expect(lines.some(line => line.includes('alpha line 6'))).toBe(true);
         expect(lines.some(line => line.includes('beta line 6'))).toBe(true);
@@ -341,7 +341,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
 
     @Test('renders focused tool runs panel with selected run details')
     async renderFocusedToolRunsPanel() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.clearToolActivity();
         ref.instance.sessionState.setToolRunsFocused(false);
         ref.instance.sessionState.upsertToolRun({
@@ -354,7 +354,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
         await ref.render();
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const runsPanel = ref.hostView.query(AgentConsoleToolRunsPanelComponent) as ComponentRef<AgentConsoleToolRunsPanelComponent>;
+        const runsPanel = ref.hostView.query(ToolRunsPanelComponent) as ComponentRef<ToolRunsPanelComponent>;
         const runLines = renderer.renderToLines(runsPanel.hostView.rootNodes[0]);
 
         expect(ref.instance.showToolRunsPanel).toBe(true);
@@ -367,7 +367,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
 
     @Test('tool runs panel stays hidden until focused')
     async toolRunsPanelHiddenUntilFocused() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.clearToolActivity();
         ref.instance.sessionState.setToolRunsFocused(false);
         ref.instance.sessionState.upsertToolRun({
@@ -375,7 +375,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
         });
         await ref.render();
 
-        const runsPanel = ref.hostView.query(AgentConsoleToolRunsPanelComponent) as ComponentRef<AgentConsoleToolRunsPanelComponent>;
+        const runsPanel = ref.hostView.query(ToolRunsPanelComponent) as ComponentRef<ToolRunsPanelComponent>;
 
         expect(ref.instance.showToolRunsPanel).toBe(false);
         expect(runsPanel.instance.toolRunsSummaryLabel.includes('tool runs 1')).toBe(true);
@@ -386,7 +386,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
 
     @Test('renders focused approval list with selected request details')
     async renderFocusedApprovalList() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setPendingApprovals([
             {
                 id: 'approval-1',
@@ -416,7 +416,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
         await ref.render();
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const approvalsPanel = ref.hostView.query(AgentConsoleApprovalsPanelComponent) as ComponentRef<AgentConsoleApprovalsPanelComponent>;
+        const approvalsPanel = ref.hostView.query(ApprovalsPanelComponent) as ComponentRef<ApprovalsPanelComponent>;
         const approvalLines = renderer.renderToLines(approvalsPanel.hostView.rootNodes[0]);
 
         expect(approvalLines.some(line => line.includes('approvals 2'))).toBe(true);
@@ -427,7 +427,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
 
     @Test('renders a file diff inside the approval prompt')
     async renderApprovalDiff() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setPendingApprovals([{
             id: 'approval-diff',
             toolName: 'edit_file',
@@ -445,7 +445,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
         await ref.render();
 
         const renderer = this.ctx.get(ConsoleRenderer);
-        const approvalsPanel = ref.hostView.query(AgentConsoleApprovalsPanelComponent) as ComponentRef<AgentConsoleApprovalsPanelComponent>;
+        const approvalsPanel = ref.hostView.query(ApprovalsPanelComponent) as ComponentRef<ApprovalsPanelComponent>;
         const approvalLines = renderer.renderToLines(approvalsPanel.hostView.rootNodes[0]);
 
         expect(approvalLines.some(line => line.includes('notes.txt +1 −1'))).toBe(true);
@@ -456,7 +456,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
 
     @Test('renders a paged message detail panel only while it is open')
     async renderMessageDetailPanel() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         ref.instance.sessionState.setConsoleOptions({
             messageToggleInteraction: 'enter',
             messageDetailVisibleLines: 7
@@ -470,7 +470,7 @@ export class AgentConsoleOperationalPanelsRendererTest {
         await ref.render();
         await Promise.resolve();
 
-        const detailPanel = ref.hostView.query(AgentConsoleMessagePanelComponent) as ComponentRef<AgentConsoleMessagePanelComponent> | null;
+        const detailPanel = ref.hostView.query(MessagePanelComponent) as ComponentRef<MessagePanelComponent> | null;
         const detailLines = detailPanel?.instance.detailLines || [];
 
         expect(detailPanel).toBeTruthy();

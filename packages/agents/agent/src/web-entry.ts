@@ -23,8 +23,8 @@ import { Module } from '@tsdi/ioc';
 export class AgentModule {
 }
 
-export { AGENT_CONSOLE_APP_RPC } from './ui/AgentConsoleAppRpc';
-export type { AgentConsoleAppRpc } from './ui/AgentConsoleAppRpc';
+export { AGENT_CONSOLE_APP_RPC } from './ui/AgentAppRpc';
+export type { AgentAppRpc } from './ui/AgentAppRpc';
 export { AGENT_OPTIONS, AGENT_WORKSPACE_TRUST } from './tokens';
 export type { AgentWorkspaceTrustResolver } from './tokens';
 export type { AgentOptions, AgentUIOptions } from './options';

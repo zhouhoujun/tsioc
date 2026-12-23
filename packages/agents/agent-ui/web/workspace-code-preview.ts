@@ -14,8 +14,8 @@ import {
     createHighlight,
     loadCodeMirrorRuntime,
     loadLanguageExtension,
-    resolveAgentWebCodeLanguage,
-    type AgentWebCodeLanguage,
+    resolveWebCodeLanguage,
+    type WebCodeLanguage,
     type CodeMirrorRuntime
 } from './workspace-code-editor';
 
@@ -30,7 +30,7 @@ import {
     selector: 'agent-web-code-preview',
     template: `<div class="agent-web-code-editor-body agent-web-code-preview-body" #body></div>`
 })
-export class AgentWebCodePreviewComponent implements AfterViewInit, OnDestroy {
+export class WebCodePreviewComponent implements AfterViewInit, OnDestroy {
     @ViewChild('body', ElementRef) private bodyRef?: ElementRef;
 
     @Attribute() get content(): string { return this.contentValue; }
@@ -51,7 +51,7 @@ export class AgentWebCodePreviewComponent implements AfterViewInit, OnDestroy {
 
     @Attribute() scrollAction = new EventEmitter<[number, number]>();
 
-    language: AgentWebCodeLanguage = 'text';
+    language: WebCodeLanguage = 'text';
     ready = false;
 
     private contentValue = '';
@@ -60,7 +60,7 @@ export class AgentWebCodePreviewComponent implements AfterViewInit, OnDestroy {
     private runtime?: CodeMirrorRuntime;
     private languageCompartment?: any;
     private languageExtension?: Extension;
-    private currentLanguage: AgentWebCodeLanguage = 'text';
+    private currentLanguage: WebCodeLanguage = 'text';
     private pendingScrollTop?: number;
     private pathGeneration = 0;
     private destroyed = false;
@@ -146,7 +146,7 @@ export class AgentWebCodePreviewComponent implements AfterViewInit, OnDestroy {
         (body as any)[noReact] = true;
         const root = (body.parentElement || body) as HTMLElement;
         (root as any)[noReact] = true;
-        const info = resolveAgentWebCodeLanguage(this.pathValue);
+        const info = resolveWebCodeLanguage(this.pathValue);
         this.language = info.language;
         let runtime: CodeMirrorRuntime;
         let languageExtension: Extension | undefined;
@@ -166,7 +166,7 @@ export class AgentWebCodePreviewComponent implements AfterViewInit, OnDestroy {
         if (this.destroyed) {
             return;
         }
-        const latest = resolveAgentWebCodeLanguage(this.pathValue);
+        const latest = resolveWebCodeLanguage(this.pathValue);
         if (latest.language !== info.language) {
             try {
                 languageExtension = await loadLanguageExtension(latest.language);
@@ -243,7 +243,7 @@ export class AgentWebCodePreviewComponent implements AfterViewInit, OnDestroy {
         if (view.contentDOM) {
             view.contentDOM.setAttribute('aria-label', this.pathValue || 'File preview');
         }
-        const info = resolveAgentWebCodeLanguage(this.pathValue);
+        const info = resolveWebCodeLanguage(this.pathValue);
         this.language = info.language;
         if (info.language === this.currentLanguage) {
             return;

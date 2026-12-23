@@ -1,8 +1,8 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { AgentScheduler } from '@tsdi/agent';
-import { AgentConsoleRemoteScheduler } from '../web-console/remote-runtime';
-import { openScheduledJobsDashboard, refreshScheduledTasks } from '../src/AgentConsoleScheduledTaskHandlers';
+import { RemoteScheduler } from '../web-console/remote-runtime';
+import { openScheduledJobsDashboard, refreshScheduledTasks } from '../src/ScheduledTaskHandlers';
 
 function rpcStub(overrides: Record<string, (params: any) => Promise<any>> = {}) {
     const calls: Array<{ method: string; params: any }> = [];
@@ -36,7 +36,7 @@ export class RemoteSchedulerTest {
 
     @Test('is a scheduler that declares a remote refresh seam')
     async isScheduler() {
-        const scheduler = new AgentConsoleRemoteScheduler();
+        const scheduler = new RemoteScheduler();
         expect(scheduler instanceof AgentScheduler).toEqual(true);
         expect(typeof scheduler.refreshTasks).toEqual('function');
         expect(scheduler.getTasks()).toEqual([]);
@@ -45,7 +45,7 @@ export class RemoteSchedulerTest {
     @Test('refreshTasks caches the gateway list and getTasks stays a copy')
     async refresh() {
         const { rpc, calls } = rpcStub();
-        const scheduler = new AgentConsoleRemoteScheduler(rpc);
+        const scheduler = new RemoteScheduler(rpc);
         expect((await scheduler.refreshTasks()).map(task => task.id)).toEqual(['job-1']);
         expect(calls).toEqual([{ method: 'scheduler.list', params: {} }]);
         expect(scheduler.getTasks().map(task => task.id)).toEqual(['job-1']);
@@ -62,7 +62,7 @@ export class RemoteSchedulerTest {
                 task: { id: params.taskId, sessionId: 's1', prompt: 'ping', runCount: 7, nextRunAt: 42 }
             })
         });
-        const scheduler = new AgentConsoleRemoteScheduler(rpc);
+        const scheduler = new RemoteScheduler(rpc);
         await scheduler.refreshTasks();
 
         expect((await scheduler.pause('job-1'))?.id).toEqual('job-1');
@@ -84,7 +84,7 @@ export class RemoteSchedulerTest {
     @Test('cancel drops the job from the cache')
     async cancel() {
         const { rpc, calls } = rpcStub();
-        const scheduler = new AgentConsoleRemoteScheduler(rpc);
+        const scheduler = new RemoteScheduler(rpc);
         await scheduler.refreshTasks();
         await scheduler.cancel('job-1');
         expect(calls[1]).toEqual({ method: 'scheduler.cancel', params: { taskId: 'job-1' } });
@@ -93,7 +93,7 @@ export class RemoteSchedulerTest {
 
     @Test('without a gateway transport the scheduler stays empty instead of throwing')
     async noTransport() {
-        const scheduler = new AgentConsoleRemoteScheduler();
+        const scheduler = new RemoteScheduler();
         expect(await scheduler.refreshTasks()).toEqual([]);
         expect(await scheduler.pause('job-1')).toEqual(undefined);
         await scheduler.cancel('job-1');
@@ -107,7 +107,7 @@ export class RemoteSchedulerTest {
                 throw Object.assign(new Error('Unknown method: scheduler.list'), { code: -32601 });
             }
         };
-        const scheduler = new AgentConsoleRemoteScheduler(rpc);
+        const scheduler = new RemoteScheduler(rpc);
         expect(await scheduler.refreshTasks()).toEqual([]);
         expect(await scheduler.pause('job-1')).toEqual(undefined);
         expect(scheduler.getTasks()).toEqual([]);
@@ -120,14 +120,14 @@ export class RemoteSchedulerTest {
                 throw Object.assign(new Error('boom'), { code: -32004 });
             }
         };
-        const scheduler = new AgentConsoleRemoteScheduler(rpc);
+        const scheduler = new RemoteScheduler(rpc);
         await expect(scheduler.refreshTasks()).rejects.toThrow('boom');
     }
 
     @Test('the jobs handlers await the remote refresh instead of the cache')
     async handlersRefresh() {
         const { rpc, calls } = rpcStub();
-        const scheduler = new AgentConsoleRemoteScheduler(rpc);
+        const scheduler = new RemoteScheduler(rpc);
         const state: any = {
             tasks: [] as any[],
             tasksCount: 0,

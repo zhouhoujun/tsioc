@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { mergeTodoPlanForSessionsView } from '../src/AgentConsoleTodoPlanCommands';
-import { loadProjectCodingTasks } from '../src/AgentConsoleCodingTaskLoad';
+import { mergeTodoPlanForSessionsView } from '../src/TodoPlanCommands';
+import { loadProjectCodingTasks } from '../src/CodingTaskLoad';
 
 interface RecordedCall {
     method: string;

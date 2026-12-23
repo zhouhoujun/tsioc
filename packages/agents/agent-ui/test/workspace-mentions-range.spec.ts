@@ -4,10 +4,10 @@ import * as path from 'path';
 import { Suite, Test } from '@tsdi/unit';
 import {
     AGENT_CONSOLE_MENTION_RANGE_MAX_LINES,
-    parseAgentConsoleMentionRange
-} from '../src/AgentConsoleWorkspaceMentions';
-import { parseAgentConsoleMentionNames } from '../src/AgentConsoleSuggestions';
-import { enrichPromptWithMentions } from '../src/AgentConsolePromptMentions';
+    parseMentionRange
+} from '../src/WorkspaceMentions';
+import { parseMentionNames } from '../src/Suggestions';
+import { enrichPromptWithMentions } from '../src/PromptMentions';
 import { createWorkspaceFixture, createWorkspaceMentionsProvider } from './_helpers';
 
 function writeSample(workspace: string, lines: number): string {
@@ -20,16 +20,16 @@ function writeSample(workspace: string, lines: number): string {
 export class WorkspaceMentionRangeTest {
     @Test('parses #Lx-Ly, #x-y and single-line ranges')
     parsesRanges() {
-        expect(parseAgentConsoleMentionRange('src/a.ts#L2-L4')).toEqual({ path: 'src/a.ts', start: 2, end: 4 });
-        expect(parseAgentConsoleMentionRange('src/a.ts#2-4')).toEqual({ path: 'src/a.ts', start: 2, end: 4 });
-        expect(parseAgentConsoleMentionRange('src/a.ts#L3')).toEqual({ path: 'src/a.ts', start: 3, end: 3 });
-        expect(parseAgentConsoleMentionRange('src/a.ts#0-2')).toEqual(undefined);
-        expect(parseAgentConsoleMentionRange('src/a.ts')).toEqual(undefined);
+        expect(parseMentionRange('src/a.ts#L2-L4')).toEqual({ path: 'src/a.ts', start: 2, end: 4 });
+        expect(parseMentionRange('src/a.ts#2-4')).toEqual({ path: 'src/a.ts', start: 2, end: 4 });
+        expect(parseMentionRange('src/a.ts#L3')).toEqual({ path: 'src/a.ts', start: 3, end: 3 });
+        expect(parseMentionRange('src/a.ts#0-2')).toEqual(undefined);
+        expect(parseMentionRange('src/a.ts')).toEqual(undefined);
         // Open-ended tails keep the start and run to EOF.
-        expect(parseAgentConsoleMentionRange('src/a.ts#L7-')).toEqual({ path: 'src/a.ts', start: 7, end: Number.POSITIVE_INFINITY });
-        expect(parseAgentConsoleMentionRange('src/a.ts#7-')).toEqual({ path: 'src/a.ts', start: 7, end: Number.POSITIVE_INFINITY });
+        expect(parseMentionRange('src/a.ts#L7-')).toEqual({ path: 'src/a.ts', start: 7, end: Number.POSITIVE_INFINITY });
+        expect(parseMentionRange('src/a.ts#7-')).toEqual({ path: 'src/a.ts', start: 7, end: Number.POSITIVE_INFINITY });
         // Mention parsing keeps the range attached for the resolver.
-        expect(parseAgentConsoleMentionNames('see @src/a.ts#L2-L4 now')).toEqual(['src/a.ts#L2-L4']);
+        expect(parseMentionNames('see @src/a.ts#L2-L4 now')).toEqual(['src/a.ts#L2-L4']);
     }
 
     @Test('reads only the requested lines and clamps oversized ranges')

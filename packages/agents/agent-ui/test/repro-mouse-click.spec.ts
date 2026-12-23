@@ -10,7 +10,7 @@ import {
     TerminalInputSequenceDecoder
 } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
+import { AgentComponent, AgentUiModule } from '../src';
 
 @Suite('Repro: real mouse click path through dispatchMouse')
 export class MouseClickPathReproTest {
@@ -32,7 +32,7 @@ export class MouseClickPathReproTest {
 
     protected async buildSurface(opts?: Partial<import('@tsdi/components/console').TuiTerminalSurfaceOptions>) {
         const componentFactory = this.ctx.get(ComponentFactory);
-        const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: this.ctx });
+        const consoleRef = componentFactory.create(AgentComponent, { injector: this.ctx });
         await consoleRef.render();
         const renderer = this.ctx.get(TuiRenderer);
 

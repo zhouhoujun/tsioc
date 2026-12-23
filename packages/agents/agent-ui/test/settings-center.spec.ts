@@ -4,11 +4,11 @@ import { Application } from '@tsdi/core';
 import { ComponentFactory, ComponentsModule } from '@tsdi/components';
 import { TuiRenderer, TuiTerminalSurface, TuiTemplateModule } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
+import { AgentComponent, AgentUiModule } from '../src';
 import { createConsole, RuntimeStub, SchedulerStub } from './_helpers';
-import { handleSettingsCenterKey, selectSettingsCenterSection } from '../src/AgentConsoleSettingsCenter';
-import { AGENT_CONSOLE_SETTINGS_SECTIONS } from '../src/AgentConsoleSettingsSchema';
-import { AgentConsoleSettingsCenterPanelComponent } from '../src/AgentConsoleSettingsCenterPanel';
+import { handleSettingsCenterKey, selectSettingsCenterSection } from '../src/SettingsCenter';
+import { AGENT_CONSOLE_SETTINGS_SECTIONS } from '../src/SettingsSchema';
+import { SettingsCenterPanelComponent } from '../src/SettingsCenterPanel';
 
 async function settle(times = 64): Promise<void> {
     for (let index = 0; index < times; index++) {
@@ -17,7 +17,7 @@ async function settle(times = 64): Promise<void> {
 }
 
 @Suite('agent console settings center')
-export class AgentConsoleSettingsCenterTest {
+export class SettingsCenterTest {
     private async createConsoleWithPersist(): Promise<{ component: any; state: any; persisted: any[] }> {
         const component: any = createConsole(new RuntimeStub(), new SchedulerStub());
         const persisted: any[] = [];
@@ -493,7 +493,7 @@ export class AgentConsoleSettingsCenterTest {
     @Test('async choice rows fill their options once the promise settles')
     async asyncChoiceRows() {
         const { component, state } = await this.createConsoleWithPersist();
-        (component.runtime as any).listAgentProfiles = () => [
+        (component.runtime as any).listProfiles = () => [
             { name: 'build', mode: 'primary' },
             { name: 'review', mode: 'primary', description: 'Reviewer profile' }
         ];
@@ -848,7 +848,7 @@ export class AgentConsoleSettingsCenterTest {
         expect(state.settingsCenterSection).toEqual('permissions');
         expect(state.settingsCenterRows.some((row: any) => row.id === 'workspaceTrust')).toEqual(true);
 
-        const panel = new AgentConsoleSettingsCenterPanelComponent(state, undefined);
+        const panel = new SettingsCenterPanelComponent(state, undefined);
         const picked: string[] = [];
         state.settingsCenterSectionPickAction = (id: string) => { picked.push(id); };
         panel.pickSection('data');
@@ -929,7 +929,7 @@ export class AgentConsoleSettingsCenterTest {
         const { component, state } = await this.createConsoleWithPersist();
         await component.handleCommand('/settings');
         state.tabStripColumns = 80;
-        const panel = new AgentConsoleSettingsCenterPanelComponent(state, undefined);
+        const panel = new SettingsCenterPanelComponent(state, undefined);
         const ids = () => panel.sectionEntries.map(entry => entry.id);
         const allIds = AGENT_CONSOLE_SETTINGS_SECTIONS.map(section => section.id);
 
@@ -971,7 +971,7 @@ export class AgentConsoleSettingsCenterTest {
         const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const ref = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            const ref = ctx.get(ComponentFactory).create(AgentComponent, { injector: ctx });
             await ref.render();
             const component: any = ref.instance;
             const state: any = component.sessionState;

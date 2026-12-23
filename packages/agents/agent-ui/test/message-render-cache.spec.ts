@@ -2,14 +2,14 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import {
-    AgentConsoleMessagesPanelComponent,
-    AgentConsoleSessionState
+    MessagesPanelComponent,
+    AgentSessionState
 } from '../src';
 
 @Suite('message projection caches')
 export class MessageProjectionCacheTest {
-    protected state(): AgentConsoleSessionState {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    protected state(): AgentSessionState {
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setMessages([
             { id: 'u1', role: 'user', content: 'question', createdAt: 1 },
             { id: 't1', role: 'assistant', content: 'thinking one\nthinking two', createdAt: 2, metadata: { uiEventType: 'reasoning' } },
@@ -36,7 +36,7 @@ export class MessageProjectionCacheTest {
         const state = this.state();
         state.setSelectedMessageId('a1');
         state.openMessageDetail(false);
-        const panel = new AgentConsoleMessagesPanelComponent(state);
+        const panel = new MessagesPanelComponent(state);
         const lines = panel.renderedMessageItems.flatMap(item => item.lines);
 
         expect(lines.some(line => /Click to collapse|Press Enter to collapse/i.test(String(line.content || '')))).toBe(false);
@@ -48,7 +48,7 @@ export class MessageProjectionCacheTest {
     @Test('streaming only re-renders the message whose content changed')
     streamingReusesUnchangedItems() {
         const state = this.state();
-        const panel = new AgentConsoleMessagesPanelComponent(state);
+        const panel = new MessagesPanelComponent(state);
         const first = panel.messageItems;
         const firstUser = first[0];
         const firstThought = first[1];

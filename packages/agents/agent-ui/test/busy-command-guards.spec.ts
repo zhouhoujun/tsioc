@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { COMMAND_HANDLERS } from '../src/AgentConsoleCommandHandlers';
+import { COMMAND_HANDLERS } from '../src/CommandHandlers';
 
 function metaFor(command: string, args: string[] = []) {
     return { command, matches: [command], parsedArgs: { values: args, resolved: args, diagnostics: [] } };

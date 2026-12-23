@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { closeTextOverlay, openTextOverlay } from '../src/AgentConsoleOverlayState';
+import { closeTextOverlay, openTextOverlay } from '../src/OverlayState';
 
 @Suite('dialog overlay stack')
 export class OverlayStackTest {

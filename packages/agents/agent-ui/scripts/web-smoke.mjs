@@ -552,8 +552,8 @@ try {
         check(bounds.breadcrumbInside, 'breadcrumb is outside the workbench panel');
         check(bounds.left <= 12 && bounds.right <= 12, `session panel has excess outer margins: ${bounds.left}/${bounds.right}px`);
         check(bounds.center <= 2 && bounds.width <= 1041, `session content is not centered/bounded: ${JSON.stringify(bounds)}`);
-        check(await page.locator('agent-console-status-panel').count() === 0
-            || await page.locator('agent-console-status-panel.is-hidden').count() > 0, 'terminal status rail is visible');
+        check(await page.locator('agent-status-panel').count() === 0
+            || await page.locator('agent-status-panel.is-hidden').count() > 0, 'terminal status rail is visible');
 
         // Project details menu: real workspace path + Git state, no borrowed numbers.
         await page.locator('.agent-web-project-trigger').click();
@@ -2153,7 +2153,7 @@ try {
     let startupDone = false;
     for (let attempt = 0; attempt < 30 && !startupDone; attempt += 1) {
         await page.waitForTimeout(1000);
-        if (await page.locator('agent-console-approvals-panel:not(.is-hidden)').count()) {
+        if (await page.locator('approvals-panel:not(.is-hidden)').count()) {
             await page.keyboard.press('a');
             continue;
         }
@@ -2877,10 +2877,10 @@ try {
     await worktreeInput.fill('/worktree list');
     await worktreeInput.press('Enter');
     await page.waitForFunction(() => {
-        const panel = document.querySelector('agent-console-text-overlay-panel');
+        const panel = document.querySelector('agent-text-overlay-panel');
         return !!panel && /Worktrees/.test(panel.textContent || '') && /tsdi\/smoke-wt/.test(panel.textContent || '');
     }, undefined, { timeout: 10_000 }).catch(() => undefined);
-    const worktreePanel = await page.locator('agent-console-text-overlay-panel').innerText().catch(() => '');
+    const worktreePanel = await page.locator('agent-text-overlay-panel').innerText().catch(() => '');
     check(/Worktrees/.test(worktreePanel) && /tsdi\/smoke-wt/.test(worktreePanel),
         `browser /worktree list did not show the created worktree: ${JSON.stringify(worktreePanel)}`);
 

@@ -5,8 +5,8 @@ import { ComponentRef, ComponentsModule } from '@tsdi/components';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentConsoleSessionState, AgentConsoleSettingsStore, AgentUiModule } from '../src';
-import { mountAgentWebSettingsPage, type AgentWebSettingsPageHandle } from '../web-console/settings-page';
+import { AgentComponent, AgentSessionState, SettingsStore, AgentUiModule } from '../src';
+import { mountWebSettingsPage, type WebSettingsPageHandle } from '../web-console/settings-page';
 
 async function settle(times = 128): Promise<void> {
     for (let index = 0; index < times; index++) {
@@ -20,11 +20,11 @@ function buttonLabelText(button: Element): string {
 }
 
 @Suite('web settings page')
-export class AgentConsoleWebSettingsPageTest {
+export class WebSettingsPageTest {
     ctx!: ApplicationContext;
     dom!: any;
-    ref!: ComponentRef<AgentConsoleComponent>;
-    page!: AgentWebSettingsPageHandle;
+    ref!: ComponentRef<AgentComponent>;
+    page!: WebSettingsPageHandle;
     saved: Array<Record<string, any>> = [];
 
     @BeforeEach()
@@ -32,12 +32,12 @@ export class AgentConsoleWebSettingsPageTest {
         const { JSDOM } = require('jsdom');
         this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
         this.saved = [];
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
             providers: [
                 { provide: DOCUMENT, useValue: this.dom.window.document },
                 {
-                    provide: AgentConsoleSettingsStore,
+                    provide: SettingsStore,
                     useValue: {
                         load: async () => ({}),
                         save: async (_workspace: string, data: Record<string, any>) => { this.saved.push(data); }
@@ -45,10 +45,10 @@ export class AgentConsoleWebSettingsPageTest {
                 }
             ]
         });
-        this.ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
-        this.page = await mountAgentWebSettingsPage({
+        this.ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
+        this.page = await mountWebSettingsPage({
             document: this.dom.window.document,
-            state: this.ctx.get(AgentConsoleSessionState)
+            state: this.ctx.get(AgentSessionState)
         });
         // JSDOM drops the first synthetic KeyboardEvent dispatched on a fresh
         // document after an app bootstrap installs capture-phase keyboard
@@ -527,7 +527,7 @@ export class AgentConsoleWebSettingsPageTest {
     async rendersAsyncChoiceRows() {
         const runtime: any = (this.instance as any).runtime;
         if (runtime) {
-            runtime.listAgentProfiles = () => [
+            runtime.listProfiles = () => [
                 { name: 'build', mode: 'primary' },
                 { name: 'review', mode: 'primary', description: 'Reviewer profile' }
             ];
@@ -586,7 +586,24 @@ export class AgentConsoleWebSettingsPageTest {
         await this.instance.openSettingsPage();
         await settle();
         const runtime: any = (this.instance as any).runtime;
-        runtime.setSessionDelegationMode(this.state.sessionId, 'proactive');
+        let _delegationMode: string = 'proactive';
+        runtime.getSessionDelegationMode = () => _delegationMode;
+        runtime.setSessionDelegationMode = (_sid: string, mode: string) => { _delegationMode = mode; };
+        runtime.setSessionAgentDelegationMode = (_sid: string, mode: any) => {
+            if (mode == null) { _delegationMode = 'explicit'; return; }
+            _delegationMode = mode;
+        };
+        const appRpc = (this.instance as any).appRpc;
+        if (appRpc) {
+            const originalRequest = appRpc.request.bind(appRpc);
+            appRpc.request = async (method: string, params: any, ...rest: any[]) => {
+                if (method === 'session.delegation_mode.set') {
+                    _delegationMode = String(params?.mode || 'explicit');
+                    return { sessionId: params?.sessionId, mode: _delegationMode };
+                }
+                return originalRequest(method, params, ...rest);
+            };
+        }
         const agents = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
             .find(button => buttonLabelText(button) === 'Agents') as HTMLElement;
         this.click(agents);

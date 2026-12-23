@@ -1,19 +1,19 @@
 import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
+import { AgentSessionState } from '../src';
 import {
-    AgentConsoleRemoteEventBridge,
+    RemoteEventBridge,
     applyRemoteEvent,
     decodeSseFrame,
     parseSseFrames
 } from '../src';
 
-function makeState(): AgentConsoleSessionState {
-    return new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function makeState(): AgentSessionState {
+    return new AgentSessionState(new InMemoryCommandExecutionControl());
 }
 
-@Suite('AgentConsoleRemoteEventBridge parsing')
+@Suite('RemoteEventBridge parsing')
 export class RemoteEventBridgeParsingTest {
     @Test('parseSseFrames splits complete blocks and keeps partial remainder')
     parseSseSplits() {
@@ -68,7 +68,7 @@ export class RemoteEventBridgeParsingTest {
     }
 }
 
-@Suite('AgentConsoleRemoteEventBridge mapping')
+@Suite('RemoteEventBridge mapping')
 export class RemoteEventBridgeMappingTest {
     @Test('seedTimeline ignores events from another session')
     seedTimelineIsSessionScoped() {
@@ -278,7 +278,7 @@ export class RemoteEventBridgeMappingTest {
     }
 }
 
-@Suite('AgentConsoleRemoteEventBridge connection')
+@Suite('RemoteEventBridge connection')
 export class RemoteEventBridgeConnectionTest {
     @Test('applies SSE records for the subscribed session')
     async appliesRecordsForSession() {
@@ -299,7 +299,7 @@ export class RemoteEventBridgeConnectionTest {
             });
             return new Response(stream, { status: 200 });
         };
-        const bridge = new AgentConsoleRemoteEventBridge(state, {
+        const bridge = new RemoteEventBridge(state, {
             baseUrl: 'http://localhost:8080',
             fetchImpl: fetchImpl as any,
             reconnectDelayMs: 100_000
@@ -323,7 +323,7 @@ export class RemoteEventBridgeConnectionTest {
             });
             return new Response(stream, { status: 200 });
         };
-        const bridge = new AgentConsoleRemoteEventBridge(state, {
+        const bridge = new RemoteEventBridge(state, {
             baseUrl: 'http://localhost:8080',
             fetchImpl: fetchImpl as any,
             reconnectDelayMs: 100_000
@@ -352,7 +352,7 @@ export class RemoteEventBridgeConnectionTest {
             });
             return new Response(stream, { status: 200 });
         };
-        const bridge = new AgentConsoleRemoteEventBridge(state, {
+        const bridge = new RemoteEventBridge(state, {
             baseUrl: 'http://localhost:8080',
             fetchImpl: fetchImpl as any,
             reconnectDelayMs: 100_000
@@ -383,7 +383,7 @@ export class RemoteEventBridgeConnectionTest {
             });
             return new Response(stream, { status: 200 });
         }) as any;
-        const bridge = new AgentConsoleRemoteEventBridge(state, {
+        const bridge = new RemoteEventBridge(state, {
             baseUrl: 'http://localhost:8080',
             fetchImpl,
             reconnectDelayMs: 100_000
@@ -404,7 +404,7 @@ export class RemoteEventBridgeConnectionTest {
         const state = makeState();
         state.configure({ sessionId: 's1' });
         const fetchImpl = async () => new Response('denied', { status: 401 });
-        const bridge = new AgentConsoleRemoteEventBridge(state, {
+        const bridge = new RemoteEventBridge(state, {
             baseUrl: 'http://localhost:8080',
             fetchImpl: fetchImpl as any,
             reconnectDelayMs: 100_000
@@ -433,7 +433,7 @@ export class RemoteEventBridgeConnectionTest {
             });
             return new Response(stream, { status: 200 });
         };
-        const bridge = new AgentConsoleRemoteEventBridge(state, {
+        const bridge = new RemoteEventBridge(state, {
             baseUrl: 'http://localhost:8080',
             fetchImpl: fetchImpl as any,
             reconnectDelayMs: 100_000
@@ -446,7 +446,7 @@ export class RemoteEventBridgeConnectionTest {
     }
 }
 
-@Suite('AgentConsoleRemoteEventBridge plan lifecycle events')
+@Suite('RemoteEventBridge plan lifecycle events')
 export class RemoteEventBridgePlanEventsTest {
     @Test('plan_created sets planTodos from steps with sequence')
     planCreatedSetsTodos() {
@@ -664,11 +664,11 @@ function makeRpc(respond: (method: string, params: any) => any) {
     return { rpc, calls };
 }
 
-@Suite('AgentConsoleRemoteEventBridge reconnect')
+@Suite('RemoteEventBridge reconnect')
 export class RemoteEventBridgeReconnectTest {
     @Test('reconnect replays missed raw events and advances the tail seq without duplicating entries')
     async reconnectReplaysMissedEvents() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.configure({ sessionId: 's1' });
         const { rpc, calls } = makeRpc((method, params) => {
             if (method === 'timeline.query') {
@@ -697,7 +697,7 @@ export class RemoteEventBridgeReconnectTest {
             }
             return {};
         });
-        const bridge = new AgentConsoleRemoteEventBridge(state, {
+        const bridge = new RemoteEventBridge(state, {
             baseUrl: 'http://local',
             rpc: rpc as any,
             fetchImpl: emptySseFetch(),
@@ -724,7 +724,7 @@ export class RemoteEventBridgeReconnectTest {
 
     @Test('seedFromTimeline pages through timeline.query with the returned cursor')
     async seedPagingFollowsCursor() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.configure({ sessionId: 's1' });
         const { rpc, calls } = makeRpc((method, params) => {
             if (method === 'timeline.query') {
@@ -754,7 +754,7 @@ export class RemoteEventBridgeReconnectTest {
             }
             return {};
         });
-        const bridge = new AgentConsoleRemoteEventBridge(state, {
+        const bridge = new RemoteEventBridge(state, {
             baseUrl: 'http://local',
             rpc: rpc as any,
             fetchImpl: emptySseFetch(),
@@ -806,7 +806,7 @@ export class RemoteEventBridgeReconnectTest {
             }
             return {};
         });
-        const bridge = new AgentConsoleRemoteEventBridge(state, {
+        const bridge = new RemoteEventBridge(state, {
             baseUrl: 'http://localhost:8080',
             rpc: rpc as any,
             fetchImpl: emptySseFetch(),
@@ -855,7 +855,7 @@ export class RemoteEventBridgeReconnectTest {
             }
             return {};
         });
-        const bridge = new AgentConsoleRemoteEventBridge(state, {
+        const bridge = new RemoteEventBridge(state, {
             baseUrl: 'http://localhost:8080',
             rpc: rpc as any,
             fetchImpl: emptySseFetch(),

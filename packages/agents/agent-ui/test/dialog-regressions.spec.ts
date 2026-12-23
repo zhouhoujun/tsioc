@@ -4,8 +4,8 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { TuiRenderer, TuiTerminalSurface, TuiTemplateModule } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
-import { flattenProjectSessions } from '../src/AgentConsoleProjectProjection';
+import { AgentComponent, AgentUiModule } from '../src';
+import { flattenProjectSessions } from '../src/ProjectProjection';
 
 async function settle(times = 64): Promise<void> {
     for (let index = 0; index < times; index++) {
@@ -16,7 +16,7 @@ async function settle(times = 64): Promise<void> {
 @Suite('session/project dialogs')
 export class SessionProjectDialogsTest {
     ctx!: ApplicationContext;
-    ref!: ComponentRef<AgentConsoleComponent>;
+    ref!: ComponentRef<AgentComponent>;
     surface!: TuiTerminalSurface;
     instance!: any;
     state!: any;
@@ -27,7 +27,7 @@ export class SessionProjectDialogsTest {
         this.ctx = await Application.run(AgentModule, {
             deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
         });
-        this.ref = this.ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: this.ctx });
+        this.ref = this.ctx.get(ComponentFactory).create(AgentComponent, { injector: this.ctx });
         await this.ref.render();
         this.instance = this.ref.instance;
         this.state = this.instance.sessionState;

@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@tsdi/ioc';
-import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
+import { WEB_CONFIG, WebConfig } from './web-config';
 import { map, type Observable } from 'rxjs';
-import { observeAgentWebRpc, requestAgentWebRpc, type AgentWebRequestOptions } from './agent-web-client';
-import { resolveAgentWebSessionProjectId } from './session-project';
+import { observeWebRpc, requestWebRpc, type WebRequestOptions } from './agent-web-client';
+import { resolveWebSessionProjectId } from './session-project';
 
-export interface AgentWebSessionSummary {
+export interface WebSessionSummary {
     id: string;
     title: string;
     projectId: string;
@@ -16,14 +16,14 @@ export interface AgentWebSessionSummary {
     workspace?: string;
 }
 
-export interface AgentWebPendingApproval {
+export interface WebPendingApproval {
     id: string;
     sessionId: string;
     toolName: string;
     summary: string;
 }
 
-export interface AgentWebSessionSearchMatch {
+export interface WebSessionSearchMatch {
     sessionId: string;
     projectId: string;
     snippet: string;
@@ -32,12 +32,12 @@ export interface AgentWebSessionSearchMatch {
     title?: string;
 }
 
-function normalizeAgentWebSessions(sessions: any): AgentWebSessionSummary[] {
+function normalizeAgentWebSessions(sessions: any): WebSessionSummary[] {
     return (Array.isArray(sessions) ? sessions : [])
         .map((item: any) => ({
             id: String(item?.id || item?.sessionId || ''),
             title: String(item?.title || item?.summary || item?.rootRequest || item?.focusSummary || ''),
-            projectId: resolveAgentWebSessionProjectId(item),
+            projectId: resolveWebSessionProjectId(item),
             lastActiveAt: Number(item?.lastActiveAt || 0),
             status: String(item?.threadStatus || item?.status || ''),
             pinned: item?.pinned === true,
@@ -48,7 +48,7 @@ function normalizeAgentWebSessions(sessions: any): AgentWebSessionSummary[] {
         .sort((left, right) => right.lastActiveAt - left.lastActiveAt);
 }
 
-function normalizeAgentWebPendingApprovals(result: any): AgentWebPendingApproval[] {
+function normalizeWebPendingApprovals(result: any): WebPendingApproval[] {
     const requests = Array.isArray(result?.requests) ? result.requests : [];
     return requests.map((item: any) => ({
         id: String(item?.id || ''),
@@ -65,16 +65,16 @@ function normalizeAgentWebPendingApprovals(result: any): AgentWebPendingApproval
  * does not keep a second projection or call `session.list` with its own shape.
  */
 @Injectable()
-export class AgentWebSessionCatalogService {
-    constructor(@Inject(AGENT_WEB_CONFIG) private readonly config: AgentWebConfig) { }
+export class WebSessionCatalogService {
+    constructor(@Inject(WEB_CONFIG) private readonly config: WebConfig) { }
 
-    async list(options: { includeArchived?: boolean } = {}): Promise<AgentWebSessionSummary[]> {
+    async list(options: { includeArchived?: boolean } = {}): Promise<WebSessionSummary[]> {
         const sessions = await this.rpc('session.list', options.includeArchived ? { includeArchived: true } : {});
         return normalizeAgentWebSessions(sessions);
     }
 
     /** Cold Observable data source for reactive session catalog bindings. */
-    list$(options: { includeArchived?: boolean } = {}): Observable<AgentWebSessionSummary[]> {
+    list$(options: { includeArchived?: boolean } = {}): Observable<WebSessionSummary[]> {
         return this.observeRpc('session.list', options.includeArchived ? { includeArchived: true } : {})
             .pipe(map(normalizeAgentWebSessions));
     }
@@ -102,14 +102,14 @@ export class AgentWebSessionCatalogService {
     }
 
     /** Pending approvals across the workspace, used for Home attention cues. */
-    async pendingApprovals(): Promise<AgentWebPendingApproval[]> {
+    async pendingApprovals(): Promise<WebPendingApproval[]> {
         const result = await this.rpc('approval.list', {});
-        return normalizeAgentWebPendingApprovals(result);
+        return normalizeWebPendingApprovals(result);
     }
 
     /** Cold Observable data source for pending-approval attention bindings. */
-    pendingApprovals$(): Observable<AgentWebPendingApproval[]> {
-        return this.observeRpc('approval.list', {}).pipe(map(normalizeAgentWebPendingApprovals));
+    pendingApprovals$(): Observable<WebPendingApproval[]> {
+        return this.observeRpc('approval.list', {}).pipe(map(normalizeWebPendingApprovals));
     }
 
     /** Count pending approvals across the workspace for the Home attention strip. */
@@ -118,7 +118,7 @@ export class AgentWebSessionCatalogService {
     }
 
     /** Cross-session message search used by the global command palette. */
-    async search(query: string, options?: AgentWebRequestOptions): Promise<AgentWebSessionSearchMatch[]> {
+    async search(query: string, options?: WebRequestOptions): Promise<WebSessionSearchMatch[]> {
         const value = String(query || '').trim();
         if (!value) {
             return [];
@@ -127,7 +127,7 @@ export class AgentWebSessionCatalogService {
         return (Array.isArray(results) ? results : [])
             .map((item: any) => ({
                 sessionId: String(item?.sessionId || ''),
-                projectId: resolveAgentWebSessionProjectId(item),
+                projectId: resolveWebSessionProjectId(item),
                 snippet: String(item?.snippet || item?.summary || ''),
                 count: Number(item?.count || 0),
                 updatedAt: Number(item?.updatedAt || 0),
@@ -136,7 +136,7 @@ export class AgentWebSessionCatalogService {
             .filter(item => item.sessionId);
     }
 
-    async create(workspace?: string): Promise<AgentWebSessionSummary | null> {
+    async create(workspace?: string): Promise<WebSessionSummary | null> {
         const created = await this.rpc('session.create', workspace ? { workspace } : {});
         const id = String(created?.sessionId || created?.id || '');
         if (!id) {
@@ -159,7 +159,7 @@ export class AgentWebSessionCatalogService {
         };
     }
 
-    async ensure(): Promise<AgentWebSessionSummary | null> {
+    async ensure(): Promise<WebSessionSummary | null> {
         const sessions = await this.list();
         if (sessions.length) {
             return sessions[0];
@@ -179,11 +179,11 @@ export class AgentWebSessionCatalogService {
         return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
     }
 
-    protected rpc(method: string, params: Record<string, unknown>, options?: AgentWebRequestOptions): Promise<any> {
-        return requestAgentWebRpc(this.config, method, params, options);
+    protected rpc(method: string, params: Record<string, unknown>, options?: WebRequestOptions): Promise<any> {
+        return requestWebRpc(this.config, method, params, options);
     }
 
-    protected observeRpc(method: string, params: Record<string, unknown>, options?: AgentWebRequestOptions): Observable<any> {
-        return observeAgentWebRpc(this.config, method, params, options);
+    protected observeRpc(method: string, params: Record<string, unknown>, options?: WebRequestOptions): Observable<any> {
+        return observeWebRpc(this.config, method, params, options);
     }
 }

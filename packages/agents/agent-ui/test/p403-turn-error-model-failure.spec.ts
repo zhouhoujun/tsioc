@@ -2,8 +2,8 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { ModelRequestError, ModelFailure } from '@tsdi/agent';
 import { agentUiChinese, agentUiEnglish } from '../src/agent-ui.i18n';
-import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
-import { AgentConsoleTurnInputHost, submitView } from '../src/AgentConsoleTurnInputController';
+import { AgentSessionState } from '../src/AgentSessionState';
+import { TurnInputHost, submitView } from '../src/TurnInputController';
 
 /**
  * P403: a model failure raised while a turn is streaming must reach the transcript
@@ -48,12 +48,12 @@ const en = translateFrom(agentUiEnglish);
 const zh = translateFrom(agentUiChinese);
 
 /**
- * Builds a host over the real `AgentConsoleSessionState` so the assertion runs
+ * Builds a host over the real `AgentSessionState` so the assertion runs
  * against genuinely rendered transcript content, not a recorded call argument.
  * `failure` is what `runTurnStream` rejects with.
  */
-function createHost(rejection: unknown, translate?: (key: string, params?: Record<string, any>) => string): AgentConsoleTurnInputHost {
-    const state = new AgentConsoleSessionState();
+function createHost(rejection: unknown, translate?: (key: string, params?: Record<string, any>) => string): TurnInputHost {
+    const state = new AgentSessionState();
     state.input = 'implement the import command';
     state.sessionId = 'session-1';
     return {
@@ -92,10 +92,10 @@ function createHost(rejection: unknown, translate?: (key: string, params?: Recor
         refreshTurnArtifacts: async () => undefined,
         drainQueuedPrompts: async () => undefined,
         translate
-    } as unknown as AgentConsoleTurnInputHost;
+    } as unknown as TurnInputHost;
 }
 
-function lastAssistantContent(host: AgentConsoleTurnInputHost): string {
+function lastAssistantContent(host: TurnInputHost): string {
     const messages = host.state.messages;
     return String(messages[messages.length - 1]?.content || '');
 }

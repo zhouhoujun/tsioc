@@ -40,7 +40,7 @@ function chartRuntime(instance: object): ContextChartRuntime {
     selector: 'agent-web-context-chart',
     template: `<div class="agent-web-context-chart" role="img" [attr.aria-label]="ariaLabel" #surface></div>`
 })
-export class AgentWebContextChartComponent implements AfterViewInit, OnDestroy {
+export class WebContextChartComponent implements AfterViewInit, OnDestroy {
     @Attribute() ariaLabel = '';
     @Attribute() selectAction = new EventEmitter<string>();
     @ViewChild('surface', ElementRef) private surface?: ElementRef;

@@ -15,16 +15,16 @@ import {
     estimateContextTokens,
     messageText,
     summarizeMessage,
-    type AgentWebContextBucketItem,
-    type AgentWebContextLabel,
+    type WebContextBucketItem,
+    type WebContextLabel,
     type ContextBucketId,
     type MessageTokens
 } from './context-panel-buckets';
 
 export { estimateContextTokens };
-export type { AgentWebContextBucketItem, AgentWebContextLabel };
+export type { WebContextBucketItem, WebContextLabel };
 
-export interface AgentWebContextSourceState {
+export interface WebContextSourceState {
     messages?: any[];
     tools?: any[];
     mentionCatalog?: any[];
@@ -38,27 +38,27 @@ export interface AgentWebContextSourceState {
     contextPreparation?: any;
 }
 
-export interface AgentWebContextCategory {
+export interface WebContextCategory {
     id: string;
     label: string;
     tokens: number;
     percent: number;
     color: string;
     count: number;
-    items: AgentWebContextBucketItem[];
+    items: WebContextBucketItem[];
 }
 
-export interface AgentWebContextSetupRow {
+export interface WebContextSetupRow {
     id: string;
     label: string;
     tokens: number;
     percent: number;
     color: string;
     count: number;
-    items: AgentWebContextBucketItem[];
+    items: WebContextBucketItem[];
 }
 
-export interface AgentWebContextHistoryPoint {
+export interface WebContextHistoryPoint {
     index: number;
     added: number;
     total: number;
@@ -67,15 +67,15 @@ export interface AgentWebContextHistoryPoint {
     primaryCategory?: string;
 }
 
-export type AgentWebContextReconcileKind = 'no_request' | 'under' | 'tolerance' | 'drift' | 'mismatch';
+export type WebContextReconcileKind = 'no_request' | 'under' | 'tolerance' | 'drift' | 'mismatch';
 
-export interface AgentWebContextReconcile {
-    kind: AgentWebContextReconcileKind;
+export interface WebContextReconcile {
+    kind: WebContextReconcileKind;
     overPct: number;
     residualTokens: number;
 }
 
-export interface AgentWebContextView {
+export interface WebContextView {
     usedTokens: number;
     windowTokens: number;
     usedPercent: number;
@@ -93,19 +93,19 @@ export interface AgentWebContextView {
     estimated: boolean;
     compacted: boolean;
     hasData: boolean;
-    categories: AgentWebContextCategory[];
-    setupRows: AgentWebContextSetupRow[];
+    categories: WebContextCategory[];
+    setupRows: WebContextSetupRow[];
     unattributedTokens: number;
-    reconcile: AgentWebContextReconcile;
-    history: AgentWebContextHistoryPoint[];
+    reconcile: WebContextReconcile;
+    history: WebContextHistoryPoint[];
     peakAdded: number;
     raw: Record<string, any>;
     rawText: string;
 }
 
-export type AgentWebContextAddedMode = 'added' | 'total' | 'cache';
+export type WebContextAddedMode = 'added' | 'total' | 'cache';
 
-export interface AgentWebContextPalette {
+export interface WebContextPalette {
     categoryColors?: Record<string, string>;
 }
 
@@ -174,7 +174,7 @@ function withPercent<T extends { tokens: number }>(rows: T[], denominator: numbe
     }));
 }
 
-function computeReconcile(measured: number, estimatedTotal: number): AgentWebContextReconcile {
+function computeReconcile(measured: number, estimatedTotal: number): WebContextReconcile {
     if (measured <= 0) {
         return { kind: 'no_request', overPct: 0, residualTokens: 0 };
     }
@@ -194,10 +194,10 @@ function computeReconcile(measured: number, estimatedTotal: number): AgentWebCon
 
 interface SetupResult {
     tokens: number;
-    items: AgentWebContextBucketItem[];
+    items: WebContextBucketItem[];
 }
 
-function setupItem(id: string, label: string, kind: string, text: string, tokens?: number, chars?: number): AgentWebContextBucketItem {
+function setupItem(id: string, label: string, kind: string, text: string, tokens?: number, chars?: number): WebContextBucketItem {
     return {
         id,
         label,
@@ -207,7 +207,7 @@ function setupItem(id: string, label: string, kind: string, text: string, tokens
     };
 }
 
-function skillSetup(state: AgentWebContextSourceState, label: AgentWebContextLabel): SetupResult {
+function skillSetup(state: WebContextSourceState, label: WebContextLabel): SetupResult {
     const catalog = Array.isArray(state.mentionCatalog) ? state.mentionCatalog.filter((item: any) => item?.kind === 'skill') : [];
     if (catalog.length) {
         const items = catalog.map((item: any, index: number) => {
@@ -224,7 +224,7 @@ function skillSetup(state: AgentWebContextSourceState, label: AgentWebContextLab
     return { tokens: items.reduce((sum, item) => sum + item.tokens, 0), items };
 }
 
-function mcpSetup(state: AgentWebContextSourceState, label: AgentWebContextLabel): SetupResult {
+function mcpSetup(state: WebContextSourceState, label: WebContextLabel): SetupResult {
     if (typeof state.mcpInstructions === 'string' && state.mcpInstructions.trim()) {
         const item = setupItem('mcp-instructions', label('contextMcp', 'MCP instructions'), 'mcp', state.mcpInstructions);
         return { tokens: item.tokens, items: [item] };
@@ -248,7 +248,7 @@ function mcpSetup(state: AgentWebContextSourceState, label: AgentWebContextLabel
     return { tokens: items.reduce((sum, item) => sum + item.tokens, 0), items };
 }
 
-function toolCatalogSetup(state: AgentWebContextSourceState, label: AgentWebContextLabel): SetupResult {
+function toolCatalogSetup(state: WebContextSourceState, label: WebContextLabel): SetupResult {
     const report = Math.max(0, Number(state.toolSchemaReport?.estimatedTokens || 0));
     const tools = Array.isArray(state.tools) ? state.tools : [];
     if (report > 0) {
@@ -268,7 +268,7 @@ function toolCatalogSetup(state: AgentWebContextSourceState, label: AgentWebCont
     return { tokens: item.tokens, items: [item] };
 }
 
-function documentSetup(id: string, key: string, fallback: string, text: string, label: AgentWebContextLabel): SetupResult {
+function documentSetup(id: string, key: string, fallback: string, text: string, label: WebContextLabel): SetupResult {
     if (!text) {
         return { tokens: 0, items: [] };
     }
@@ -276,8 +276,8 @@ function documentSetup(id: string, key: string, fallback: string, text: string, 
     return { tokens: item.tokens, items: [item] };
 }
 
-function buildEstimatedHistory(messages: any[], label: AgentWebContextLabel): AgentWebContextHistoryPoint[] {
-    const history: AgentWebContextHistoryPoint[] = [];
+function buildEstimatedHistory(messages: any[], label: WebContextLabel): WebContextHistoryPoint[] {
+    const history: WebContextHistoryPoint[] = [];
     const turnBuckets = emptyMessageTokens();
     let previousTotal = 0;
     let turnEstimate = 0;
@@ -319,17 +319,17 @@ function buildEstimatedHistory(messages: any[], label: AgentWebContextLabel): Ag
     return history;
 }
 
-export function buildAgentWebContextView(
-    state: AgentWebContextSourceState | null | undefined,
-    label: AgentWebContextLabel,
+export function buildWebContextView(
+    state: WebContextSourceState | null | undefined,
+    label: WebContextLabel,
     agentsDocText = '',
     agentsGlobalText = '',
-    palette?: AgentWebContextPalette
-): AgentWebContextView {
+    palette?: WebContextPalette
+): WebContextView {
     const messages = Array.isArray(state?.messages) ? state.messages : [];
     const usage = buildContextUsage(messages, label);
     const colorFor = (id: string, fallback: string): string => palette?.categoryColors?.[id] || fallback;
-    const itemsFor = (id: ContextBucketId): AgentWebContextBucketItem[] => usage.items[id] || [];
+    const itemsFor = (id: ContextBucketId): WebContextBucketItem[] => usage.items[id] || [];
     const rawSession = SESSION_BUCKETS.map(def => {
         const items = itemsFor(def.id);
         return {
@@ -348,7 +348,7 @@ export function buildAgentWebContextView(
     const agentsLocal = documentSetup('agents-local', 'contextAgentsDoc', 'AGENTS.md (project)', agentsDocText, label);
     const agentsGlobal = documentSetup('agents-global', 'contextAgentsGlobal', 'AGENTS.md (global)', agentsGlobalText, label);
     const baselineItems = itemsFor('baseline');
-    const setupData: Record<string, { tokens: number; items: AgentWebContextBucketItem[] }> = {
+    const setupData: Record<string, { tokens: number; items: WebContextBucketItem[] }> = {
         skills,
         cm_catalog: toolCatalog,
         mcp,
@@ -383,8 +383,8 @@ export function buildAgentWebContextView(
         tokens: Math.max(0, Math.round(row.tokens * scale))
     }));
     const denominator = measured > 0 && reconcile.kind !== 'mismatch' ? measured : Math.max(estimatedTotal, 1);
-    const categories = withPercent(scaleRows(rawSession), denominator) as AgentWebContextCategory[];
-    const setupRows = withPercent(scaleRows(rawSetup), denominator) as AgentWebContextSetupRow[];
+    const categories = withPercent(scaleRows(rawSession), denominator) as WebContextCategory[];
+    const setupRows = withPercent(scaleRows(rawSetup), denominator) as WebContextSetupRow[];
     categories.sort((a, b) => b.tokens - a.tokens);
     setupRows.sort((a, b) => b.tokens - a.tokens);
     let unattributedTokens = reconcile.kind === 'under' ? reconcile.residualTokens : 0;
@@ -405,7 +405,7 @@ export function buildAgentWebContextView(
     const usedPercent = windowTokens > 0
         ? Math.round(usedTokens / windowTokens * 1000) / 10
         : 0;
-    const history: AgentWebContextHistoryPoint[] = usage.steps.length
+    const history: WebContextHistoryPoint[] = usage.steps.length
         ? usage.steps.map(step => ({
             index: step.index,
             added: step.added,

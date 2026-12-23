@@ -3,17 +3,17 @@ import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
-    AgentConsoleComponent,
-    AgentConsoleEventBridge,
-    AgentConsoleSessionService,
-    AgentConsoleSessionState,
-    AgentConsoleKeymap,
-    AgentConsoleKeymapStore,
-    AgentConsoleModelStore,
-    AgentConsoleWhichKeyPanelComponent,
-    AGENT_CONSOLE_PAGER_DEFAULT_KEYMAP,
-    AGENT_CONSOLE_COMPOSER_DEFAULT_KEYMAP,
-    isAgentConsoleGlobalAction
+    AgentComponent,
+    EventBridge,
+    SessionService,
+    AgentSessionState,
+    Keymap,
+    KeymapStore,
+    ModelStore,
+    WhichKeyPanelComponent,
+    CONSOLE_PAGER_DEFAULT_KEYMAP,
+    CONSOLE_COMPOSER_DEFAULT_KEYMAP,
+    isGlobalAction
 } from '../src';
 
 class RuntimeStub {
@@ -98,19 +98,19 @@ class MemoryFileAdapter {
 
 function createKeymapConsoleParts(
     agentOptions?: any,
-    keymapStore?: AgentConsoleKeymapStore,
+    keymapStore?: KeymapStore,
     workspace?: string,
     rpc?: any,
-    modelStore?: AgentConsoleModelStore,
+    modelStore?: ModelStore,
     surfaceAccessor?: any
-): { state: AgentConsoleSessionState; component: AgentConsoleComponent } {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+): { state: AgentSessionState; component: AgentComponent } {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: 'active-1', ...(workspace ? { workspace } : {}) } as any);
     const runtime = new RuntimeStub() as any;
     const appRpc = rpc || new FakeAppRpc();
-    const sessionService = new AgentConsoleSessionService(appRpc as any, null);
-    const bridge = new AgentConsoleEventBridge(state, runtime, null, appRpc as any, null);
-    const component = new AgentConsoleComponent(
+    const sessionService = new SessionService(appRpc as any, null);
+    const bridge = new EventBridge(state, runtime, null, appRpc as any, null);
+    const component = new AgentComponent(
         state,
         runtime,
         new SchedulerStub() as any,
@@ -145,11 +145,11 @@ function createKeymapConsoleParts(
 }
 
 @Suite('context-scoped keymap (P133)')
-export class AgentConsoleKeymapContextTest {
+export class KeymapContextTest {
 
     @Test('context overrides take priority over global overrides and defaults')
     async contextOverridesTakePriority() {
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         expect(keymap.resolve('ctrl+x s', 'composer')).toEqual('status');
         expect(keymap.resolve('ctrl+g', 'composer')).toEqual('open-editor');
         expect(keymap.resolve('ctrl+x e', 'global')).toEqual('open-editor');
@@ -164,7 +164,7 @@ export class AgentConsoleKeymapContextTest {
 
     @Test('unset nulls the binding only in the given context')
     async unsetScopedToContext() {
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         keymap.set('ctrl+p', 'sessions', 'composer');
         expect(keymap.resolve('ctrl+p', 'composer')).toEqual('sessions');
         expect(keymap.unset('ctrl+p', 'composer')).toEqual(true);
@@ -179,7 +179,7 @@ export class AgentConsoleKeymapContextTest {
 
     @Test('reset with a context only clears that context; reset() clears everything')
     async resetScopedToContext() {
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         keymap.set('ctrl+p', 'sessions', 'composer');
         keymap.set('ctrl+g', 'theme', 'global');
         keymap.reset('composer');
@@ -194,7 +194,7 @@ export class AgentConsoleKeymapContextTest {
 
     @Test('conflicts reports other contexts resolving the same key differently')
     async conflictsAcrossContexts() {
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         keymap.set('ctrl+p', 'sessions', 'composer');
         const conflicts = keymap.conflicts('ctrl+p', 'sessions', 'composer');
         expect(conflicts.some(({ context, action }) => context === 'global' && action === 'command-palette')).toEqual(true);
@@ -205,7 +205,7 @@ export class AgentConsoleKeymapContextTest {
 
     @Test('effectiveBindings and customBindingsFor expose per-context views')
     async perContextViews() {
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         keymap.set('ctrl+g', 'sessions', 'composer');
         expect(keymap.customBindingsFor('composer')).toEqual({ 'ctrl+g': 'sessions' });
         expect(keymap.customBindingsFor('global')).toEqual({});
@@ -216,7 +216,7 @@ export class AgentConsoleKeymapContextTest {
 
     @Test('store v2 round-trips contexts and keeps load backward-compatible')
     async storeV2RoundTrip() {
-        const store = new AgentConsoleKeymapStore(new MemoryFileAdapter() as any);
+        const store = new KeymapStore(new MemoryFileAdapter() as any);
         await store.save('ws', { 'ctrl+g': 'sessions' }, { composer: { 'ctrl+p': 'theme' } });
         expect(await store.load('ws')).toEqual({ 'ctrl+g': 'sessions' });
         expect(await store.loadContexts('ws')).toEqual({ composer: { 'ctrl+p': 'theme' } });
@@ -229,7 +229,7 @@ export class AgentConsoleKeymapContextTest {
             version: 1,
             bindings: { 'ctrl+g': 'sessions' }
         });
-        const store = new AgentConsoleKeymapStore(adapter as any);
+        const store = new KeymapStore(adapter as any);
         expect(await store.load('ws')).toEqual({ 'ctrl+g': 'sessions' });
         expect(await store.loadContexts('ws')).toEqual({});
 
@@ -275,7 +275,7 @@ export class AgentConsoleKeymapContextTest {
     @Test('/keymap composer set persists context bindings through the store')
     async keymapCommandPersistsContextBindings() {
         const adapter = new MemoryFileAdapter();
-        const store = new AgentConsoleKeymapStore(adapter as any);
+        const store = new KeymapStore(adapter as any);
         const { component } = createKeymapConsoleParts(undefined, store, 'ws');
         await (component as any).handleCommand('/keymap composer set ctrl+p theme');
         expect(await store.loadContexts('ws')).toEqual({ composer: { 'ctrl+p': 'theme' } });
@@ -314,10 +314,10 @@ export class AgentConsoleKeymapContextTest {
 }
 
 @Suite('thread navigation keymap (P134)')
-export class AgentConsoleThreadNavigationTest {
+export class ThreadNavigationTest {
     @Test('pager context resolves arrow keys to thread navigation actions by default')
     async pagerDefaultsResolveThreadActions() {
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         expect(keymap.resolve('down', 'pager')).toEqual('thread-child-first');
         expect(keymap.resolve('up', 'pager')).toEqual('thread-parent');
         expect(keymap.resolve('right', 'pager')).toEqual('thread-cycle-next');
@@ -326,7 +326,7 @@ export class AgentConsoleThreadNavigationTest {
 
     @Test('thread navigation defaults are scoped to the pager context')
     async threadDefaultsScopedToPager() {
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         expect(keymap.resolve('down', 'global')).toEqual(undefined);
         expect(keymap.resolve('up', 'composer')).toEqual(undefined);
         expect(keymap.resolve('right', 'list')).toEqual(undefined);
@@ -337,7 +337,7 @@ export class AgentConsoleThreadNavigationTest {
 
     @Test('user pager overrides beat the pager defaults')
     async pagerOverrideBeatsDefault() {
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         expect(keymap.set('down', 'copy', 'pager')).toEqual(true);
         expect(keymap.resolve('down', 'pager')).toEqual('copy');
         expect(keymap.resolve('up', 'pager')).toEqual('thread-parent');
@@ -460,7 +460,7 @@ export class AgentConsoleThreadNavigationTest {
 
     @Test('pager defaults resolve message navigation actions')
     pagerDefaultsResolveMessageNavigationActions() {
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         expect(keymap.resolve('pageup', 'pager')).toEqual('message-page-up');
         expect(keymap.resolve('pagedown', 'pager')).toEqual('message-page-down');
         expect(keymap.resolve('home', 'pager')).toEqual('message-first');
@@ -472,7 +472,7 @@ export class AgentConsoleThreadNavigationTest {
 
     @Test('message navigation defaults are scoped to the pager context')
     messageNavScopedToPager() {
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         expect(keymap.resolve('pageup', 'global')).toEqual(undefined);
         expect(keymap.resolve('pageup', 'composer')).toEqual('message-page-up');
         expect(keymap.resolve('home', 'global')).toEqual(undefined);
@@ -483,7 +483,7 @@ export class AgentConsoleThreadNavigationTest {
 
     @Test('user pager overrides beat the message navigation defaults')
     messageNavOverrideBeatsDefault() {
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         expect(keymap.set('pageup', 'copy', 'pager')).toEqual(true);
         expect(keymap.resolve('pageup', 'pager')).toEqual('copy');
         expect(keymap.resolve('end', 'pager')).toEqual('message-last');
@@ -686,11 +686,11 @@ export class AgentConsoleThreadNavigationTest {
 }
 
 @Suite('model favorites and variants keymap (P136)')
-export class AgentConsoleModelKeymapTest {
+export class ModelKeymapTest {
 
     @Test('default keymap binds the four model actions')
     modelDefaultsResolve() {
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         expect(keymap.resolve('ctrl+f', 'global')).toEqual('model-favorite-toggle');
         expect(keymap.resolve('f2', 'global')).toEqual('model-cycle-recent');
         expect(keymap.resolve('shift+f2', 'global')).toEqual('model-cycle-recent-back');
@@ -699,15 +699,15 @@ export class AgentConsoleModelKeymapTest {
 
     @Test('model keymap defaults are global defaults, visible in every context')
     modelDefaultsVisibleAcrossContexts() {
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         expect(keymap.resolve('ctrl+f', 'composer')).toEqual('model-favorite-toggle');
         expect(keymap.resolve('f2', 'pager')).toEqual('model-cycle-recent');
         expect(keymap.resolve('shift+f2', 'list')).toEqual('model-cycle-recent-back');
         expect(keymap.resolve('ctrl+t', 'approval')).toEqual('model-variant-cycle');
         expect(keymap.effectiveBindings('global')['ctrl+f']).toEqual('model-favorite-toggle');
         expect(keymap.effectiveBindings('global').f2).toEqual('model-cycle-recent');
-        expect(Object.keys(AGENT_CONSOLE_PAGER_DEFAULT_KEYMAP)).not.toContain('f2');
-        expect(Object.keys(AGENT_CONSOLE_PAGER_DEFAULT_KEYMAP)).not.toContain('ctrl+f');
+        expect(Object.keys(CONSOLE_PAGER_DEFAULT_KEYMAP)).not.toContain('f2');
+        expect(Object.keys(CONSOLE_PAGER_DEFAULT_KEYMAP)).not.toContain('ctrl+f');
     }
 
     @Test('TUI F2 sequences decode to recent-cycle keys')
@@ -758,7 +758,7 @@ export class AgentConsoleModelKeymapTest {
     @Test('favorite toggle adds and removes the active profile and persists')
     async favoriteTogglePersists() {
         const adapter = new MemoryFileAdapter();
-        const store = new AgentConsoleModelStore(adapter as any);
+        const store = new ModelStore(adapter as any);
         const { state, component } = createKeymapConsoleParts(undefined, undefined, 'ws', undefined, store);
         state.setModelProfile('flash');
         expect(await (component as any).executeGlobalKeyAction('model-favorite-toggle')).toEqual(true);
@@ -781,7 +781,7 @@ export class AgentConsoleModelKeymapTest {
     @Test('model activation records the recent profile and persists it')
     async activationRecordsRecent() {
         const adapter = new MemoryFileAdapter();
-        const store = new AgentConsoleModelStore(adapter as any);
+        const store = new ModelStore(adapter as any);
         const { state, component } = createKeymapConsoleParts(undefined, undefined, 'ws', undefined, store);
         await (component as any).activateModelProfile('strong');
         expect((component as any).modelRecents).toEqual(['strong']);
@@ -800,7 +800,7 @@ export class AgentConsoleModelKeymapTest {
             favorites: ['flash'],
             recents: ['strong', 'fast']
         });
-        const store = new AgentConsoleModelStore(adapter as any);
+        const store = new ModelStore(adapter as any);
         const { component } = createKeymapConsoleParts(undefined, undefined, 'ws', undefined, store);
         await (component as any).restoreModelStore();
         expect((component as any).modelFavorites).toEqual(['flash']);
@@ -843,11 +843,11 @@ export class AgentConsoleModelKeymapTest {
 }
 
 @Suite('which-key hint system (P137)')
-export class AgentConsoleWhichKeyTest {
+export class WhichKeyTest {
 
     @Test('default keymap binds ctrl+alt+k to which-key-toggle in every context')
     whichKeyBindingResolves() {
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         expect(keymap.resolve('ctrl+alt+k', 'global')).toEqual('which-key-toggle');
         expect(keymap.resolve('ctrl+alt+k', 'composer')).toEqual('which-key-toggle');
         expect(keymap.resolve('ctrl+alt+k', 'pager')).toEqual('which-key-toggle');
@@ -858,7 +858,7 @@ export class AgentConsoleWhichKeyTest {
 
     @Test('ctrl+o opens the searchable session picker like opencode')
     ctrlOOpensSessions() {
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         expect(keymap.resolve('ctrl+o', 'global')).toEqual('sessions');
         expect(keymap.effectiveBindings('global')['ctrl+o']).toEqual('sessions');
     }
@@ -876,7 +876,7 @@ export class AgentConsoleWhichKeyTest {
         expect(await (component as any).handleGlobalKeyInput('\u001b\u000b')).toEqual(true);
         expect(state.whichKeyVisible).toEqual(true);
         expect(state.whichKeyBindings.length).toBeGreaterThan(0);
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         const bindings = keymap.effectiveBindings((component as any).resolveKeymapContext());
         // The overlay snapshots one page of up to 25 bindings.
         expect(state.whichKeyBindings.length).toEqual(Math.min(Object.keys(bindings).length, 25));
@@ -949,7 +949,7 @@ export class AgentConsoleWhichKeyTest {
             { key: 'ctrl+p', action: 'command-palette' },
             { key: 'ctrl+alt+k', action: 'which-key-toggle' }
         ]);
-        const panel = new AgentConsoleWhichKeyPanelComponent(state);
+        const panel = new WhichKeyPanelComponent(state);
         expect(panel.bindings).toEqual([
             { key: 'ctrl+p', action: 'command-palette', label: 'command-palette' },
             { key: 'ctrl+alt+k', action: 'which-key-toggle', label: 'which-key-toggle' }
@@ -970,13 +970,13 @@ export class AgentConsoleWhichKeyTest {
 }
 
 @Suite('queue-follow-up composer Tab keymap (B1)')
-export class AgentConsoleQueueFollowUpKeymapTest {
+export class QueueFollowUpKeymapTest {
 
     @Test('composer Tab resolves to queue-follow-up; other contexts leave Tab unbound')
     composerTabResolves() {
-        const keymap = new AgentConsoleKeymap();
-        expect(AGENT_CONSOLE_COMPOSER_DEFAULT_KEYMAP['tab']).toEqual('queue-follow-up');
-        expect(isAgentConsoleGlobalAction('queue-follow-up')).toEqual(true);
+        const keymap = new Keymap();
+        expect(CONSOLE_COMPOSER_DEFAULT_KEYMAP['tab']).toEqual('queue-follow-up');
+        expect(isGlobalAction('queue-follow-up')).toEqual(true);
         expect(keymap.resolve('tab', 'composer')).toEqual('queue-follow-up');
         expect(keymap.resolve('tab', 'global')).toBeUndefined();
         expect(keymap.resolve('tab', 'list')).toBeUndefined();
@@ -1004,13 +1004,13 @@ export class AgentConsoleQueueFollowUpKeymapTest {
 }
 
 @Suite('clear-scrollback composer ctrl+l keymap (B3)')
-export class AgentConsoleClearScrollbackKeymapTest {
+export class ClearScrollbackKeymapTest {
 
     @Test('composer ctrl+l resolves to clear-scrollback; other contexts leave ctrl+l unbound')
     composerCtrlLResolves() {
-        const keymap = new AgentConsoleKeymap();
-        expect(AGENT_CONSOLE_COMPOSER_DEFAULT_KEYMAP['ctrl+l']).toEqual('clear-scrollback');
-        expect(isAgentConsoleGlobalAction('clear-scrollback')).toEqual(true);
+        const keymap = new Keymap();
+        expect(CONSOLE_COMPOSER_DEFAULT_KEYMAP['ctrl+l']).toEqual('clear-scrollback');
+        expect(isGlobalAction('clear-scrollback')).toEqual(true);
         expect(keymap.resolve('ctrl+l', 'composer')).toEqual('clear-scrollback');
         expect(keymap.resolve('ctrl+l', 'global')).toBeUndefined();
         expect(keymap.resolve('ctrl+l', 'list')).toBeUndefined();

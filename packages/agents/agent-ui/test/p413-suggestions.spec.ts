@@ -1,18 +1,18 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
-    applyAgentConsoleSuggestion,
-    getAgentConsoleArgumentRange,
-    getAgentConsoleInputTokenRange,
-    getAgentConsoleMentionCandidates,
-    parseAgentConsoleMentionNames,
-    rankAgentConsoleCommandMatches,
-    resolveAgentConsoleArgumentCandidates,
-    resolveAgentConsoleInputSuggestions,
-    resolveAgentConsoleMentionDisplayFiles
-} from '../src/AgentConsoleSuggestions';
-import { enrichPromptWithMentions } from '../src/AgentConsolePromptMentions';
-import { AgentConsoleWorkspaceMentionsProvider } from '../src/AgentConsoleWorkspaceMentions';
+    applySuggestion,
+    getArgumentRange,
+    getInputTokenRange,
+    getMentionCandidates,
+    parseMentionNames,
+    rankCommandMatches,
+    resolveArgumentCandidates,
+    resolveInputSuggestions,
+    resolveMentionDisplayFiles
+} from '../src/Suggestions';
+import { enrichPromptWithMentions } from '../src/PromptMentions';
+import { WorkspaceMentionsProvider } from '../src/WorkspaceMentions';
 
 /**
  * Real TUI findings in the `/` and `@` menus:
@@ -28,32 +28,32 @@ export class SuggestionMenuTest {
     @Test('command matches prefer prefix/substring over subsequence')
     async commandRanking() {
         const commands = ['/sessions', '/session', '/resume', '/side', '/share', '/sections', '/search', '/statusline', '/send', '/settings'];
-        const ranked = rankAgentConsoleCommandMatches(commands, '/se');
+        const ranked = rankCommandMatches(commands, '/se');
         expect(ranked).toContain('/sessions');
         expect(ranked).toContain('/search');
         expect(ranked).not.toContain('/resume');
         expect(ranked).not.toContain('/side');
         expect(ranked).not.toContain('/statusline');
         // exact name still wins
-        expect(rankAgentConsoleCommandMatches(commands, '/sessions')[0]).toEqual('/sessions');
+        expect(rankCommandMatches(commands, '/sessions')[0]).toEqual('/sessions');
     }
 
     @Test('fuzzy fallback still finds distant matches')
     async fuzzyFallback() {
-        expect(rankAgentConsoleCommandMatches(['/compact'], '/cmp')).toEqual(['/compact']);
+        expect(rankCommandMatches(['/compact'], '/cmp')).toEqual(['/compact']);
     }
 
     @Test('subsequence fallback ranks the tightest match first')
     async fuzzyRanking() {
         const commands = ['/unshare', '/statusline', '/usage'];
-        expect(rankAgentConsoleCommandMatches(commands, '/use')).toEqual(['/usage', '/unshare', '/statusline']);
-        expect(rankAgentConsoleCommandMatches(commands, '/use')[0]).toEqual('/usage');
+        expect(rankCommandMatches(commands, '/use')).toEqual(['/usage', '/unshare', '/statusline']);
+        expect(rankCommandMatches(commands, '/use')[0]).toEqual('/usage');
     }
 
     @Test('@ puts workspace files before tool mentions')
     async mentionOrdering() {
         const tools: any[] = [{ name: 'time' }, { name: 'terminal' }];
-        const options = resolveAgentConsoleInputSuggestions('@tim', '@tim'.length, [], tools, [
+        const options = resolveInputSuggestions('@tim', '@tim'.length, [], tools, [
             { label: '@timer-system/', value: '@timer-system/', description: 'folder' },
             { label: '@timer-system/src/timer.js', value: '@timer-system/src/timer.js', description: 'file' }
         ]);
@@ -65,14 +65,14 @@ export class SuggestionMenuTest {
 
     @Test('group labels and mention kinds follow the supplied locale')
     async localizedLabels() {
-        const options = resolveAgentConsoleInputSuggestions('/se', '/se'.length, ['/sessions'], [], [
+        const options = resolveInputSuggestions('/se', '/se'.length, ['/sessions'], [], [
             { label: '@timer-system/', value: '@timer-system/', description: 'folder' }
         ], {
             groupLabels: { session: '会话' },
             mentionKinds: { folder: '文件夹' }
         });
         expect(options[0].description).toContain('[会话]');
-        const mention = resolveAgentConsoleInputSuggestions('@', 1, [], [], [
+        const mention = resolveInputSuggestions('@', 1, [], [], [
             { label: '@timer-system/', value: '@timer-system/', description: 'folder' }
         ], { mentionKinds: { folder: '文件夹' } });
         expect(mention.find(option => option.value === '@timer-system/')?.description).toEqual('文件夹');
@@ -81,13 +81,13 @@ export class SuggestionMenuTest {
     @Test('pseudo mentions stay first and tools appear once the query is specific')
     async pseudoMentionsFirst() {
         const tools: any[] = [{ name: 'canvas' }];
-        const bare = resolveAgentConsoleInputSuggestions('@', 1, [], tools, []).map(option => option.value);
+        const bare = resolveInputSuggestions('@', 1, [], tools, []).map(option => option.value);
         expect(bare.slice(0, 4)).toEqual(['@workspace', '@model', '@tools', '@session']);
         // 64 tool mentions used to crowd the first screen of a bare `@`.
         expect(bare).not.toContain('@canvas');
-        const typed = resolveAgentConsoleInputSuggestions('@ca', 3, [], tools, []).map(option => option.value);
+        const typed = resolveInputSuggestions('@ca', 3, [], tools, []).map(option => option.value);
         expect(typed).toContain('@canvas');
-        expect(getAgentConsoleMentionCandidates(tools)).toContain('@canvas');
+        expect(getMentionCandidates(tools)).toContain('@canvas');
     }
 }
 
@@ -96,8 +96,8 @@ export class SuggestionMenuTest {
 export class MentionSelectionTest {
     @Test('typing @tim keeps the first file selected, not the tool mention')
     async asyncSuggestionsKeepBestMatch() {
-        const { AgentConsoleSessionState } = require('../src');
-        const state = new AgentConsoleSessionState();
+        const { AgentSessionState } = require('../src');
+        const state = new AgentSessionState();
         state.configure({ sessionId: 's1', workspace: '/tmp/ws' } as any);
         (state as any).workspaceMentionResolver = {
             resolveSuggestions: async () => ([
@@ -120,8 +120,8 @@ export class MentionSelectionTest {
 export class SuggestionTabTest {
     @Test('resolveMenuKey treats a raw tab as accept')
     async rawTabAccepts() {
-        const { AgentConsoleSessionState } = require('../src');
-        const state = new AgentConsoleSessionState();
+        const { AgentSessionState } = require('../src');
+        const state = new AgentSessionState();
         const overlay = (state as any).focusLayers.overlay;
         expect(overlay.resolveMenuKey('', '\t', 3)).toEqual({ action: 'complete' });
         expect(overlay.resolveMenuKey('tab', '', 3)).toEqual({ action: 'complete' });
@@ -130,8 +130,8 @@ export class SuggestionTabTest {
 
     @Test('decoded tab fills the highlighted command')
     async decodedTabCompletesCommand() {
-        const { AgentConsoleSessionState } = require('../src');
-        const state = new AgentConsoleSessionState();
+        const { AgentSessionState } = require('../src');
+        const state = new AgentSessionState();
         state.configure({ sessionId: 's1' } as any);
         state.setInput('/se', 3);
         const result: any = await (state as any).processDecodedInput(
@@ -154,8 +154,8 @@ export class SuggestionTabTest {
 export class SuggestionMenuPagingTest {
     @Test('pagedown pages the open menu instead of the transcript')
     async pageDownPagesMenu() {
-        const { AgentConsoleSessionState } = require('../src');
-        const state = new AgentConsoleSessionState();
+        const { AgentSessionState } = require('../src');
+        const state = new AgentSessionState();
         state.configure({ sessionId: 's1' } as any);
         const commands = 'abcdefghijklmnopqrstuvwxyz'.split('').map(letter => `/cmd${letter}`);
         state.setCommandHints(commands);
@@ -190,8 +190,8 @@ export class SuggestionMenuPagingTest {
 export class SuggestionEscapeTest {
     @Test('Esc mid-turn closes the menu and keeps the turn running')
     async escapeClosesMenuMidTurn() {
-        const { AgentConsoleSessionState } = require('../src');
-        const state = new AgentConsoleSessionState();
+        const { AgentSessionState } = require('../src');
+        const state = new AgentSessionState();
         state.configure({ sessionId: 's1' } as any);
         state.setCommandHints(['/settings', '/status']);
         state.setInput('/se', 3);
@@ -224,25 +224,25 @@ export class SuggestionEscapeTest {
 export class MidCursorCompletionTest {
     @Test('the command token covers the whole word')
     async tokenCoversWord() {
-        expect(getAgentConsoleInputTokenRange('/sta', 2)).toEqual({ start: 0, end: 4, token: '/sta' });
-        expect(applyAgentConsoleSuggestion('/sta', 2, '/settings')).toEqual({ value: '/settings ', cursor: '/settings '.length });
+        expect(getInputTokenRange('/sta', 2)).toEqual({ start: 0, end: 4, token: '/sta' });
+        expect(applySuggestion('/sta', 2, '/settings')).toEqual({ value: '/settings ', cursor: '/settings '.length });
     }
 
     @Test('the argument word covers the whole word')
     async argumentCoversWord() {
         const input = '/layout vi';
         const cursor = '/layout v'.length;
-        const range = getAgentConsoleArgumentRange(input, cursor);
+        const range = getArgumentRange(input, cursor);
         expect(range?.start).toEqual('/layout '.length);
         expect(range?.end).toEqual(input.length);
         expect(range?.token).toEqual('vi');
-        expect(applyAgentConsoleSuggestion(input, cursor, 'viewport').value).toEqual('/layout viewport ');
+        expect(applySuggestion(input, cursor, 'viewport').value).toEqual('/layout viewport ');
     }
 
     @Test('a quoted mention keeps its closing quote')
     async quotedMention() {
         const input = 'see @"my file.txt"';
-        const range = getAgentConsoleInputTokenRange(input, 'see @"my f'.length);
+        const range = getInputTokenRange(input, 'see @"my f'.length);
         expect(range?.start).toEqual(input.indexOf('@'));
         expect(range?.end).toEqual(input.length);
         expect(range?.token).toEqual(input.slice(input.indexOf('@')));
@@ -255,7 +255,7 @@ export class MultiWordArgumentCompletionTest {
     @Test('the range reports the word index and completed words')
     async rangeIndex() {
         const input = '/keymap set ctrl+k co';
-        const range = getAgentConsoleArgumentRange(input, input.length);
+        const range = getArgumentRange(input, input.length);
         expect(range?.index).toEqual(2);
         expect(range?.words).toEqual(['set', 'ctrl+k']);
         expect(range?.start).toEqual('/keymap set ctrl+k '.length);
@@ -264,7 +264,7 @@ export class MultiWordArgumentCompletionTest {
 
     @Test('the action word completes from the keymap actions')
     async actionCandidates() {
-        const candidates = resolveAgentConsoleArgumentCandidates('/keymap', 'co', {}, 2, ['set', 'ctrl+k']);
+        const candidates = resolveArgumentCandidates('/keymap', 'co', {}, 2, ['set', 'ctrl+k']);
         const values = candidates.map(option => option.value);
         expect(values).toContain('copy');
         expect(values).toContain('compact');
@@ -273,15 +273,15 @@ export class MultiWordArgumentCompletionTest {
 
     @Test('the trailing context completes from the keymap contexts')
     async contextCandidates() {
-        const setCandidates = resolveAgentConsoleArgumentCandidates('/keymap', 'p', {}, 3, ['set', 'ctrl+k', 'copy']);
+        const setCandidates = resolveArgumentCandidates('/keymap', 'p', {}, 3, ['set', 'ctrl+k', 'copy']);
         expect(setCandidates.map(option => option.value)).toEqual(['pager']);
-        const unsetCandidates = resolveAgentConsoleArgumentCandidates('/keymap', 'p', {}, 2, ['unset', 'ctrl+k']);
+        const unsetCandidates = resolveArgumentCandidates('/keymap', 'p', {}, 2, ['unset', 'ctrl+k']);
         expect(unsetCandidates.map(option => option.value)).toEqual(['pager']);
     }
 
     @Test('commands without subcommands use their positional schema')
     async definitionIndexFallback() {
-        const candidates = resolveAgentConsoleArgumentCandidates('/yolo', 'o', {}, 0, []);
+        const candidates = resolveArgumentCandidates('/yolo', 'o', {}, 0, []);
         expect(candidates.map(option => option.value)).toEqual(['on', 'off']);
     }
 }
@@ -292,14 +292,14 @@ export class UnknownCommandSuggestionTest {
     @Test('no match yields an empty menu; a bare slash still lists everything')
     async unknownCommandHasNoOptions() {
         const commands = ['/sessions', '/model', '/help'];
-        expect(resolveAgentConsoleInputSuggestions('/nosuch', 7, commands, [], [])).toEqual([]);
-        expect(resolveAgentConsoleInputSuggestions('/', 1, commands, [], []).map(option => option.value)).toEqual(commands);
+        expect(resolveInputSuggestions('/nosuch', 7, commands, [], [])).toEqual([]);
+        expect(resolveInputSuggestions('/', 1, commands, [], []).map(option => option.value)).toEqual(commands);
     }
 
     @Test('decoded enter on an unknown command submits the text instead of a suggestion')
     async unknownCommandEnterSubmits() {
-        const { AgentConsoleSessionState } = require('../src');
-        const state = new AgentConsoleSessionState();
+        const { AgentSessionState } = require('../src');
+        const state = new AgentSessionState();
         state.configure({ sessionId: 's1' } as any);
         state.setInput('/nosuch', 7);
         expect(state.selectMenu).toBeUndefined();
@@ -327,14 +327,14 @@ export class WorkspaceMentionIgnoreTest {
         const fs = require('fs');
         const os = require('os');
         const path = require('path');
-        const { AgentConsoleWorkspaceMentionsProvider } = require('../src');
+        const { WorkspaceMentionsProvider } = require('../src');
         const { TestFileAdapter } = require('./_helpers');
         const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-ui-mention-ignore-'));
         try {
             fs.mkdirSync(path.join(workspace, '.tsdi-agent', 'tool-output'), { recursive: true });
             fs.writeFileSync(path.join(workspace, '.tsdi-agent', 'tool-output', 'call_00_abc.txt'), 'spill\n', 'utf8');
             fs.mkdirSync(path.join(workspace, 'src'), { recursive: true });
-            const provider = new AgentConsoleWorkspaceMentionsProvider(new TestFileAdapter());
+            const provider = new WorkspaceMentionsProvider(new TestFileAdapter());
             const values = (await provider.resolveSuggestions(workspace, '@', 12, [])).map((item: any) => item.value);
             expect(values.some((value: string) => value.startsWith('@.tsdi-agent'))).toEqual(false);
             expect(values).toContain('@src/');
@@ -350,7 +350,7 @@ export class CommandDescriptionLocaleTest {
     @Test('suggestion descriptions use the provided translator')
     async localizedDescription() {
         const describe = (key: string, fallback: string) => key === 'agent.command.desc.sessions' ? '会话列表' : fallback;
-        const options = resolveAgentConsoleInputSuggestions('/sessions', '/sessions'.length, ['/sessions'], [], [], {
+        const options = resolveInputSuggestions('/sessions', '/sessions'.length, ['/sessions'], [], [], {
             groupLabels: { session: '会话' },
             describe
         });
@@ -360,8 +360,8 @@ export class CommandDescriptionLocaleTest {
 
     @Test('help options accept the same describe hook')
     async localizedHelp() {
-        const { buildAgentConsoleHelpOptions } = require('../src');
-        const options = buildAgentConsoleHelpOptions((key: string, fallback: string) => key === 'agent.command.desc.help' ? '查看命令帮助（按分类分组）' : fallback);
+        const { buildHelpOptions } = require('../src');
+        const options = buildHelpOptions((key: string, fallback: string) => key === 'agent.command.desc.help' ? '查看命令帮助（按分类分组）' : fallback);
         const help = options.find((option: any) => option.value === '/help');
         expect(help.description).toEqual('查看命令帮助（按分类分组）');
     }
@@ -372,8 +372,8 @@ export class CommandDescriptionLocaleTest {
 export class SubcommandDescriptionLocaleTest {
     @Test('/help localizes subcommand rows')
     async localizedSubcommands() {
-        const { buildAgentConsoleHelpOptions } = require('../src');
-        const options = buildAgentConsoleHelpOptions((key: string, fallback: string) => key === 'agent.command.sub.delegation.tree' ? '委派树' : fallback);
+        const { buildHelpOptions } = require('../src');
+        const options = buildHelpOptions((key: string, fallback: string) => key === 'agent.command.sub.delegation.tree' ? '委派树' : fallback);
         const tree = options.find((option: any) => option.value === '/delegation tree');
         expect(tree.description).toEqual('委派树');
     }
@@ -391,123 +391,123 @@ export class SuggestionCompletionEdgeTest {
     @Test('directory completion keeps the token open instead of adding a space')
     async directoryCompletionKeepsToken() {
         const dir = '@sleep-system/';
-        const applied = applyAgentConsoleSuggestion('@sl', '@sl'.length, dir);
+        const applied = applySuggestion('@sl', '@sl'.length, dir);
         expect(applied.value).toEqual(dir);
         expect(applied.cursor).toEqual(dir.length);
 
         // Typing the next segment continues the same mention token.
-        expect(getAgentConsoleInputTokenRange(`${applied.value}src`, dir.length + 3)?.token).toEqual('@sleep-system/src');
+        expect(getInputTokenRange(`${applied.value}src`, dir.length + 3)?.token).toEqual('@sleep-system/src');
     }
 
     @Test('paths with spaces are quoted so the mention stays whole')
     async spacedPathIsQuoted() {
-        const applied = applyAgentConsoleSuggestion('@with', '@with'.length, '@with space.txt');
+        const applied = applySuggestion('@with', '@with'.length, '@with space.txt');
         expect(applied.value).toEqual('@"with space.txt" ');
         expect(applied.cursor).toEqual('@"with space.txt" '.length);
-        const token = getAgentConsoleInputTokenRange('@"with space.txt"', 17);
+        const token = getInputTokenRange('@"with space.txt"', 17);
         expect(token?.token).toEqual('@"with space.txt"');
     }
 
     @Test('a directory with spaces is quoted and keeps the token open')
     async spacedDirectoryCompletion() {
-        const applied = applyAgentConsoleSuggestion('@my', '@my'.length, '@my dir/');
+        const applied = applySuggestion('@my', '@my'.length, '@my dir/');
         expect(applied.value).toEqual('@"my dir/');
         expect(applied.cursor).toEqual('@"my dir/'.length);
         const continued = `${applied.value}src`;
-        expect(getAgentConsoleInputTokenRange(continued, continued.length)?.token).toEqual('@"my dir/src');
+        expect(getInputTokenRange(continued, continued.length)?.token).toEqual('@"my dir/src');
     }
 
     @Test('Chinese text right before @ still opens mentions (no space typed)')
     async cjkMentionBoundary() {
-        const range = getAgentConsoleInputTokenRange('请总结@bank', '请总结@bank'.length);
+        const range = getInputTokenRange('请总结@bank', '请总结@bank'.length);
         expect(range?.token).toEqual('@bank');
         expect(range?.start).toEqual(3);
 
-        const options = resolveAgentConsoleInputSuggestions('请总结@ban', '请总结@ban'.length, [], [], [
+        const options = resolveInputSuggestions('请总结@ban', '请总结@ban'.length, [], [], [
             { label: '@bank-system/', value: '@bank-system/', description: 'folder' }
         ]);
         expect(options.map(option => option.value)).toContain('@bank-system/');
 
         // ASCII neighbours must stay excluded (emails / handles).
-        expect(getAgentConsoleInputTokenRange('test@example.com', 'test@example.com'.length)).toBeUndefined();
-        expect(getAgentConsoleInputTokenRange('Hello@World', 'Hello@World'.length)).toBeUndefined();
+        expect(getInputTokenRange('test@example.com', 'test@example.com'.length)).toBeUndefined();
+        expect(getInputTokenRange('Hello@World', 'Hello@World'.length)).toBeUndefined();
         // A CJK-prefixed slash word is still not a command (line-start only).
-        expect(getAgentConsoleInputTokenRange('请/foo', '请/foo'.length)).toBeUndefined();
+        expect(getInputTokenRange('请/foo', '请/foo'.length)).toBeUndefined();
     }
 
     @Test('the mention parser shares the CJK boundary')
     async cjkMentionParser() {
-        expect(parseAgentConsoleMentionNames('请总结@bank-system 与 @workspace')).toEqual(['bank-system', 'workspace']);
-        expect(parseAgentConsoleMentionNames('联系 test@example.com')).toEqual([]);
-        expect(parseAgentConsoleMentionNames('请@')).toEqual([]);
+        expect(parseMentionNames('请总结@bank-system 与 @workspace')).toEqual(['bank-system', 'workspace']);
+        expect(parseMentionNames('联系 test@example.com')).toEqual([]);
+        expect(parseMentionNames('请@')).toEqual([]);
     }
 
     @Test('skills and plugins are not reported as mentioned files')
     async mentionDisplayFiles() {
         const input = '@src/a.ts @skill:codebase-exploration @plugin:ops @workspace @terminal @"my notes.md"';
-        expect(resolveAgentConsoleMentionDisplayFiles(input, ['terminal']))
+        expect(resolveMentionDisplayFiles(input, ['terminal']))
             .toEqual(['src/a.ts', 'my notes.md']);
         // Without the tool list the tool mention still counts as a file.
-        expect(resolveAgentConsoleMentionDisplayFiles('@terminal @readme.md'))
+        expect(resolveMentionDisplayFiles('@terminal @readme.md'))
             .toEqual(['terminal', 'readme.md']);
-        expect(resolveAgentConsoleMentionDisplayFiles('@skill:plan-mode')).toEqual([]);
+        expect(resolveMentionDisplayFiles('@skill:plan-mode')).toEqual([]);
     }
 
     @Test('arguments complete from subcommands and enum values')
     async argumentCompletion() {
-        const range = getAgentConsoleArgumentRange('/delegation l', '/delegation l'.length);
+        const range = getArgumentRange('/delegation l', '/delegation l'.length);
         expect(range).toEqual({ start: '/delegation '.length, end: '/delegation l'.length, token: 'l', command: '/delegation', index: 0, words: [] });
-        expect(getAgentConsoleArgumentRange('/layout ', '/layout '.length)).toBeUndefined();
-        expect(getAgentConsoleArgumentRange('/layout', '/layout'.length)).toBeUndefined();
+        expect(getArgumentRange('/layout ', '/layout '.length)).toBeUndefined();
+        expect(getArgumentRange('/layout', '/layout'.length)).toBeUndefined();
 
-        const subcommands = resolveAgentConsoleArgumentCandidates('/delegation', 'l');
+        const subcommands = resolveArgumentCandidates('/delegation', 'l');
         expect(subcommands.map(option => option.value)).toEqual(['lineage']);
 
-        const enumValues = resolveAgentConsoleArgumentCandidates('/layout', 'sc');
+        const enumValues = resolveArgumentCandidates('/layout', 'sc');
         expect(enumValues.map(option => option.value)).toEqual(['scrollback']);
-        expect(resolveAgentConsoleArgumentCandidates('/tui', 'f').map(option => option.value)).toEqual(['fullscreen']);
-        expect(resolveAgentConsoleArgumentCandidates('/tui', 's').map(option => option.value)).toEqual(['scrollback']);
-        expect(resolveAgentConsoleArgumentCandidates('/queue', 'c').map(option => option.value)).toEqual(['clear']);
-        expect(resolveAgentConsoleArgumentCandidates('/status', 'x')).toEqual([]);
+        expect(resolveArgumentCandidates('/tui', 'f').map(option => option.value)).toEqual(['fullscreen']);
+        expect(resolveArgumentCandidates('/tui', 's').map(option => option.value)).toEqual(['scrollback']);
+        expect(resolveArgumentCandidates('/queue', 'c').map(option => option.value)).toEqual(['clear']);
+        expect(resolveArgumentCandidates('/status', 'x')).toEqual([]);
     }
 
     @Test('/keymap declares its subcommands so they complete too')
     async keymapSubcommands() {
-        expect(resolveAgentConsoleArgumentCandidates('/keymap', 'l').map(option => option.value)).toEqual(['list']);
-        expect(resolveAgentConsoleArgumentCandidates('/keymap', 're').map(option => option.value)).toEqual(['reset', 'record']);
-        const options = resolveAgentConsoleInputSuggestions('/keymap l', '/keymap l'.length, ['/keymap'], [], []);
+        expect(resolveArgumentCandidates('/keymap', 'l').map(option => option.value)).toEqual(['list']);
+        expect(resolveArgumentCandidates('/keymap', 're').map(option => option.value)).toEqual(['reset', 'record']);
+        const options = resolveInputSuggestions('/keymap l', '/keymap l'.length, ['/keymap'], [], []);
         expect(options[0].value).toEqual('list');
     }
 
     @Test('the suggestion resolver feeds the argument menu and Tab replaces the word')
     async argumentMenuAndApply() {
-        const options = resolveAgentConsoleInputSuggestions('/layout sc', '/layout sc'.length, ['/layout'], [], []);
+        const options = resolveInputSuggestions('/layout sc', '/layout sc'.length, ['/layout'], [], []);
         expect(options.map(option => option.value)).toEqual(['scrollback']);
 
-        const applied = applyAgentConsoleSuggestion('/layout sc', '/layout sc'.length, 'scrollback');
+        const applied = applySuggestion('/layout sc', '/layout sc'.length, 'scrollback');
         expect(applied.value).toEqual('/layout scrollback ');
         expect(applied.cursor).toEqual('/layout scrollback '.length);
 
         // Indented commands still complete their arguments.
-        const indented = applyAgentConsoleSuggestion('  /layout v', '  /layout v'.length, 'viewport');
+        const indented = applySuggestion('  /layout v', '  /layout v'.length, 'viewport');
         expect(indented.value).toEqual('  /layout viewport ');
     }
 
     @Test('leading indentation still opens the command menu (submit trims)')
     async leadingSpaceCommand() {
-        const range = getAgentConsoleInputTokenRange('  /se', 5);
+        const range = getInputTokenRange('  /se', 5);
         expect(range?.token).toEqual('/se');
         expect(range?.start).toEqual(2);
-        const options = resolveAgentConsoleInputSuggestions('  /se', 5, ['/session', '/status', '/settings'], [], []);
+        const options = resolveInputSuggestions('  /se', 5, ['/session', '/status', '/settings'], [], []);
         expect(options.map(option => option.value)).toContain('/session');
 
         // A `/`-word inside a message still must not open the palette.
-        expect(getAgentConsoleInputTokenRange('check /tmp/foo', 'check /tmp/foo'.length)).toBeUndefined();
+        expect(getInputTokenRange('check /tmp/foo', 'check /tmp/foo'.length)).toBeUndefined();
     }
 
     @Test('quoted queries still match suggestions')
     async quotedQueryMatches() {
-        const options = resolveAgentConsoleInputSuggestions('@"with sp', '@"with sp'.length, [], [], [
+        const options = resolveInputSuggestions('@"with sp', '@"with sp'.length, [], [], [
             { label: '@with space.txt', value: '@with space.txt', description: 'file' }
         ]);
         expect(options.map(option => option.value)).toContain('@with space.txt');
@@ -515,9 +515,9 @@ export class SuggestionCompletionEdgeTest {
 
     @Test('the prompt parser reads quoted mentions as one name')
     async quotedMentionsParse() {
-        expect(parseAgentConsoleMentionNames('see @"my file.txt" and @plain @workspace')).toEqual(['my file.txt', 'plain', 'workspace']);
+        expect(parseMentionNames('see @"my file.txt" and @plain @workspace')).toEqual(['my file.txt', 'plain', 'workspace']);
         // Unterminated quotes are not mentions yet.
-        expect(parseAgentConsoleMentionNames('@"my file')).toEqual([]);
+        expect(parseMentionNames('@"my file')).toEqual([]);
     }
 
     @Test('the prompt enricher resolves the full quoted path')
@@ -540,7 +540,7 @@ export class SuggestionCompletionEdgeTest {
 
     @Test('the workspace provider strips quotes from the query')
     async providerUnquotes() {
-        const provider = new AgentConsoleWorkspaceMentionsProvider(null);
+        const provider = new WorkspaceMentionsProvider(null);
         expect((provider as any).normalizeWorkspaceQuery('@"my dir/')).toEqual('my dir/');
         expect((provider as any).normalizeWorkspaceQuery('@plain/path')).toEqual('plain/path');
     }

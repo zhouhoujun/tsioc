@@ -1,15 +1,15 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
-    AgentConsoleComponent,
-    AgentConsoleEventBridge,
-    AgentConsoleSelectPanelComponent,
-    AgentConsoleSessionService,
-    AgentConsoleSessionState,
-    formatAgentConsoleCommandArgumentForm,
-    formatAgentConsoleCommandDiagnosticEcho,
-    getAgentConsoleCommandDefinition,
-    parseAgentConsoleCommandArguments
+    AgentComponent,
+    EventBridge,
+    SelectPanelComponent,
+    SessionService,
+    AgentSessionState,
+    formatCommandArgumentForm,
+    formatCommandDiagnosticEcho,
+    getCommandDefinition,
+    parseCommandArguments
 } from '../src';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 
@@ -38,14 +38,14 @@ class FakeAppRpc {
     }
 }
 
-function createConsole(): { state: AgentConsoleSessionState; component: AgentConsoleComponent } {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function createConsole(): { state: AgentSessionState; component: AgentComponent } {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: 'active-1' } as any);
     const runtime = new RuntimeStub() as any;
     const rpc = new FakeAppRpc() as any;
-    const sessionService = new AgentConsoleSessionService(rpc, null);
-    const bridge = new AgentConsoleEventBridge(state, runtime, null, rpc, null);
-    const component = new AgentConsoleComponent(
+    const sessionService = new SessionService(rpc, null);
+    const bridge = new EventBridge(state, runtime, null, rpc, null);
+    const component = new AgentComponent(
         state, runtime, new SchedulerStub() as any, bridge,
         { ui: { title: 'Console' } } as any, null, rpc, sessionService,
         undefined, undefined, undefined, undefined, undefined, undefined,
@@ -58,36 +58,36 @@ function createConsole(): { state: AgentConsoleSessionState; component: AgentCon
 @Suite('schema-driven command forms and diagnostic echo (P287)')
 export class P287CommandSchemaFormEchoTest {
 
-    // ── formatAgentConsoleCommandArgumentForm ──────────────────────────────
+    // ── formatCommandArgumentForm ──────────────────────────────
 
     @Test('argument form renders required variadic rows from the schema')
     argumentFormRows() {
-        expect(formatAgentConsoleCommandArgumentForm(getAgentConsoleCommandDefinition('/search')))
+        expect(formatCommandArgumentForm(getCommandDefinition('/search')))
             .toEqual(['query...: string (required)']);
-        expect(formatAgentConsoleCommandArgumentForm(getAgentConsoleCommandDefinition('/model')))
+        expect(formatCommandArgumentForm(getCommandDefinition('/model')))
             .toEqual(['profile...: string']);
     }
 
     @Test('argument form renders enum type and defaults')
     argumentFormEnums() {
-        expect(formatAgentConsoleCommandArgumentForm(getAgentConsoleCommandDefinition('/mcp')))
+        expect(formatCommandArgumentForm(getCommandDefinition('/mcp')))
             .toEqual(['verb: enum(verbose|-v|reconnect|remove|rm)', 'arg...: string']);
-        expect(formatAgentConsoleCommandArgumentForm(getAgentConsoleCommandDefinition('/permissions')))
+        expect(formatCommandArgumentForm(getCommandDefinition('/permissions')))
             .toEqual(['area: enum(status|inspect|rules|rule|allow|scanner|level|session|readonly|plan|sandbox)', 'arg...: string']);
     }
 
     @Test('argument form renders empty for argument-less commands')
     argumentFormEmpty() {
-        expect(formatAgentConsoleCommandArgumentForm(getAgentConsoleCommandDefinition('/help'))).toEqual([]);
-        expect(formatAgentConsoleCommandArgumentForm(undefined)).toEqual([]);
+        expect(formatCommandArgumentForm(getCommandDefinition('/help'))).toEqual([]);
+        expect(formatCommandArgumentForm(undefined)).toEqual([]);
     }
 
-    // ── formatAgentConsoleCommandDiagnosticEcho ────────────────────────────
+    // ── formatCommandDiagnosticEcho ────────────────────────────
 
     @Test('echo renders message plus expected and maybe rows per diagnostic')
     echoRows() {
-        const diags = parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/search')!, '').diagnostics;
-        expect(formatAgentConsoleCommandDiagnosticEcho(diags))
+        const diags = parseCommandArguments(getCommandDefinition('/search')!, '').diagnostics;
+        expect(formatCommandDiagnosticEcho(diags))
             .toEqual([
                 'Missing required argument <query>.',
                 'expected: <query>',
@@ -97,8 +97,8 @@ export class P287CommandSchemaFormEchoTest {
 
     @Test('echo keeps maybe suggestion for invalid enum values')
     echoInvalidEnum() {
-        const diags = parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/yolo')!, 'maybe').diagnostics;
-        const rows = formatAgentConsoleCommandDiagnosticEcho(diags);
+        const diags = parseCommandArguments(getCommandDefinition('/yolo')!, 'maybe').diagnostics;
+        const rows = formatCommandDiagnosticEcho(diags);
         expect(rows[0]).toEqual('Invalid mode "maybe". Expected: on, off.');
         expect(rows).toContain('expected: on|off');
         expect(rows).toContain('maybe: Did you mean on or off?');
@@ -110,9 +110,9 @@ export class P287CommandSchemaFormEchoTest {
             name: '/example', description: 'example', group: 'core' as const,
             args: [{ name: 'mode', type: 'enum' as const, values: ['a', 'b'] }, { name: 'v' }]
         };
-        const diags = parseAgentConsoleCommandArguments(def, 'zzz extra tron').diagnostics;
+        const diags = parseCommandArguments(def, 'zzz extra tron').diagnostics;
         expect(diags.length).toBeGreaterThan(1);
-        const rows = formatAgentConsoleCommandDiagnosticEcho(diags);
+        const rows = formatCommandDiagnosticEcho(diags);
         expect(rows.filter(row => row.startsWith('expected: ')).length).toEqual(diags.length);
         expect(rows).toContain('expected: a|b');
         expect(rows).toContain('expected: <none>');
@@ -140,12 +140,12 @@ export class P287CommandSchemaFormEchoTest {
 
     @Test('select panel renders only string detail into detailLines JSON')
     panelDetailLines() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.openSelectMenu('Command palette', [
             { label: '/search', value: '/search', detail: 'query...: string (required)' },
             { label: '/help', value: '/help' }
         ], 0);
-        const panel = new AgentConsoleSelectPanelComponent(state);
+        const panel = new SelectPanelComponent(state);
         expect(panel.menuDetailLinesJson).toEqual('["query...: string (required)"]');
         state.selectMenu!.selectedIndex = 1;
         expect(panel.menuDetailLinesJson).toEqual('');
@@ -153,22 +153,22 @@ export class P287CommandSchemaFormEchoTest {
 
     @Test('select panel ignores object/array detail so structured hints never leak')
     panelIgnoresObjectDetail() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.openSelectMenu('Suggestions', [
             { label: '/help', value: '/help', description: 'Commands', detail: { command: '/help' } }
         ], 0);
-        const panel = new AgentConsoleSelectPanelComponent(state);
+        const panel = new SelectPanelComponent(state);
         expect(panel.menuDetailLines).toEqual([]);
         expect(panel.menuDetailLinesJson).toEqual('');
     }
 
     @Test('select panel caps detail lines at the configured visible count')
     panelDetailLinesCap() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.openSelectMenu('Command palette', [
             { label: '/permissions', value: '/permissions', detail: 'area: enum(status|inspect|rules|level|readonly|plan|sandbox)\narg...: string' }
         ], 0);
-        const panel = new AgentConsoleSelectPanelComponent(state);
+        const panel = new SelectPanelComponent(state);
         state.consoleOptions.selectDetailVisibleLines = 1;
         expect(panel.menuDetailLines).toEqual(['area: enum(status|inspect|rules|level|readonly|plan|sandbox)']);
         expect(panel.menuDetailLinesJson).toEqual('["area: enum(status|inspect|rules|level|readonly|plan|sandbox)"]');
@@ -208,8 +208,8 @@ export class P287CommandSchemaFormEchoTest {
         await (component as any).handleCommand('/vim maybe x');
         expect(state.latestCommandExecution?.status).toEqual('failed');
         expect(state.textOverlay?.title).toEqual('notice');
-        const rows = formatAgentConsoleCommandDiagnosticEcho(
-            parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/vim')!, 'maybe x').diagnostics
+        const rows = formatCommandDiagnosticEcho(
+            parseCommandArguments(getCommandDefinition('/vim')!, 'maybe x').diagnostics
         );
         expect(state.textOverlay?.lines).toEqual(rows);
         expect(state.notice).toBe(rows.join('\n'));

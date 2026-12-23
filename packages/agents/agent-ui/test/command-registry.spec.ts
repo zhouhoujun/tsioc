@@ -3,17 +3,17 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
     AGENT_CONSOLE_COMMAND_DEFINITIONS,
-    AGENT_CONSOLE_COMMAND_GROUP_ORDER,
+    CONSOLE_COMMAND_GROUP_ORDER,
     AGENT_CONSOLE_FEATURED_COMMANDS,
     agentConsoleCommandHints,
-    buildAgentConsoleHelpOptions,
-    formatAgentConsoleCommandArgumentTemplate,
-    getAgentConsoleCommandDefinition,
-    getAgentConsoleCommandName,
-    parseAgentConsoleCommandArguments,
-    resolveAgentConsoleCommandDescription
+    buildHelpOptions,
+    formatCommandArgumentTemplate,
+    getCommandDefinition,
+    getCommandName,
+    parseCommandArguments,
+    resolveCommandDescription
 } from '../src';
-import { AgentConsoleSessionState } from '../src';
+import { AgentSessionState } from '../src';
 
 const GROUP_COUNTS: Record<string, number> = {
     core: 25,
@@ -37,7 +37,7 @@ const NEEDS_ARGS_COMMANDS = [
 ];
 
 @Suite('Agent console command registry')
-export class AgentConsoleCommandRegistryTest {
+export class CommandRegistryTest {
 
     @Test('defines all 118 commands with defined groups, /help first')
     registryCompleteness() {
@@ -45,13 +45,13 @@ export class AgentConsoleCommandRegistryTest {
         expect(AGENT_CONSOLE_COMMAND_DEFINITIONS[0].name).toEqual('/help');
         AGENT_CONSOLE_COMMAND_DEFINITIONS.forEach(def => {
             expect(def.name.startsWith('/')).toEqual(true);
-            expect(AGENT_CONSOLE_COMMAND_GROUP_ORDER).toContain(def.group);
+            expect(CONSOLE_COMMAND_GROUP_ORDER).toContain(def.group);
         });
     }
 
     @Test('keeps group command counts aligned with locked design')
     groupCounts() {
-        AGENT_CONSOLE_COMMAND_GROUP_ORDER.forEach(group => {
+        CONSOLE_COMMAND_GROUP_ORDER.forEach(group => {
             const actual = AGENT_CONSOLE_COMMAND_DEFINITIONS.filter(def => def.group === group).length;
             expect(actual).toEqual(GROUP_COUNTS[group]);
         });
@@ -62,17 +62,17 @@ export class AgentConsoleCommandRegistryTest {
         const hidden = AGENT_CONSOLE_COMMAND_DEFINITIONS.filter(def => def.hidden).map(def => def.name);
         expect(hidden.length).toEqual(20);
         const hints = agentConsoleCommandHints();
-        const help = buildAgentConsoleHelpOptions();
+        const help = buildHelpOptions();
         hidden.forEach(name => {
             expect(hints.includes(name)).toEqual(false);
             expect(help.some(option => option.value === name)).toEqual(false);
             // Dispatch and argument validation still resolve the definition.
-            expect(getAgentConsoleCommandDefinition(name)?.name).toEqual(name);
+            expect(getCommandDefinition(name)?.name).toEqual(name);
         });
         expect(hints.includes('/tui')).toEqual(true);
         expect(hints.includes('/new')).toEqual(true);
         expect(hints.includes('/review')).toEqual(true);
-        expect(getAgentConsoleCommandDefinition('/experimental')).toEqual(undefined);
+        expect(getCommandDefinition('/experimental')).toEqual(undefined);
     }
 
     @Test('slash menu is curated and keeps the full catalogue in /help')
@@ -81,7 +81,7 @@ export class AgentConsoleCommandRegistryTest {
         expect(new Set(hints)).toEqual(new Set(AGENT_CONSOLE_FEATURED_COMMANDS));
         expect(hints.length).toEqual(36);
         expect(hints[0]).toEqual('/help');
-        const help = buildAgentConsoleHelpOptions();
+        const help = buildHelpOptions();
         for (const advanced of ['/tools', '/skills', '/keymap', '/search', '/snapshot', '/voice', '/jobs']) {
             expect(hints.includes(advanced)).toEqual(false);
             expect(help.some(option => option.value === advanced)).toEqual(true);
@@ -109,14 +109,14 @@ export class AgentConsoleCommandRegistryTest {
                 expect(names.has(alias)).toEqual(false);
                 expect(aliasOwners.has(alias)).toEqual(false);
                 aliasOwners.set(alias, def.name);
-                expect(getAgentConsoleCommandName(alias)).toEqual(def.name);
+                expect(getCommandName(alias)).toEqual(def.name);
             });
         });
-        expect(getAgentConsoleCommandName('/exit')).toEqual('/exit');
-        expect(getAgentConsoleCommandDefinition('/q')).toBeUndefined();
-        expect(getAgentConsoleCommandDefinition('/x')).toBeUndefined();
-        expect(getAgentConsoleCommandDefinition('/quit')).toBeUndefined();
-        expect(getAgentConsoleCommandName('/unknown')).toEqual('/unknown');
+        expect(getCommandName('/exit')).toEqual('/exit');
+        expect(getCommandDefinition('/q')).toBeUndefined();
+        expect(getCommandDefinition('/x')).toBeUndefined();
+        expect(getCommandDefinition('/quit')).toBeUndefined();
+        expect(getCommandName('/unknown')).toEqual('/unknown');
     }
 
     @Test('flags exactly the argument-required commands as needsArgs')
@@ -142,23 +142,23 @@ export class AgentConsoleCommandRegistryTest {
 
     @Test('formats descriptions as [组] 描述 and resolves aliases')
     descriptionFormat() {
-        expect(resolveAgentConsoleCommandDescription('/help')).toEqual('[核心] show command help, grouped by category');
-        expect(resolveAgentConsoleCommandDescription('/q')).toEqual(undefined);
-        expect(resolveAgentConsoleCommandDescription('/unknown')).toEqual(undefined);
+        expect(resolveCommandDescription('/help')).toEqual('[核心] show command help, grouped by category');
+        expect(resolveCommandDescription('/q')).toEqual(undefined);
+        expect(resolveCommandDescription('/unknown')).toEqual(undefined);
     }
 
     @Test('builds grouped /help options with subcommand rows and @workspace last')
     helpOptionsGrouped() {
-        const options = buildAgentConsoleHelpOptions();
+        const options = buildHelpOptions();
         expect(options.length).toBeGreaterThan(AGENT_CONSOLE_COMMAND_DEFINITIONS.filter(def => !def.hidden).length);
         expect(options[0].value).toEqual('/help');
         expect(options[options.length - 1].value).toEqual('@workspace');
         const seenGroups: string[] = [];
         let lastGroupIndex = -1;
         options.forEach(option => {
-            const def = getAgentConsoleCommandDefinition(option.value);
+            const def = getCommandDefinition(option.value);
             if (def && def.name === option.value) {
-                const groupIndex = AGENT_CONSOLE_COMMAND_GROUP_ORDER.indexOf(def.group);
+                const groupIndex = CONSOLE_COMMAND_GROUP_ORDER.indexOf(def.group);
                 expect(groupIndex).toBeGreaterThanOrEqual(lastGroupIndex);
                 lastGroupIndex = groupIndex;
                 if (!seenGroups.includes(def.group)) {
@@ -166,7 +166,7 @@ export class AgentConsoleCommandRegistryTest {
                 }
             }
         });
-        expect(seenGroups).toEqual(AGENT_CONSOLE_COMMAND_GROUP_ORDER);
+        expect(seenGroups).toEqual(CONSOLE_COMMAND_GROUP_ORDER);
         expect(options.some(option => option.value === '/delegation tree')).toEqual(true);
         // Hidden commands keep their handlers but leave the menu and /help.
         expect(options.some(option => option.value === '/approve retry')).toEqual(false);
@@ -177,7 +177,7 @@ export class AgentConsoleCommandRegistryTest {
 
     @Test('smart-run: required-argument commands wait, optional-argument commands execute')
     async smartRunRespectsNeedsArgs() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         let submitCount = 0;
         state.submitAction = async () => {
             submitCount += 1;
@@ -207,7 +207,7 @@ export class AgentConsoleCommandRegistryTest {
 
     @Test('smart-run: external injected hints keep legacy submit behavior')
     async smartRunKeepsExternalHintSubmit() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         let submitCount = 0;
         state.submitAction = async () => {
             submitCount += 1;
@@ -231,40 +231,40 @@ export class AgentConsoleCommandRegistryTest {
                 { name: 'paths', variadic: true }
             ]
         };
-        const valid = parseAgentConsoleCommandArguments(definition, 'safe "release notes" src/a src/b');
+        const valid = parseCommandArguments(definition, 'safe "release notes" src/a src/b');
         expect(valid.diagnostics).toEqual([]);
         expect(valid.resolved).toEqual(['safe', 'release notes', 'src/a src/b']);
-        expect(formatAgentConsoleCommandArgumentTemplate(definition)).toEqual('<mode> [label] [paths...]');
+        expect(formatCommandArgumentTemplate(definition)).toEqual('<mode> [label] [paths...]');
 
-        const missing = parseAgentConsoleCommandArguments(definition, '');
+        const missing = parseCommandArguments(definition, '');
         expect(missing.diagnostics[0].code).toEqual('missing');
         expect(missing.resolved).toEqual(['current']);
 
-        const invalid = parseAgentConsoleCommandArguments(definition, 'slow');
+        const invalid = parseCommandArguments(definition, 'slow');
         expect(invalid.diagnostics[0].code).toEqual('invalid');
 
         const single = { name: '/single', description: 'single', group: 'core' as const, args: [{ name: 'value' }] };
-        expect(parseAgentConsoleCommandArguments(single, 'one two').diagnostics[0].code).toEqual('extra');
+        expect(parseCommandArguments(single, 'one two').diagnostics[0].code).toEqual('extra');
     }
 
     @Test('validates representative command contracts before dispatch')
     representativeCommandContracts() {
-        expect(parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/search'), '').diagnostics[0].code).toEqual('missing');
-        expect(parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/search'), 'quoted query terms').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/snapshot'), 'release').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/review'), 'task-7').diagnostics).toEqual([]);
-        expect(parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/diff'), '--staged src/a.ts').diagnostics).toEqual([]);
+        expect(parseCommandArguments(getCommandDefinition('/search'), '').diagnostics[0].code).toEqual('missing');
+        expect(parseCommandArguments(getCommandDefinition('/search'), 'quoted query terms').diagnostics).toEqual([]);
+        expect(parseCommandArguments(getCommandDefinition('/snapshot'), 'release').diagnostics).toEqual([]);
+        expect(parseCommandArguments(getCommandDefinition('/review'), 'task-7').diagnostics).toEqual([]);
+        expect(parseCommandArguments(getCommandDefinition('/diff'), '--staged src/a.ts').diagnostics).toEqual([]);
     }
 
     @Test('command interaction keeps correction flow and resolves aliases')
     async commandInteractionCorrectionAndAlias() {
-        const invalid = parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/copy'), 'unknown');
+        const invalid = parseCommandArguments(getCommandDefinition('/copy'), 'unknown');
         expect(invalid.diagnostics[0].code).toEqual('invalid');
         expect(invalid.diagnostics[0].suggestion).toBeDefined();
 
-        const corrected = parseAgentConsoleCommandArguments(getAgentConsoleCommandDefinition('/copy'), 'session');
+        const corrected = parseCommandArguments(getCommandDefinition('/copy'), 'session');
         expect(corrected.diagnostics).toEqual([]);
         expect(corrected.resolved).toEqual(['session']);
-        expect(getAgentConsoleCommandName('/exit')).toEqual('/exit');
+        expect(getCommandName('/exit')).toEqual('/exit');
     }
 }

@@ -1,14 +1,14 @@
-import type { AgentWebSessionCopyItem } from '../src/AgentSessionCopyModel';
+import type { WebSessionCopyItem } from '../src/SessionCopyModel';
 
-export interface AgentWebClipboardEnvironment {
+export interface WebClipboardEnvironment {
     clipboard?: { writeText?(text: string): Promise<void> } | null;
     document?: Document | null;
 }
 
 /** Browser-safe clipboard write: async Clipboard API first, selection copy fallback. */
-export async function writeAgentWebClipboard(
+export async function writeWebClipboard(
     text: string,
-    environment: AgentWebClipboardEnvironment = defaultClipboardEnvironment()
+    environment: WebClipboardEnvironment = defaultClipboardEnvironment()
 ): Promise<boolean> {
     const value = String(text ?? '');
     const clipboard = environment.clipboard;
@@ -48,7 +48,7 @@ export async function writeAgentWebClipboard(
     }
 }
 
-function defaultClipboardEnvironment(): AgentWebClipboardEnvironment {
+function defaultClipboardEnvironment(): WebClipboardEnvironment {
     const scope = globalThis as {
         navigator?: { clipboard?: { writeText?(text: string): Promise<void> } };
         document?: Document;
@@ -60,19 +60,19 @@ function defaultClipboardEnvironment(): AgentWebClipboardEnvironment {
     }
 }
 
-export interface AgentWebSessionCopyHost {
+export interface WebSessionCopyHost {
     sessionMenuOpen: boolean;
     webText(key: string, params?: Record<string, unknown>): string;
     showToast(message: string): void;
 }
 
-export async function copyAgentWebSessionItem(
-    host: AgentWebSessionCopyHost,
-    item: AgentWebSessionCopyItem,
-    environment?: AgentWebClipboardEnvironment
+export async function copyWebSessionItem(
+    host: WebSessionCopyHost,
+    item: WebSessionCopyItem,
+    environment?: WebClipboardEnvironment
 ): Promise<boolean> {
     host.sessionMenuOpen = false;
-    const copied = await writeAgentWebClipboard(item.value, environment);
+    const copied = await writeWebClipboard(item.value, environment);
     host.showToast(copied ? item.toast : host.webText('copyFailed', { value: item.value }));
     return copied;
 }

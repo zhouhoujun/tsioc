@@ -1,9 +1,9 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
-import { layoutAgentConsolePairOverlay } from '../src/AgentConsolePairOverlay';
-import { reflowTextOverlay } from '../src/AgentConsoleOverlayState';
-import { handlePair } from '../src/AgentConsoleSessionRenameCommands';
+import { AgentSessionState } from '../src';
+import { layoutPairOverlay } from '../src/PairOverlay';
+import { reflowTextOverlay } from '../src/OverlayState';
+import { handlePair } from '../src/SessionRenameCommands';
 
 const LONG_LINK = 'http://192.168.31.200:45095/?pair=0d0df3a8a13140dd8c1301d4eca9671f';
 const LOOPBACK_LINK = 'http://127.0.0.1:45095/?pair=0d0df3a8a13140dd8c1301d4eca9671f';
@@ -16,7 +16,7 @@ const QR_ROWS = Array.from({ length: 18 }, (_, index) => {
 export class PairingOverlayTest {
     @Test('a tall overlay shows every line (the pairing QR must not be clipped)')
     showsAllLines() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         const lines = Array.from({ length: 22 }, (_, index) => `line-${index}`);
         state.openTextOverlay('pairing', lines, lines.length);
         expect(state.textOverlayVisibleLines).toEqual(lines);
@@ -83,7 +83,7 @@ export class PairingOverlayTest {
 
     @Test('a short terminal keeps both the link and the QR, with the link first')
     layoutKeepsBothOnShortPage() {
-        const layout = layoutAgentConsolePairOverlay({
+        const layout = layoutPairOverlay({
             qr: QR_ROWS.join('\n'),
             links: [LONG_LINK, LOOPBACK_LINK],
             columns: 80,
@@ -96,7 +96,7 @@ export class PairingOverlayTest {
 
     @Test('a narrow terminal keeps both the link and the QR')
     layoutKeepsBothOnNarrowColumns() {
-        const layout = layoutAgentConsolePairOverlay({
+        const layout = layoutPairOverlay({
             qr: QR_ROWS.join('\n'),
             links: [LONG_LINK],
             columns: 40,
@@ -109,7 +109,7 @@ export class PairingOverlayTest {
 
     @Test('the QR stays in front when the whole overlay fits one page')
     layoutKeepsQrFirstWhenItFits() {
-        const layout = layoutAgentConsolePairOverlay({
+        const layout = layoutPairOverlay({
             qr: QR_ROWS.join('\n'),
             links: [LONG_LINK, LOOPBACK_LINK],
             columns: 100,
@@ -122,7 +122,7 @@ export class PairingOverlayTest {
 
     @Test('links come before the QR when both cannot share one page')
     layoutPutsLinksFirstWhenPageIsSplit() {
-        const layout = layoutAgentConsolePairOverlay({
+        const layout = layoutPairOverlay({
             qr: QR_ROWS.join('\n'),
             links: [LONG_LINK, LOOPBACK_LINK],
             columns: 100,
@@ -135,7 +135,7 @@ export class PairingOverlayTest {
 
     @Test('a wrapped link claims its visual rows before the QR')
     layoutCountsWrappedLinkRows() {
-        const layout = layoutAgentConsolePairOverlay({
+        const layout = layoutPairOverlay({
             qr: QR_ROWS.join('\n'),
             links: [LONG_LINK],
             columns: 60,
@@ -173,7 +173,7 @@ export class PairingOverlayTest {
 
     @Test('unmeasured viewports still keep both the link and the QR')
     layoutWithoutMeasuredViewportKeepsBoth() {
-        const layout = layoutAgentConsolePairOverlay({
+        const layout = layoutPairOverlay({
             qr: QR_ROWS.join('\n'),
             links: [LONG_LINK],
             columns: 0,
@@ -186,7 +186,7 @@ export class PairingOverlayTest {
 
     @Test('a host without a QR only gets the links')
     layoutWithoutQr() {
-        const layout = layoutAgentConsolePairOverlay({
+        const layout = layoutPairOverlay({
             qr: '',
             links: [LONG_LINK],
             columns: 30,

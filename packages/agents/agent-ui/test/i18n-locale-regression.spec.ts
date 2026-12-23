@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { formatAgentUiNotice, formatAgentUiNoticeFromContext, agentUiEnglish, agentUiChinese, type AgentUiTranslator } from '../src/agent-ui.i18n';
+import { formatUiNotice, formatUiNoticeFromContext, agentUiEnglish, agentUiChinese, type UiTranslator } from '../src/agent-ui.i18n';
 import { TranslatorService } from '@tsdi/i18n';
 import { AGENT_UI_NOTICE_EN } from '../src/agent-ui.i18n.notice.en';
 import { AGENT_UI_NOTICE_ZH } from '../src/agent-ui.i18n.notice.zh';
@@ -30,8 +30,8 @@ function translateFrom(bundle: typeof agentUiEnglish) {
     };
 }
 
-const en: AgentUiTranslator = { translate: translateFrom(agentUiEnglish) };
-const zh: AgentUiTranslator = { translate: translateFrom(agentUiChinese) };
+const en: UiTranslator = { translate: translateFrom(agentUiEnglish) };
+const zh: UiTranslator = { translate: translateFrom(agentUiChinese) };
 
 const CJK = /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/;
 
@@ -62,7 +62,7 @@ const LANGUAGE_NEUTRAL_ROWS = new Set(['workspaceArrow', 'reviewFindingItem', 'r
  * renders a raw key while keeping the no-translator English fallback intact.
  */
 @Suite('agent-ui locale catalog regression (U4)')
-export class AgentUiLocaleRegressionTest {
+export class UiLocaleRegressionTest {
 
     @Test('notice catalogs stay in lockstep: same count, same keys, same order')
     noticeParity() {
@@ -113,29 +113,29 @@ export class AgentUiLocaleRegressionTest {
         expect(offenders).toEqual([]);
     }
 
-    @Test('formatAgentUiNotice falls back to English without a translator and never renders a raw key')
+    @Test('formatUiNotice falls back to English without a translator and never renders a raw key')
     guardedFormatterBackwardCompatible() {
-        expect(formatAgentUiNotice(null, 'sshNoHosts')).toEqual('No SSH hosts configured.');
-        expect(formatAgentUiNotice(undefined, 'sshConnected', { hostId: 'h1' })).toEqual('Connected to h1.');
-        expect(formatAgentUiNotice(null, 'doesNotExistKey')).toEqual('');
-        expect(formatAgentUiNotice(null, 'sseConnectionFailed', { status: 500 })).toEqual('SSE connection failed: HTTP 500');
+        expect(formatUiNotice(null, 'sshNoHosts')).toEqual('No SSH hosts configured.');
+        expect(formatUiNotice(undefined, 'sshConnected', { hostId: 'h1' })).toEqual('Connected to h1.');
+        expect(formatUiNotice(null, 'doesNotExistKey')).toEqual('');
+        expect(formatUiNotice(null, 'sseConnectionFailed', { status: 500 })).toEqual('SSE connection failed: HTTP 500');
     }
 
-    @Test('formatAgentUiNotice resolves localized copy when a translator is wired')
+    @Test('formatUiNotice resolves localized copy when a translator is wired')
     guardedFormatterLocalized() {
-        expect(formatAgentUiNotice(zh, 'sshNoHosts')).toEqual('未配置 SSH 主机。');
-        expect(formatAgentUiNotice(en, 'sshNoHosts')).toEqual('No SSH hosts configured.');
-        expect(formatAgentUiNotice(zh, 'sshConnected', { hostId: 'myhost' })).toEqual('已连接到 myhost。');
+        expect(formatUiNotice(zh, 'sshNoHosts')).toEqual('未配置 SSH 主机。');
+        expect(formatUiNotice(en, 'sshNoHosts')).toEqual('No SSH hosts configured.');
+        expect(formatUiNotice(zh, 'sshConnected', { hostId: 'myhost' })).toEqual('已连接到 myhost。');
     }
 
     @Test('host-side notices resolve through the app context translator')
     contextFormatter() {
         const ctx = { get: (token: any) => token === TranslatorService ? zh : undefined };
-        expect(formatAgentUiNoticeFromContext(ctx, 'remoteApprovalsApi', { url: 'http://127.0.0.1:1234' }))
+        expect(formatUiNoticeFromContext(ctx, 'remoteApprovalsApi', { url: 'http://127.0.0.1:1234' }))
             .toEqual('审批接口：http://127.0.0.1:1234');
-        expect(formatAgentUiNoticeFromContext(null, 'remoteApprovalsApi', { url: 'http://h:1' }))
+        expect(formatUiNoticeFromContext(null, 'remoteApprovalsApi', { url: 'http://h:1' }))
             .toEqual('Approvals API on http://h:1');
-        expect(formatAgentUiNoticeFromContext({ get: () => { throw new Error('missing'); } }, 'remoteApprovalsUnavailable'))
+        expect(formatUiNoticeFromContext({ get: () => { throw new Error('missing'); } }, 'remoteApprovalsUnavailable'))
             .toEqual('Remote approvals unavailable: configure tools.requireApproval (e.g. ["terminal"]).');
     }
 
@@ -155,7 +155,7 @@ export class AgentUiLocaleRegressionTest {
             ['cancellingTurn', undefined]
         ];
         for (const [key, params] of samples) {
-            const text = formatAgentUiNotice(zh, key, params);
+            const text = formatUiNotice(zh, key, params);
             expect(text.length).toBeGreaterThan(0);
             expect(CJK.test(text)).toEqual(true);
         }

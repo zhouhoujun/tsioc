@@ -1,6 +1,6 @@
-import { AgentConsoleAppRpc, AgentRpcRequestMeta, AgentPolicyConfig, defaultAgentOptions } from '@tsdi/agent';
+import { AgentAppRpc, AgentRpcRequestMeta, AgentPolicyConfig, defaultAgentOptions } from '@tsdi/agent';
 import { Observable } from 'rxjs';
-import { formatAgentUiNotice } from './agent-ui.i18n';
+import { formatUiNotice } from './agent-ui.i18n';
 
 export interface HttpAgentConsoleAppRpcOptions {
     baseUrl: string;
@@ -34,7 +34,7 @@ function resolveFetch(options: HttpAgentConsoleAppRpcOptions): typeof fetch {
         return globalFetch.bind(globalThis) as typeof fetch;
     }
     return (() => {
-        throw new Error(formatAgentUiNotice(undefined, 'fetchUnavailableHttpAppRpc'));
+        throw new Error(formatUiNotice(undefined, 'fetchUnavailableHttpAppRpc'));
     }) as unknown as typeof fetch;
 }
 
@@ -140,11 +140,11 @@ function toRpcError(payload: RpcEnvelope | undefined): Error | undefined {
 }
 
 /**
- * `AgentConsoleAppRpc` implementation backed by HTTP JSON-RPC.
+ * `AppRpc` implementation backed by HTTP JSON-RPC.
  * Works in any fetch-capable environment (browser / node >= 18);
  * `stream` consumes the gateway's NDJSON `POST /rpc/stream` endpoint.
  */
-export class HttpAgentConsoleAppRpc implements AgentConsoleAppRpc {
+export class HttpAgentConsoleAppRpc implements AgentAppRpc {
     protected options: HttpAgentConsoleAppRpcOptions;
     protected fetchImpl: typeof fetch;
 
@@ -346,6 +346,6 @@ export class HttpAgentConsoleAppRpc implements AgentConsoleAppRpc {
     }
 }
 
-export function createHttpAgentConsoleAppRpc(options: HttpAgentConsoleAppRpcOptions): AgentConsoleAppRpc {
+export function createHttpAgentConsoleAppRpc(options: HttpAgentConsoleAppRpcOptions): AgentAppRpc {
     return new HttpAgentConsoleAppRpc(options);
 }

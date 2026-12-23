@@ -1,5 +1,5 @@
 /**
- * AgentConsole command-output durable history (P267).
+ * Agent command-output durable history (P267).
  *
  * Shared, cross-platform command-output history model. Hosted in `@tsdi/agent`
  * (the common dependency of both `@tsdi/agent-ui` and `@tsdi/agent-gateway`) so
@@ -11,7 +11,7 @@
  *
  * This module owns the pure model:
  *
- *   - `AgentConsoleCommandOutputHistoryEntry` — the persisted record.
+ *   - `AgentCommandOutputHistoryEntry` — the persisted record.
  *   - `CommandOutputStore` — the storage seam (port) consumed by hosts.
  *   - `AbstractCommandOutputStore` — shared filter/session-match/cursor-pagination/
  *     cap-eviction logic; concrete stores only supply their persistence seam.
@@ -24,7 +24,7 @@
 
 import { CommandExchangeRecord } from '../memory/timeline-projection';
 
-export interface AgentConsoleCommandOutputHistoryEntry {
+export interface AgentCommandOutputHistoryEntry {
     id: string;
     command: string;
     text: string;
@@ -46,15 +46,15 @@ export interface CommandOutputQuery {
 }
 
 export interface CommandOutputPage {
-    items: AgentConsoleCommandOutputHistoryEntry[];
+    items: AgentCommandOutputHistoryEntry[];
     nextCursor?: string;
     total: number;
 }
 
 export interface CommandOutputStore {
     list(query?: CommandOutputQuery): Promise<CommandOutputPage>;
-    get(id: string, sessionId?: string): Promise<AgentConsoleCommandOutputHistoryEntry | undefined>;
-    append(entry: AgentConsoleCommandOutputHistoryEntry): Promise<void>;
+    get(id: string, sessionId?: string): Promise<AgentCommandOutputHistoryEntry | undefined>;
+    append(entry: AgentCommandOutputHistoryEntry): Promise<void>;
     clear(sessionId?: string, opts?: { all?: boolean }): Promise<number>;
 }
 
@@ -68,14 +68,14 @@ function normalizeFilter(filter: string | undefined): string {
     return String(filter || '').trim().toLowerCase();
 }
 
-function matchesFilter(entry: AgentConsoleCommandOutputHistoryEntry, needle: string): boolean {
+function matchesFilter(entry: AgentCommandOutputHistoryEntry, needle: string): boolean {
     if (!needle) {
         return true;
     }
     return entry.command.toLowerCase().includes(needle) || entry.text.toLowerCase().includes(needle);
 }
 
-function matchesSession(entry: AgentConsoleCommandOutputHistoryEntry, sessionId: string | undefined): boolean {
+function matchesSession(entry: AgentCommandOutputHistoryEntry, sessionId: string | undefined): boolean {
     if (!sessionId) {
         return true;
     }
@@ -92,7 +92,7 @@ function matchesSession(entry: AgentConsoleCommandOutputHistoryEntry, sessionId:
  * post-mutation persist) and otherwise inherit `list`/`get`/`append`/`clear`.
  */
 export abstract class AbstractCommandOutputStore implements CommandOutputStore {
-    protected entries: AgentConsoleCommandOutputHistoryEntry[] = [];
+    protected entries: AgentCommandOutputHistoryEntry[] = [];
 
     constructor(
         protected readonly cap: number = AGENT_CONSOLE_COMMAND_OUTPUT_HISTORY_CAP,
@@ -112,11 +112,11 @@ export abstract class AbstractCommandOutputStore implements CommandOutputStore {
         return { items, nextCursor, total };
     }
 
-    async get(id: string, sessionId?: string): Promise<AgentConsoleCommandOutputHistoryEntry | undefined> {
+    async get(id: string, sessionId?: string): Promise<AgentCommandOutputHistoryEntry | undefined> {
         return this.entries.find(entry => entry.id === id && matchesSession(entry, sessionId));
     }
 
-    async append(entry: AgentConsoleCommandOutputHistoryEntry): Promise<void> {
+    async append(entry: AgentCommandOutputHistoryEntry): Promise<void> {
         if (!entry || !entry.id) {
             return;
         }
@@ -178,7 +178,7 @@ export function shouldRedactCommandOutputKey(key: string): boolean {
  * entry before it leaves the gateway (write/read path). Replaces the
  * duplicated per-entry redaction previously inlined in `AppRpcServer`.
  */
-export function redactCommandOutputEntry(entry: AgentConsoleCommandOutputHistoryEntry): AgentConsoleCommandOutputHistoryEntry {
+export function redactCommandOutputEntry(entry: AgentCommandOutputHistoryEntry): AgentCommandOutputHistoryEntry {
     const text = redactCommandOutputSecret(entry.text);
     const command = redactCommandOutputSecret(entry.command);
     const argsSummary = entry.argsSummary != null ? redactCommandOutputSecret(entry.argsSummary) : entry.argsSummary;

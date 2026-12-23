@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { JSDOM } from 'jsdom';
 import { Suite, Test } from '@tsdi/unit';
-import { AgentWebShellComponent } from '../web/shell';
+import { WebShellComponent } from '../web/shell';
 import { syncWebShellChrome } from '../web/shell-tabs';
 
 function route(projectId: string, sessionId: string): string {
@@ -28,7 +28,7 @@ function createShell(initialUrl: string, sessions: Array<{ id: string; title: st
     };
     const consoleHost: any = { command: async () => true, hasConsole: false };
     const workspace: any = { search: async () => [] };
-    const shell = new AgentWebShellComponent(router, catalog, workspace, consoleHost, { baseUrl: 'http://rpc.local', workspace: 'test-workspace' } as any);
+    const shell = new WebShellComponent(router, catalog, workspace, consoleHost, { baseUrl: 'http://rpc.local', workspace: 'test-workspace' } as any);
     return { shell, router };
 }
 

@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { agentUiChinese, agentUiEnglish } from '../src/agent-ui.i18n';
-import { renderAgentConsoleMessageItems } from '../src';
+import { renderMessageItems } from '../src';
 
 function translateFrom(bundle: typeof agentUiEnglish) {
     return (key: string, params?: Record<string, any>) => {
@@ -43,7 +43,7 @@ export class TimelineHoverAffordanceTest {
     @Test('disclosure rows carry no instructional text')
     longEventRowHasNoInstructionText() {
         for (const translator of [zh, en]) {
-            const lines = renderAgentConsoleMessageItems([eventMessage(12)], {
+            const lines = renderMessageItems([eventMessage(12)], {
                 timelineMode: true,
                 translator,
                 messageDetailVisibleLines: 6
@@ -54,14 +54,14 @@ export class TimelineHoverAffordanceTest {
 
     @Test('short rows carry no toggle either')
     shortRowsStayQuiet() {
-        const lines = renderAgentConsoleMessageItems([{
+        const lines = renderMessageItems([{
             id: 'a1',
             role: 'assistant',
             content: 'plain answer',
             createdAt: 1
         } as any], { timelineMode: true, translator: zh })[0].lines;
         expect(lines[0].toggleContent).toBe('');
-        const shortEvent = renderAgentConsoleMessageItems([eventMessage(2)], {
+        const shortEvent = renderMessageItems([eventMessage(2)], {
             timelineMode: true,
             translator: zh,
             messageDetailVisibleLines: 6

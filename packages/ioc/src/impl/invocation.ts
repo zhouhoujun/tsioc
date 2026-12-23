@@ -352,7 +352,10 @@ export class DefaultInvocation<T = any,
 
     protected process(option?: TInj | InvokeOptions, resolveCtx?: RunContext) {
         const classRef = this.resolveInvokeClassRef(true);
-        const runnables = classRef.runnables.filter(r => !r.auto);
+        const runnables = (classRef?.runnables ?? []).filter(r => !r.auto);
+        if (!classRef) {
+            return;
+        }
         if (runnables && runnables.length) {
             const handler = composeHandlers(runnables.sort((a, b) => (a.order || 0) - (b.order || 0)).map(runnable => {
                 return (option) => this.invokeMethod(runnable.propertyKey, option, undefined, resolveCtx)

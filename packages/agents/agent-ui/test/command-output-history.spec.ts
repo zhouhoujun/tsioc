@@ -2,11 +2,11 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { FileAdapter } from '@tsdi/common';
 import {
-    AgentConsoleCommandOutputHistoryEntry,
+    AgentCommandOutputHistoryEntry,
     AGENT_CONSOLE_COMMAND_OUTPUT_DEFAULT_PAGE,
     redactCommandOutputSecret
-} from '../src/AgentConsoleCommandOutputHistory';
-import { BoundedFileCommandOutputStore } from '../src/AgentConsoleBoundedFileCommandOutputStore';
+} from '../src/CommandOutputHistory';
+import { BoundedFileCommandOutputStore } from '../src/BoundedFileCommandOutputStore';
 
 class FakeFileAdapter extends FileAdapter {
     isAbsolute(): boolean {
@@ -57,7 +57,7 @@ class FakeFileAdapter extends FileAdapter {
     }
 }
 
-function makeEntry(overrides: Partial<AgentConsoleCommandOutputHistoryEntry> = {}): AgentConsoleCommandOutputHistoryEntry {
+function makeEntry(overrides: Partial<AgentCommandOutputHistoryEntry> = {}): AgentCommandOutputHistoryEntry {
     return {
         id: `output-${Math.random().toString(36).slice(2)}`,
         command: '/status',
@@ -73,7 +73,7 @@ function makeStore(cap?: number): BoundedFileCommandOutputStore {
 }
 
 @Suite('Command output durable history')
-export class AgentConsoleCommandOutputHistoryTest {
+export class CommandOutputHistoryTest {
     @Test('durable store appends newest-first')
     async appendNewestFirst() {
         const store = makeStore();

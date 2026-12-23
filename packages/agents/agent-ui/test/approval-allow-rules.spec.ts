@@ -1,12 +1,12 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
-import { AgentConsoleApprovalsPanelComponent } from '../src/AgentConsoleApprovalPanel';
-import { runPermissionsCommand } from '../src/AgentConsolePolicyCommands';
-import { readProjectApprovalAllowRules, saveProjectApprovalAllowRules } from '../src/AgentConsoleApprovalAllowRules';
-import { restoreSettings } from '../src/AgentConsoleSettingsRuntime';
-import { sanitizeApprovalAllowRules } from '../src/AgentConsoleSettingsStore';
-import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
+import { ApprovalsPanelComponent } from '../src/ApprovalPanel';
+import { runPermissionsCommand } from '../src/PolicyCommands';
+import { readProjectApprovalAllowRules, saveProjectApprovalAllowRules } from '../src/ApprovalAllowRules';
+import { restoreSettings } from '../src/SettingsRuntime';
+import { sanitizeApprovalAllowRules } from '../src/SettingsStore';
+import { AgentSessionState } from '../src/AgentSessionState';
 
 function buildHost(rules: string[] = []) {
     let allowRules = [...rules];
@@ -26,7 +26,7 @@ function buildHost(rules: string[] = []) {
         },
         notify: (message: string) => notices.push(message),
         rpcRequestContext: () => ({}),
-        getSessionDelegationMode: async () => 'default',
+        getSessionAgentDelegationMode: async () => 'default',
         getSessionSandboxMode: async () => 'default',
         setSessionSandboxMode: async () => undefined,
         runPlanCommand: async () => undefined,
@@ -87,7 +87,7 @@ export class ApprovalAllowRulesTest {
 
     @Test('the approval panel project action targets the selected request')
     async panelAction() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const resolved: string[] = [];
         state.approvalAllowProjectAction = async (requestId: string) => { resolved.push(requestId); };
         state.pendingApprovals = [{
@@ -102,14 +102,14 @@ export class ApprovalAllowRulesTest {
             expiresAt: 2
         }];
         state.selectedApprovalId = 'approval-1';
-        const panel = new AgentConsoleApprovalsPanelComponent(state);
+        const panel = new ApprovalsPanelComponent(state);
         await panel.approveProjectSelected();
         expect(resolved).toEqual(['approval-1']);
     }
 
     @Test('`p` maps to the project action only inside the approval prompt')
     async projectKey() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         expect(state.focusLayers.resolveShortcutKey('p')).toEqual('p');
         state.setApprovalsFocused(true);
         expect(state.focusLayers.resolveShortcutKey('p')).toEqual('approve-project');

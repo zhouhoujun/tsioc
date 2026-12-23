@@ -2,11 +2,11 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import { TabBarComponent } from '@tsdi/components/ui/tab-bar';
-import { AgentConsoleSessionState } from '../src';
-import { AgentConsoleSessionTabsSource } from '../src/AgentConsoleSessionTabsSource';
+import { AgentSessionState } from '../src';
+import { SessionTabsSource } from '../src/SessionTabsSource';
 
-function seed(count: number, activeIndex: number, columns: number): AgentConsoleSessionTabsSource {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function seed(count: number, activeIndex: number, columns: number): SessionTabsSource {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.sessions = Array.from({ length: count }, (_value, index) => ({
         id: `session-${index}`,
         title: `session ${index}`,
@@ -18,7 +18,7 @@ function seed(count: number, activeIndex: number, columns: number): AgentConsole
     state.openSessionIds = state.sessions.map(session => session.id);
     state.sessionId = `session-${activeIndex}`;
     state.tabStripColumns = columns;
-    return new AgentConsoleSessionTabsSource(state);
+    return new SessionTabsSource(state);
 }
 
 @Suite('session tab strip window')
@@ -36,13 +36,13 @@ export class SessionTabWindowTest {
 
     @Test('forwards inline tab rename through the session action')
     renamesTab() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.sessions = [{ id: 'session-1', title: 'Old', workspace: '/tmp/ws', createdAt: 1, updatedAt: 1, current: true } as any];
         state.openSessionIds = ['session-1'];
         state.sessionId = 'session-1';
         const renames: Array<[string, string]> = [];
         state.sessionTabsAction = { rename: (id, title) => renames.push([id, title]) };
-        const source = new AgentConsoleSessionTabsSource(state);
+        const source = new SessionTabsSource(state);
         expect(source.renameLabel).toEqual('Rename tab');
         source.rename('session-1', 'New title');
         expect(renames).toEqual([['session-1', 'New title']]);

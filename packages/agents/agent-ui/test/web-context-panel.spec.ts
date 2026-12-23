@@ -5,15 +5,15 @@ import { Component } from '@tsdi/components';
 import { ComponentsModule } from '@tsdi/components';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DOCUMENT } from '@tsdi/common';
-import { AgentWebContextPanelComponent } from '../web/context-panel';
-import { buildAgentWebContextView, formatContextPercent, formatContextTokens } from '../web/context-panel-model';
-import { buildAgentWebContextBreakdown, buildAgentWebContextStats } from '../web/context-panel-stats';
-import { buildAgentWebContextRawMessages, buildAgentWebContextSystemPrompt, formatAgentWebRawMessageJson } from '../web/context-panel-messages';
-import { buildAgentWebContextAddedChartOptions, buildAgentWebContextBreakdownChartOptions, buildAgentWebContextMapChartOptions, buildAgentWebContextUsedChartOptions } from '../web/context-panel-options';
-import { resolveAgentWebContextTheme } from '../web/context-panel-theme';
-import { createAgentWebTranslator } from '../web/web-i18n';
-import { AgentWebWorkspaceService } from '../web-console/workspace-service';
-import { AGENT_WEB_CONFIG } from '../web-console/web-config';
+import { WebContextPanelComponent } from '../web/context-panel';
+import { buildWebContextView, formatContextPercent, formatContextTokens } from '../web/context-panel-model';
+import { buildWebContextBreakdown, buildWebContextStats } from '../web/context-panel-stats';
+import { buildWebContextRawMessages, buildWebContextSystemPrompt, formatWebRawMessageJson } from '../web/context-panel-messages';
+import { buildWebContextAddedChartOptions, buildWebContextBreakdownChartOptions, buildWebContextMapChartOptions, buildWebContextUsedChartOptions } from '../web/context-panel-options';
+import { resolveWebContextTheme } from '../web/context-panel-theme';
+import { createWebTranslator } from '../web/web-i18n';
+import { WebWorkspaceService } from '../web-console/workspace-service';
+import { WEB_CONFIG } from '../web-console/web-config';
 
 const DOM_GLOBAL_KEYS = [
     'window', 'document', 'navigator', 'MutationObserver', 'getComputedStyle',
@@ -74,7 +74,7 @@ function sampleState(): any {
 
 @Component({
     selector: 'context-panel-test-host',
-    imports: [AgentWebContextPanelComponent],
+    imports: [WebContextPanelComponent],
     template: `<agent-web-context-panel :state="state" workspacePath="/ws"></agent-web-context-panel>`
 })
 class ContextPanelTestHost {
@@ -85,7 +85,7 @@ class ContextPanelTestHost {
 export class WebContextPanelTest {
     @Test('projects token usage, cache hit, setup rows and growth history')
     contextModel() {
-        const view = buildAgentWebContextView(sampleState(), (key, fallback) => fallback, '# Project rules\n'.repeat(20));
+        const view = buildWebContextView(sampleState(), (key, fallback) => fallback, '# Project rules\n'.repeat(20));
         expect(view.usedTokens).toEqual(1000);
         expect(view.windowTokens).toEqual(4000);
         expect(view.usedPercent).toEqual(25);
@@ -136,7 +136,7 @@ export class WebContextPanelTest {
     @Test('falls back to estimated totals when the provider reported no prompt usage')
     modelFallback() {
         const state = { messages: [{ role: 'user', content: 'x'.repeat(400) }], modelContextWindow: 0 };
-        const view = buildAgentWebContextView(state, (_key, fallback) => fallback);
+        const view = buildWebContextView(state, (_key, fallback) => fallback);
         expect(view.usedTokens).toBeGreaterThan(0);
         expect(view.usedPercent).toEqual(0);
         expect(view.cacheHitPercent).toEqual(null);
@@ -153,7 +153,7 @@ export class WebContextPanelTest {
                 { role: 'assistant', content: 'a'.repeat(400), metadata: { usage: { promptTokens: 250 } }, createdAt: 3 }
             ]
         };
-        const view = buildAgentWebContextView(state, (_key, fallback) => fallback);
+        const view = buildWebContextView(state, (_key, fallback) => fallback);
         expect(view.compacted).toEqual(true);
         expect(view.usedTokens).toEqual(250);
         expect(view.usedPercent).toEqual(25);
@@ -169,24 +169,24 @@ export class WebContextPanelTest {
     @Test('reconciles tolerance/drift and exposes cache warnings and over-limit state')
     reconcileAndCacheWarnings() {
         const label = (_key: string, fallback: string) => fallback;
-        const tolerance = buildAgentWebContextView({
+        const tolerance = buildWebContextView({
             messages: [{ role: 'assistant', content: 'a'.repeat(420), metadata: { usage: { promptTokens: 102 } } }]
         }, label);
         expect(tolerance.reconcile.kind).toEqual('tolerance');
         expect(tolerance.categories.find(category => category.id === 'chat')?.tokens).toEqual(102);
-        const drift = buildAgentWebContextView({
+        const drift = buildWebContextView({
             messages: [{ role: 'assistant', content: 'a'.repeat(480), metadata: { usage: { promptTokens: 105 } } }]
         }, label);
         expect(drift.reconcile.kind).toEqual('drift');
         expect(drift.categories.find(category => category.id === 'chat')?.tokens).toEqual(105);
-        const mismatch = buildAgentWebContextView({
+        const mismatch = buildWebContextView({
             messages: [{ role: 'assistant', content: 'a'.repeat(600), metadata: { usage: { promptTokens: 100 } } }]
         }, label);
         expect(mismatch.reconcile.kind).toEqual('mismatch');
         expect(mismatch.reconcile.overPct).toEqual(50);
         expect(mismatch.categories.find(category => category.id === 'chat')?.tokens).toEqual(150);
 
-        const cache = buildAgentWebContextView({
+        const cache = buildWebContextView({
             modelContextWindow: 100,
             messages: [
                 { role: 'assistant', content: 'a', metadata: { usage: { promptTokens: 100, cachedPromptTokens: 0 } } },
@@ -210,7 +210,7 @@ export class WebContextPanelTest {
                 content: `message-${index}-${'x'.repeat(40)}`
             }))
         };
-        const component = new AgentWebContextPanelComponent(
+        const component = new WebContextPanelComponent(
             { locale: 'en', localeState: { locale: 'en' } } as any,
             { read: async () => ({ binary: true }) } as any
         );
@@ -230,8 +230,8 @@ export class WebContextPanelTest {
     @Test('projects opencode-style context stats and a reconciling role breakdown')
     opencodeStats() {
         const state = sampleState();
-        const view = buildAgentWebContextView(state, (_key, fallback) => fallback);
-        const stats = buildAgentWebContextStats(state, view);
+        const view = buildWebContextView(state, (_key, fallback) => fallback);
+        const stats = buildWebContextStats(state, view);
         expect(stats.session).toEqual('Context audit');
         expect(stats.messageCount).toEqual(6);
         expect(stats.userMessages).toEqual(2);
@@ -250,16 +250,16 @@ export class WebContextPanelTest {
         expect(stats.sessionCreated).toEqual(1700000000000);
         expect(stats.lastActivity).toEqual(2);
 
-        const zh = createAgentWebTranslator('zh-CN');
+        const zh = createWebTranslator('zh-CN');
         expect(zh.text('contextStatLimit')).toEqual('上下文限制');
         expect(zh.text('contextStatCacheTokens')).toEqual('缓存 token（读/写）');
         expect(zh.text('contextBreakdown')).toEqual('上下文拆分');
         expect(zh.text('contextBreakdownTool')).toEqual('工具调用');
 
-        const breakdown = buildAgentWebContextBreakdown(
+        const breakdown = buildWebContextBreakdown(
             state,
             view,
-            (key, fallback) => createAgentWebTranslator('en').text(key) || fallback
+            (key, fallback) => createWebTranslator('en').text(key) || fallback
         );
         const total = breakdown.reduce((sum, row) => sum + row.tokens, 0);
         expect(total).toEqual(view.usedTokens);
@@ -271,30 +271,30 @@ export class WebContextPanelTest {
         expect(breakdown.find(row => row.id === 'user')?.label).toEqual('User');
         expect(breakdown.find(row => row.id === 'tool')?.label).toEqual('Tool Calls');
         const fallbackState = { ...state, messages: [] };
-        const fallbackView = buildAgentWebContextView(fallbackState, (_key, fallback) => fallback);
-        const fallbackBreakdown = buildAgentWebContextBreakdown(fallbackState, fallbackView, (_key, fallback) => fallback);
+        const fallbackView = buildWebContextView(fallbackState, (_key, fallback) => fallback);
+        const fallbackBreakdown = buildWebContextBreakdown(fallbackState, fallbackView, (_key, fallback) => fallback);
         expect(fallbackBreakdown.reduce((sum, row) => sum + row.tokens, 0)).toEqual(fallbackView.usedTokens);
     }
 
     @Test('projects the latest system-role message and collapsible raw message rows')
     messagesProjection() {
         const state = sampleState();
-        const prompt = buildAgentWebContextSystemPrompt(state);
+        const prompt = buildWebContextSystemPrompt(state);
         expect(prompt?.text).toEqual('You are a careful coding agent.');
         expect(prompt?.id).toEqual('sys-1');
         expect(prompt?.createdAt).toEqual(6);
-        expect(buildAgentWebContextSystemPrompt({ messages: [{ role: 'system', content: '   ' }] })).toEqual(null);
+        expect(buildWebContextSystemPrompt({ messages: [{ role: 'system', content: '   ' }] })).toEqual(null);
         const empty = { messages: [{ id: 'u1', role: 'user', content: 'hello', createdAt: 10 }] };
-        expect(buildAgentWebContextSystemPrompt(empty)).toEqual(null);
-        const rows = buildAgentWebContextRawMessages(state);
+        expect(buildWebContextSystemPrompt(empty)).toEqual(null);
+        const rows = buildWebContextRawMessages(state);
         expect(rows.length).toEqual(6);
         expect(rows[0].kind).toEqual('user');
         expect(rows[0].createdAt).toEqual(1);
         expect(rows[5].kind).toEqual('system');
         expect(rows[5].id).toEqual('sys-1');
-        expect(formatAgentWebRawMessageJson(rows[5].message)).toContain('"role": "system"');
-        expect(formatAgentWebRawMessageJson(rows[5].message)).toContain('"id": "sys-1"');
-        const duplicateIds = buildAgentWebContextRawMessages({
+        expect(formatWebRawMessageJson(rows[5].message)).toContain('"role": "system"');
+        expect(formatWebRawMessageJson(rows[5].message)).toContain('"id": "sys-1"');
+        const duplicateIds = buildWebContextRawMessages({
             messages: [
                 { id: 'dup', role: 'user', content: 'a' },
                 { id: 'dup', role: 'user', content: 'b' },
@@ -308,13 +308,13 @@ export class WebContextPanelTest {
     @Test('builds the proportional context map and the 85% auto-compact threshold marker')
     chartOptions() {
         const state = sampleState();
-        const view = buildAgentWebContextView(state, (_key, fallback) => fallback);
+        const view = buildWebContextView(state, (_key, fallback) => fallback);
         const rows = [
             ...view.categories.map(item => ({ id: item.id, label: item.label, tokens: item.tokens, color: item.color })),
             ...view.setupRows.map(row => ({ id: row.id, label: row.label, tokens: row.tokens, color: row.color }))
         ];
-        const theme = resolveAgentWebContextTheme({ themeName: 'dark' });
-        const used = buildAgentWebContextUsedChartOptions(view, rows.map(row => ({ id: row.id, name: row.label, value: row.tokens, color: row.color })), { theme, selectedId: 'shell' });
+        const theme = resolveWebContextTheme({ themeName: 'dark' });
+        const used = buildWebContextUsedChartOptions(view, rows.map(row => ({ id: row.id, name: row.label, value: row.tokens, color: row.color })), { theme, selectedId: 'shell' });
         expect(used.xAxis.max).toEqual(4000);
         expect(used.series[0].markLine.data[0].xAxis).toEqual(3400);
         expect(used.series[0].markLine.label.formatter).toEqual('85%');
@@ -326,7 +326,7 @@ export class WebContextPanelTest {
         expect(shellSeries.data[0].categoryId).toEqual('shell');
         expect(shellSeries.itemStyle.opacity).toEqual(1);
         expect(filesSeries.itemStyle.opacity).toBeLessThan(0.5);
-        const map = buildAgentWebContextMapChartOptions(rows, { theme, selectedId: 'shell' });
+        const map = buildWebContextMapChartOptions(rows, { theme, selectedId: 'shell' });
         expect(map.series[0].type).toEqual('treemap');
         expect(map.series[0].breadcrumb.show).toEqual(false);
         expect(map.series[0].data.length).toEqual(rows.length);
@@ -334,23 +334,23 @@ export class WebContextPanelTest {
         expect(map.series[0].data.find((item: any) => item.categoryId === 'shell').itemStyle.opacity).toEqual(1);
         expect(map.series[0].data.find((item: any) => item.categoryId === 'files').itemStyle.opacity).toBeLessThan(0.5);
         expect(map.tooltip.appendTo).toEqual('body');
-        const breakdown = buildAgentWebContextBreakdown(state, view, (_key, fallback) => fallback);
-        const pie = buildAgentWebContextBreakdownChartOptions(breakdown, { theme, selectedId: 'user' });
+        const breakdown = buildWebContextBreakdown(state, view, (_key, fallback) => fallback);
+        const pie = buildWebContextBreakdownChartOptions(breakdown, { theme, selectedId: 'user' });
         expect(pie.series[0].type).toEqual('pie');
         expect(pie.series[0].data.find((item: any) => item.categoryId === 'user').itemStyle.opacity).toEqual(1);
         expect(pie.series[0].data.find((item: any) => item.categoryId === 'assistant').itemStyle.opacity).toBeLessThan(0.5);
-        const added = buildAgentWebContextAddedChartOptions(view, 'cache', { theme });
+        const added = buildWebContextAddedChartOptions(view, 'cache', { theme });
         expect(added.yAxis.max).toEqual(100);
         expect(added.tooltip.appendTo).toEqual('body');
-        expect(buildAgentWebContextMapChartOptions([]).series[0].data).toEqual([]);
+        expect(buildWebContextMapChartOptions([]).series[0].data).toEqual([]);
     }
 
     @Test('resolves theme-aware context palettes and colors temporal bars by primary category')
     themePalette() {
-        const dark = resolveAgentWebContextTheme({ themeName: 'dark' });
-        const light = resolveAgentWebContextTheme({ themeName: 'light' });
-        const solarized = resolveAgentWebContextTheme({ themeName: 'solarized' });
-        const highContrast = resolveAgentWebContextTheme({ themeName: 'high-contrast' });
+        const dark = resolveWebContextTheme({ themeName: 'dark' });
+        const light = resolveWebContextTheme({ themeName: 'light' });
+        const solarized = resolveWebContextTheme({ themeName: 'solarized' });
+        const highContrast = resolveWebContextTheme({ themeName: 'high-contrast' });
         expect(dark.dark).toEqual(true);
         expect(light.dark).toEqual(false);
         expect(dark.categoryColors.shell).not.toEqual(light.categoryColors.shell);
@@ -366,12 +366,12 @@ export class WebContextPanelTest {
                 { role: 'assistant', content: '', metadata: { usage: { promptTokens: 400 } } }
             ]
         };
-        const view = buildAgentWebContextView(state, (_key, fallback) => fallback, '', '', {
+        const view = buildWebContextView(state, (_key, fallback) => fallback, '', '', {
             categoryColors: light.categoryColors
         });
         expect(view.categories.find(item => item.id === 'shell')?.color).toEqual(light.categoryColors.shell);
         expect(view.history.map(point => point.primaryCategory)).toEqual(['chat', 'shell']);
-        const added = buildAgentWebContextAddedChartOptions(view, 'added', { theme: light, selectedId: 'shell' });
+        const added = buildWebContextAddedChartOptions(view, 'added', { theme: light, selectedId: 'shell' });
         const bars = added.series[0].data;
         const matches = bars.filter((item: any) => item.categoryId === 'shell');
         const others = bars.filter((item: any) => item.categoryId !== 'shell');
@@ -387,7 +387,7 @@ export class WebContextPanelTest {
         html.style.setProperty('--agent-web-bg', '#001122');
         html.style.setProperty('--agent-web-panel-raised', '#07131a');
         html.style.setProperty('--agent-web-text', '#ddeeff');
-        const custom = resolveAgentWebContextTheme({ document: dom.window.document });
+        const custom = resolveWebContextTheme({ document: dom.window.document });
         expect(custom.name).toEqual('ocean');
         expect(custom.bg).toEqual('#001122');
         expect(custom.text).toEqual('#ddeeff');
@@ -415,8 +415,8 @@ export class WebContextPanelTest {
             deps: [ComponentsModule, HtmlTemplateModule],
             providers: [
                 { provide: DOCUMENT, useValue: dom.window.document },
-                { provide: AgentWebWorkspaceService, useValue: workspace },
-                { provide: AGENT_WEB_CONFIG, useValue: { locale: 'en', localeState: { locale: 'en' } } }
+                { provide: WebWorkspaceService, useValue: workspace },
+                { provide: WEB_CONFIG, useValue: { locale: 'en', localeState: { locale: 'en' } } }
             ]
         });
         try {

@@ -5,13 +5,13 @@ import { ComponentsModule } from '@tsdi/components';
 import { TuiTemplateModule } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
 import {
-    AgentConsoleMessageRendererRegistry,
-    AgentConsoleSessionState,
-    AgentConsoleThoughtTemplate,
+    MessageRendererRegistry,
+    AgentSessionState,
+    ThoughtTemplate,
     AgentUiModule,
-    projectAgentConsoleExecutionMainline,
-    renderAgentConsoleMessageItem,
-    renderAgentConsoleMessageItems
+    projectExecutionMainline,
+    renderMessageItem,
+    renderMessageItems
 } from '../src';
 
 function message(id: string, role: string, content: string, metadata: Record<string, any> = {}): any {
@@ -21,14 +21,14 @@ function message(id: string, role: string, content: string, metadata: Record<str
 @Suite('P311 semantic renderer grammar')
 export class SemanticRendererSuite {
     private ctx!: ApplicationContext;
-    private registry!: AgentConsoleMessageRendererRegistry;
+    private registry!: MessageRendererRegistry;
 
     @Before()
     async setup() {
         this.ctx = await Application.run(AgentModule, {
             deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
         });
-        this.registry = this.ctx.get(AgentConsoleMessageRendererRegistry);
+        this.registry = this.ctx.get(MessageRendererRegistry);
     }
 
     @After()
@@ -44,7 +44,7 @@ export class SemanticRendererSuite {
             [message('e', 'assistant', '失败', { error: true }), 'diagnostic', 'error']
         ];
         for (const [input, family, kind] of cases as any[]) {
-            const rendered = renderAgentConsoleMessageItem(input, { rendererRegistry: this.registry });
+            const rendered = renderMessageItem(input, { rendererRegistry: this.registry });
             expect(rendered.semanticFamily).toEqual(family);
             expect(rendered.semanticKind).toEqual(kind);
             expect(rendered.lines[0].semanticFamily).toEqual(family);
@@ -53,7 +53,7 @@ export class SemanticRendererSuite {
 
     @Test('ARIA derives semantic title status meta and CJK body from the presenter')
     semanticAria() {
-        const rendered = renderAgentConsoleMessageItem(
+        const rendered = renderMessageItem(
             message('q', 'assistant', '是否发布到生产环境？', { uiKind: 'question', status: 'pending' }),
             { rendererRegistry: this.registry, showTimestamps: true }
         );
@@ -68,7 +68,7 @@ export class SemanticRendererSuite {
             message('u', 'user', 'request'),
             message('a', 'assistant', 'answer'),
             message('e', 'assistant', 'failure', { error: true })
-        ].map(input => renderAgentConsoleMessageItem(input, { rendererRegistry: this.registry }));
+        ].map(input => renderMessageItem(input, { rendererRegistry: this.registry }));
         rendered.forEach(item => {
             expect(item.itemStyle['box-sizing']).toEqual('border-box');
             expect(item.itemStyle['border-left']).toBeUndefined();
@@ -86,7 +86,7 @@ export class SemanticRendererSuite {
             message('e', 'assistant', 'failed', { error: true })
         ];
         const [answer, thought, plan, question, error] = inputs.map(input =>
-            renderAgentConsoleMessageItem(input, { rendererRegistry: this.registry }));
+            renderMessageItem(input, { rendererRegistry: this.registry }));
         expect(answer.lines[0].role).toEqual('');
         expect(answer.itemStyle['border-left']).toBeUndefined();
         expect(answer.spacerBefore).toEqual(true);
@@ -101,7 +101,7 @@ export class SemanticRendererSuite {
 
     @Test('reasoning rows use opencode disclosure glyph')
     thoughtGlyph() {
-        const thought = renderAgentConsoleMessageItem({
+        const thought = renderMessageItem({
             id: 'thought-glyph', role: 'assistant', content: 'inspect',
             createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'reasoning', status: 'success', durationMs: 12 }
@@ -112,9 +112,9 @@ export class SemanticRendererSuite {
 
     @Test('settled reasoning collapses to one row and expands on click')
     thoughtCollapse() {
-        const state = this.ctx.get(AgentConsoleSessionState);
+        const state = this.ctx.get(AgentSessionState);
         state.markdownContentWidth = 98;
-        const projected = projectAgentConsoleExecutionMainline([
+        const projected = projectExecutionMainline([
             message('u1', 'user', '修复恢复索引'),
             message('r1', 'assistant', [
                 `第一行推理：${'确认恢复索引的写入路径与权限边界，并检查失败分支。'.repeat(3)}`,
@@ -124,11 +124,11 @@ export class SemanticRendererSuite {
                 uiKind: 'event', uiEventType: 'reasoning', status: 'success', durationMs: 1234
             })
         ]);
-        const rendered = renderAgentConsoleMessageItem(projected[1], {
+        const rendered = renderMessageItem(projected[1], {
             rendererRegistry: this.registry,
             markdownContentWidth: 98
         });
-        const template = new AgentConsoleThoughtTemplate();
+        const template = new ThoughtTemplate();
         template.item = rendered;
         template.state = state;
 
@@ -152,19 +152,19 @@ export class SemanticRendererSuite {
 
     @Test('collapsed single-line reasoning keeps the preview and the duration')
     thoughtSingleLine() {
-        const state = this.ctx.get(AgentConsoleSessionState);
+        const state = this.ctx.get(AgentSessionState);
         state.markdownContentWidth = 98;
-        const projected = projectAgentConsoleExecutionMainline([
+        const projected = projectExecutionMainline([
             message('u1', 'user', '解释递归'),
             message('r1', 'assistant', `The user asks: ${'explain recursion with a base case. '.repeat(8)}`, {
                 uiKind: 'event', uiEventType: 'reasoning', status: 'success', durationMs: 1800
             })
         ]);
-        const rendered = renderAgentConsoleMessageItem(projected[1], {
+        const rendered = renderMessageItem(projected[1], {
             rendererRegistry: this.registry,
             markdownContentWidth: 98
         });
-        const template = new AgentConsoleThoughtTemplate();
+        const template = new ThoughtTemplate();
         template.item = rendered;
         template.state = state;
         const collapsed = template.lines;
@@ -177,7 +177,7 @@ export class SemanticRendererSuite {
 
     @Test('empty reasoning content falls back to metadata reasoning text')
     thoughtMetadataFallback() {
-        const rendered = renderAgentConsoleMessageItem({
+        const rendered = renderMessageItem({
             id: 'reasoning-fallback', role: 'assistant', content: '', createdAt: 1,
             metadata: {
                 uiKind: 'event', uiEventType: 'reasoning', status: 'success', durationMs: 1800,
@@ -189,7 +189,7 @@ export class SemanticRendererSuite {
 
     @Test('user turn and first response are separated while execution remains compact')
     conversationSpacing() {
-        const rendered = renderAgentConsoleMessageItems([
+        const rendered = renderMessageItems([
             message('u', 'user', '今天天气怎么样，详细说明'),
             message('t', 'assistant', 'agent.tool.weather completed', { uiKind: 'event', uiEventType: 'tool_completed' }),
             message('r', 'assistant', 'Checking the forecast', { uiKind: 'event', uiEventType: 'reasoning' })

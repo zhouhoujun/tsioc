@@ -4,8 +4,8 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { TuiRenderer, TuiTerminalSurface, TuiTemplateModule } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
-import { AgentConsoleMessagesPanelComponent } from '../src/AgentConsoleMessageListPanels';
+import { AgentComponent, AgentUiModule } from '../src';
+import { MessagesPanelComponent } from '../src/MessageListPanels';
 
 async function settle(times = 64): Promise<void> {
     for (let index = 0; index < times; index++) {
@@ -23,20 +23,20 @@ function messages(count: number, prefix = 'm'): any[] {
 }
 
 @Suite('agent console transcript window')
-export class AgentConsoleTranscriptWindowTest {
+export class TranscriptWindowTest {
     ctx!: ApplicationContext;
-    ref!: ComponentRef<AgentConsoleComponent>;
+    ref!: ComponentRef<AgentComponent>;
     instance!: any;
     state!: any;
     surface!: TuiTerminalSurface;
-    panel!: AgentConsoleMessagesPanelComponent;
+    panel!: MessagesPanelComponent;
 
     @Before()
     async init() {
         this.ctx = await Application.run(AgentModule, {
             deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
         });
-        this.ref = this.ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: this.ctx });
+        this.ref = this.ctx.get(ComponentFactory).create(AgentComponent, { injector: this.ctx });
         await this.ref.render();
         this.instance = this.ref.instance;
         this.state = this.instance.sessionState;
@@ -69,7 +69,7 @@ export class AgentConsoleTranscriptWindowTest {
         };
         this.state.setMessages(messages(120));
         await settle();
-        this.panel = (this.ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>).instance;
+        this.panel = (this.ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>).instance;
     }
 
     @After()

@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { handleBrowserGlobalKeyInputView, handleGlobalKeyInputView } from '../src/AgentConsoleGlobalKeyInputController';
+import { handleBrowserGlobalKeyInputView, handleGlobalKeyInputView } from '../src/GlobalKeyInputController';
 
 function hostWith(options: { running: boolean; menu: boolean; approval?: boolean }): { host: any; interrupts: () => number } {
     let interrupts = 0;

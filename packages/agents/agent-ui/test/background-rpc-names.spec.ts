@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionService } from '../src';
+import { SessionService } from '../src';
 
 /**
  * The gateway registers `background_task.list|get|cancel`, but the console
@@ -19,7 +19,7 @@ export class BackgroundRpcNamesTest {
                 return method.endsWith('.list') ? { items: [], hasMore: false } : { cancelled: [] };
             }
         };
-        const service = new AgentConsoleSessionService(rpc, null);
+        const service = new SessionService(rpc, null);
         await service.listAllBackgroundTasks({ delegationRoot: 'root' });
         await service.cancelBackgroundTasks(['t1']);
         expect(calls).toEqual(['background_task.list', 'background_task.cancel']);

@@ -5,17 +5,17 @@ import {
     transcriptVirtualShiftMessages,
     transcriptVirtualWindowMessages,
     virtualWindowStart,
-    type AgentConsoleSessionState
+    type AgentSessionState
 } from '@tsdi/agent-ui';
 
-export interface AgentConsoleWebTranscriptWindowHost {
-    state: AgentConsoleSessionState;
+export interface WebTranscriptWindowHost {
+    state: AgentSessionState;
     follower(): DomTranscriptFollower | null;
     /** Load the next older server page (only once the window reaches row 0). */
     requestOlderMessages(): void;
 }
 
-export interface AgentConsoleWebTranscriptWindow {
+export interface WebTranscriptWindow {
     /** DOM top reached: shift the window first, page only at the oldest row. */
     onReachTop(): void;
     /** DOM bottom reached: extend the window when more messages exist below. */
@@ -35,9 +35,9 @@ export interface AgentConsoleWebTranscriptWindow {
  * the newest message: the DOM's bottom edge is then only the window bottom, and
  * treating it as the transcript bottom would clamp the window again.
  */
-export function createAgentConsoleWebTranscriptWindow(
-    host: AgentConsoleWebTranscriptWindowHost
-): AgentConsoleWebTranscriptWindow {
+export function createWebTranscriptWindow(
+    host: WebTranscriptWindowHost
+): WebTranscriptWindow {
     const shift = (delta: number): boolean => {
         const { state } = host;
         if (!isVirtualTranscriptActive(state)) {

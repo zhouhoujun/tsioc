@@ -2,13 +2,13 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { createInjector, Injector, Type } from '@tsdi/ioc';
 import { Renderer } from '@tsdi/components';
-import { AgentConsoleMessageOutletDirective } from '../src/AgentConsoleMessageOutlet';
+import { MessageOutletDirective } from '../src/MessageOutlet';
 
 /**
  * Regression coverage for the second-turn fatal error
  * `NodeInjector has already been destroyed.`
  *
- * `AgentConsoleMessageOutletDirective` caches the `ComponentRef` it creates. A
+ * `MessageOutletDirective` caches the `ComponentRef` it creates. A
  * `ComponentRef` is bound to its own `NodeInjector` lifetime (see
  * `ComponentRefImpl`: `context.onDestroy(this)`), and `NodeInjector.detachNodes`
  * destroys a component's host view while the outlet keeps holding the reference.
@@ -71,10 +71,10 @@ class FakeViewContainer {
     }
 }
 
-function createOutlet(): { outlet: AgentConsoleMessageOutletDirective; container: FakeViewContainer } {
+function createOutlet(): { outlet: MessageOutletDirective; container: FakeViewContainer } {
     const injector = createInjector([{ provide: Renderer, useValue: {} }]);
     const container = new FakeViewContainer(injector);
-    const outlet = new AgentConsoleMessageOutletDirective(
+    const outlet = new MessageOutletDirective(
         container as never,
         {} as never
     );

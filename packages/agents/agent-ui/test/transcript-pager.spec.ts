@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { handleTranscriptPagerInputView } from '../src/AgentConsoleTerminalInputController';
+import { handleTranscriptPagerInputView } from '../src/TerminalInputController';
 
 @Suite('transcript pager input routing')
 export class TranscriptPagerInputTest {

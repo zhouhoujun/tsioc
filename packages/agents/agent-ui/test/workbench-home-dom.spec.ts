@@ -5,11 +5,11 @@ import { ComponentsModule } from '@tsdi/components';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DOCUMENT } from '@tsdi/common';
 import { Router } from '@tsdi/components/router';
-import { AgentWebHomePageComponent } from '../web/pages/home.page';
-import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
-import { AgentWebWorkspaceService } from '../web-console/workspace-service';
-import { AGENT_WEB_CONFIG } from '../web-console/web-config';
-import { AGENT_DIRECTORY_BROWSER } from '../src/AgentDirectoryBrowser';
+import { WebHomePageComponent } from '../web/pages/home.page';
+import { WebSessionCatalogService } from '../web-console/session-catalog';
+import { WebWorkspaceService } from '../web-console/workspace-service';
+import { WEB_CONFIG } from '../web-console/web-config';
+import { DIRECTORY_BROWSER } from '../src/DirectoryBrowser';
 
 @Suite('workbench home DOM')
 export class WorkbenchHomeDomTest {
@@ -24,12 +24,12 @@ export class WorkbenchHomeDomTest {
             { id: 'two', title: 'Beta', projectId: '/second', lastActiveAt: Date.now(), pinned: false, archived: false }
         ];
         const pinned: Array<[string, boolean]> = [];
-        const ctx = await Application.run(AgentWebHomePageComponent, {
+        const ctx = await Application.run(WebHomePageComponent, {
             deps: [ComponentsModule, HtmlTemplateModule],
             providers: [
                 { provide: DOCUMENT, useValue: dom.window.document },
                 { provide: Router, useValue: { navigateByUrl: async (url: string) => { routes.push(url); } } },
-                { provide: AgentWebSessionCatalogService, useValue: {
+                { provide: WebSessionCatalogService, useValue: {
                     list: async () => sessions,
                     route: (project: string, id: string) => `${project}/${id}`,
                     create: async () => sessions[0],
@@ -37,12 +37,12 @@ export class WorkbenchHomeDomTest {
                     setArchived: async () => undefined,
                     setTitle: async () => undefined
                 } },
-                { provide: AGENT_WEB_CONFIG, useValue: { localeState } },
-                { provide: AGENT_DIRECTORY_BROWSER, useValue: { roots: async () => [], browse: async () => ({ root: '', path: '', entries: [] }), addRoot: async () => [], removeRoot: async () => [] } }
+                { provide: WEB_CONFIG, useValue: { localeState } },
+                { provide: DIRECTORY_BROWSER, useValue: { roots: async () => [], browse: async () => ({ root: '', path: '', entries: [] }), addRoot: async () => [], removeRoot: async () => [] } }
             ]
         });
         try {
-            const ref = ctx.runners.getRef(AgentWebHomePageComponent) as any;
+            const ref = ctx.runners.getRef(WebHomePageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
             await settle();
@@ -142,12 +142,12 @@ export class WorkbenchHomeDomTest {
             { id: 'one', title: 'Alpha', projectId: 'workspace:/first', workspace: '/first', lastActiveAt: Date.now(), pinned: false, archived: false },
             { id: 'two', title: 'Beta', projectId: 'workspace:/second', workspace: '/second', lastActiveAt: Date.now() - 1000, pinned: false, archived: false }
         ];
-        const ctx = await Application.run(AgentWebHomePageComponent, {
+        const ctx = await Application.run(WebHomePageComponent, {
             deps: [ComponentsModule, HtmlTemplateModule],
             providers: [
                 { provide: DOCUMENT, useValue: dom.window.document },
                 { provide: Router, useValue: { navigateByUrl: async (url: string) => { routes.push(url); } } },
-                { provide: AgentWebSessionCatalogService, useValue: {
+                { provide: WebSessionCatalogService, useValue: {
                     list: async () => sessions,
                     route: (project: string, id: string) => `${project}/${id}`,
                     create: async (workspace?: string) => {
@@ -158,11 +158,11 @@ export class WorkbenchHomeDomTest {
                     setArchived: async () => undefined,
                     setTitle: async () => undefined
                 } },
-                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+                { provide: WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
             ]
         });
         try {
-            const ref = ctx.runners.getRef(AgentWebHomePageComponent) as any;
+            const ref = ctx.runners.getRef(WebHomePageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
             await settle();
@@ -201,12 +201,12 @@ export class WorkbenchHomeDomTest {
             { id: 'one', title: 'Alpha', projectId: '/first', lastActiveAt: Date.now(), pinned: false, archived: false },
             { id: 'two', title: 'Beta', projectId: '/second', lastActiveAt: Date.now() - 1000, pinned: false, archived: false }
         ];
-        const ctx = await Application.run(AgentWebHomePageComponent, {
+        const ctx = await Application.run(WebHomePageComponent, {
             deps: [ComponentsModule, HtmlTemplateModule],
             providers: [
                 { provide: DOCUMENT, useValue: dom.window.document },
                 { provide: Router, useValue: { navigateByUrl: async (url: string) => { routes.push(url); } } },
-                { provide: AgentWebSessionCatalogService, useValue: {
+                { provide: WebSessionCatalogService, useValue: {
                     list: async () => sessions,
                     route: (project: string, id: string) => `${project}/${id}`,
                     create: async () => sessions[0],
@@ -215,11 +215,11 @@ export class WorkbenchHomeDomTest {
                     setTitle: async () => undefined,
                     pendingApprovals: async () => [{ id: 'req-1', sessionId: 'two', toolName: 'terminal', summary: 'run ls' }]
                 } },
-                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+                { provide: WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
             ]
         });
         try {
-            const ref = ctx.runners.getRef(AgentWebHomePageComponent) as any;
+            const ref = ctx.runners.getRef(WebHomePageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
             await settle();
@@ -248,12 +248,12 @@ export class WorkbenchHomeDomTest {
             { id: 'two', title: 'Beta', projectId: 'workspace:/second', workspace: '/second', lastActiveAt: Date.now() - 1000, pinned: false, archived: false }
         ];
         const requests: string[] = [];
-        const ctx = await Application.run(AgentWebHomePageComponent, {
+        const ctx = await Application.run(WebHomePageComponent, {
             deps: [ComponentsModule, HtmlTemplateModule],
             providers: [
                 { provide: DOCUMENT, useValue: dom.window.document },
                 { provide: Router, useValue: { navigateByUrl: async () => undefined } },
-                { provide: AgentWebSessionCatalogService, useValue: {
+                { provide: WebSessionCatalogService, useValue: {
                     list: async () => sessions,
                     route: (project: string, id: string) => `${project}/${id}`,
                     create: async () => sessions[0],
@@ -261,7 +261,7 @@ export class WorkbenchHomeDomTest {
                     setArchived: async () => undefined,
                     setTitle: async () => undefined
                 } },
-                { provide: AgentWebWorkspaceService, useValue: {
+                { provide: WebWorkspaceService, useValue: {
                     projectMetadata: async (workspace: string) => {
                         requests.push(workspace);
                         if (workspace === '/first') {
@@ -270,11 +270,11 @@ export class WorkbenchHomeDomTest {
                         return { name: 'Beta Renamed', color: '#abcdef', icon: '★' };
                     }
                 } },
-                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+                { provide: WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
             ]
         });
         try {
-            const ref = ctx.runners.getRef(AgentWebHomePageComponent) as any;
+            const ref = ctx.runners.getRef(WebHomePageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
             await settle();
@@ -323,12 +323,12 @@ export class WorkbenchHomeDomTest {
         const previousWindow = (globalThis as any).window;
         (globalThis as any).document = dom.window.document;
         (globalThis as any).window = dom.window;
-        const ctx = await Application.run(AgentWebHomePageComponent, {
+        const ctx = await Application.run(WebHomePageComponent, {
             deps: [ComponentsModule, HtmlTemplateModule],
             providers: [
                 { provide: DOCUMENT, useValue: dom.window.document },
                 { provide: Router, useValue: { navigateByUrl: async () => undefined } },
-                { provide: AgentWebSessionCatalogService, useValue: {
+                { provide: WebSessionCatalogService, useValue: {
                     list: async () => { calls += 1; return sessions.map(session => ({ ...session })); },
                     route: (project: string, id: string) => `${project}/${id}`,
                     create: async () => sessions[0],
@@ -336,11 +336,11 @@ export class WorkbenchHomeDomTest {
                     setArchived: async () => undefined,
                     setTitle: async () => undefined
                 } },
-                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+                { provide: WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
             ]
         });
         try {
-            const ref = ctx.runners.getRef(AgentWebHomePageComponent) as any;
+            const ref = ctx.runners.getRef(WebHomePageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
             await settle();
@@ -367,12 +367,12 @@ export class WorkbenchHomeDomTest {
         const sessions = [
             { id: 'one', title: 'Alpha', projectId: '/first', lastActiveAt: Date.now(), pinned: false, archived: false }
         ];
-        const ctx = await Application.run(AgentWebHomePageComponent, {
+        const ctx = await Application.run(WebHomePageComponent, {
             deps: [ComponentsModule, HtmlTemplateModule],
             providers: [
                 { provide: DOCUMENT, useValue: dom.window.document },
                 { provide: Router, useValue: { navigateByUrl: async () => undefined } },
-                { provide: AgentWebSessionCatalogService, useValue: {
+                { provide: WebSessionCatalogService, useValue: {
                     list: async () => sessions,
                     route: (project: string, id: string) => `${project}/${id}`,
                     create: async () => sessions[0],
@@ -380,11 +380,11 @@ export class WorkbenchHomeDomTest {
                     setArchived: async () => undefined,
                     setTitle: async () => undefined
                 } },
-                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+                { provide: WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
             ]
         });
         try {
-            const ref = ctx.runners.getRef(AgentWebHomePageComponent) as any;
+            const ref = ctx.runners.getRef(WebHomePageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
             await settle();
@@ -412,12 +412,12 @@ export class WorkbenchHomeDomTest {
         const sessions = [
             { id: 'one', title: 'Alpha', projectId: 'workspace:/tmp/ws', lastActiveAt: Date.now(), pinned: false, archived: false }
         ];
-        const ctx = await Application.run(AgentWebHomePageComponent, {
+        const ctx = await Application.run(WebHomePageComponent, {
             deps: [ComponentsModule, HtmlTemplateModule],
             providers: [
                 { provide: DOCUMENT, useValue: dom.window.document },
                 { provide: Router, useValue: { navigateByUrl: async () => undefined } },
-                { provide: AgentWebSessionCatalogService, useValue: {
+                { provide: WebSessionCatalogService, useValue: {
                     list: async () => sessions,
                     route: (project: string, id: string) => `${project}/${id}`,
                     create: async () => sessions[0],
@@ -425,11 +425,11 @@ export class WorkbenchHomeDomTest {
                     setArchived: async () => undefined,
                     setTitle: async () => undefined
                 } },
-                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+                { provide: WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
             ]
         });
         try {
-            const ref = ctx.runners.getRef(AgentWebHomePageComponent) as any;
+            const ref = ctx.runners.getRef(WebHomePageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
             await settle();
@@ -453,12 +453,12 @@ export class WorkbenchHomeDomTest {
         const sessions = [
             { id: 'chat1234567890', title: '', projectId: '/app', lastActiveAt: Date.now(), pinned: false, archived: false }
         ];
-        const ctx = await Application.run(AgentWebHomePageComponent, {
+        const ctx = await Application.run(WebHomePageComponent, {
             deps: [ComponentsModule, HtmlTemplateModule],
             providers: [
                 { provide: DOCUMENT, useValue: dom.window.document },
                 { provide: Router, useValue: { navigateByUrl: async () => undefined } },
-                { provide: AgentWebSessionCatalogService, useValue: {
+                { provide: WebSessionCatalogService, useValue: {
                     list: async () => sessions,
                     route: (project: string, id: string) => `${project}/${id}`,
                     create: async () => sessions[0],
@@ -466,11 +466,11 @@ export class WorkbenchHomeDomTest {
                     setArchived: async () => undefined,
                     setTitle: async () => undefined
                 } },
-                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+                { provide: WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
             ]
         });
         try {
-            const ref = ctx.runners.getRef(AgentWebHomePageComponent) as any;
+            const ref = ctx.runners.getRef(WebHomePageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
             await settle();
@@ -493,12 +493,12 @@ export class WorkbenchHomeDomTest {
             { id: 'two', title: 'Beta', projectId: 'workspace:/second', workspace: '/second', lastActiveAt: Date.now() - 1000000, pinned: false, archived: false }
         ];
         const requests: string[] = [];
-        const ctx = await Application.run(AgentWebHomePageComponent, {
+        const ctx = await Application.run(WebHomePageComponent, {
             deps: [ComponentsModule, HtmlTemplateModule],
             providers: [
                 { provide: DOCUMENT, useValue: dom.window.document },
                 { provide: Router, useValue: { navigateByUrl: async () => undefined } },
-                { provide: AgentWebSessionCatalogService, useValue: {
+                { provide: WebSessionCatalogService, useValue: {
                     list: async () => sessions,
                     route: (project: string, id: string) => `${project}/${id}`,
                     create: async () => sessions[0],
@@ -506,7 +506,7 @@ export class WorkbenchHomeDomTest {
                     setArchived: async () => undefined,
                     setTitle: async () => undefined
                 } },
-                { provide: AgentWebWorkspaceService, useValue: {
+                { provide: WebWorkspaceService, useValue: {
                     info: async (workspace: string) => {
                         requests.push(workspace);
                         if (workspace === '/first') {
@@ -515,11 +515,11 @@ export class WorkbenchHomeDomTest {
                         return { workspace, git: { available: false, modified: 0 }, metadata: { name: 'Beta Renamed' } };
                     }
                 } },
-                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+                { provide: WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
             ]
         });
         try {
-            const ref = ctx.runners.getRef(AgentWebHomePageComponent) as any;
+            const ref = ctx.runners.getRef(WebHomePageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
             await settle();

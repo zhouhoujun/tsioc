@@ -1,19 +1,19 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
-import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
-import { AgentConsoleKeymap } from '../src/AgentConsoleKeymap';
-import { decodeGlobalKey } from '../src/AgentConsoleStreamHelpers';
-import { closeAgentConsoleSessionTab } from '../src/AgentConsoleSessionTabClose';
+import { AgentSessionState } from '../src/AgentSessionState';
+import { Keymap } from '../src/Keymap';
+import { decodeGlobalKey } from '../src/StreamHelpers';
+import { closeSessionTab } from '../src/SessionTabClose';
 import {
-    cycleAgentConsoleSessionTab,
-    reopenClosedAgentConsoleSessionTab
-} from '../src/AgentConsoleSessionTabNavigation';
-import { executeGlobalKeyActionView } from '../src/AgentConsoleGlobalKeyActions';
-import { normalizeAgentConsoleBrowserKey } from '../src/AgentConsoleKeyNormalization';
+    cycleSessionTab,
+    reopenClosedSessionTab
+} from '../src/SessionTabNavigation';
+import { executeGlobalKeyActionView } from '../src/GlobalKeyActions';
+import { normalizeBrowserKey } from '../src/KeyNormalization';
 
-function makeState(current: string, open: string[], sessions: string[]): AgentConsoleSessionState {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function makeState(current: string, open: string[], sessions: string[]): AgentSessionState {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: current });
     state.setOpenSessionIds(open);
     state.setSessions(sessions.map(id => ({
@@ -25,7 +25,7 @@ function makeState(current: string, open: string[], sessions: string[]): AgentCo
     return state;
 }
 
-function makeHost(state: AgentConsoleSessionState, calls: { opened: Array<string | undefined>; notices: string[] }) {
+function makeHost(state: AgentSessionState, calls: { opened: Array<string | undefined>; notices: string[] }) {
     return {
         state,
         translator: null,
@@ -49,11 +49,11 @@ export class SessionTabKeyboardTest {
         const calls = { opened: [] as Array<string | undefined>, notices: [] as string[] };
         const host = makeHost(state, calls);
 
-        expect(cycleAgentConsoleSessionTab(host, 1)).toEqual(true);
+        expect(cycleSessionTab(host, 1)).toEqual(true);
         expect(calls.opened).toEqual(['c']);
-        expect(cycleAgentConsoleSessionTab(host, 1)).toEqual(true);
+        expect(cycleSessionTab(host, 1)).toEqual(true);
         expect(calls.opened).toEqual(['c', 'a']);
-        expect(cycleAgentConsoleSessionTab(host, -1)).toEqual(true);
+        expect(cycleSessionTab(host, -1)).toEqual(true);
         expect(calls.opened).toEqual(['c', 'a', 'c']);
     }
 
@@ -61,7 +61,7 @@ export class SessionTabKeyboardTest {
     async singleTab() {
         const state = makeState('a', ['a'], ['a']);
         const calls = { opened: [] as Array<string | undefined>, notices: [] as string[] };
-        expect(cycleAgentConsoleSessionTab(makeHost(state, calls), 1)).toEqual(false);
+        expect(cycleSessionTab(makeHost(state, calls), 1)).toEqual(false);
         expect(calls.opened).toEqual([]);
     }
 
@@ -70,11 +70,11 @@ export class SessionTabKeyboardTest {
         const state = makeState('b', ['a', 'b', 'c'], ['a', 'b', 'c']);
         const calls = { opened: [] as Array<string | undefined>, notices: [] as string[] };
         const host = makeHost(state, calls);
-        await closeAgentConsoleSessionTab(host, 'c');
+        await closeSessionTab(host, 'c');
         expect(state.openSessionIds).toEqual(['a', 'b']);
         expect(state.closedSessionTabIds).toEqual(['c']);
 
-        expect(await reopenClosedAgentConsoleSessionTab(host)).toEqual(true);
+        expect(await reopenClosedSessionTab(host)).toEqual(true);
         expect(state.openSessionIds).toEqual(['a', 'b', 'c']);
         expect(calls.opened).toEqual(['c']);
         expect(state.closedSessionTabIds).toEqual([]);
@@ -84,7 +84,7 @@ export class SessionTabKeyboardTest {
     async noClosedTab() {
         const state = makeState('a', ['a'], ['a']);
         const calls = { opened: [] as Array<string | undefined>, notices: [] as string[] };
-        expect(await reopenClosedAgentConsoleSessionTab(makeHost(state, calls))).toEqual(true);
+        expect(await reopenClosedSessionTab(makeHost(state, calls))).toEqual(true);
         expect(calls.notices.length).toEqual(1);
     }
 
@@ -92,13 +92,13 @@ export class SessionTabKeyboardTest {
     async ignoresUnknownClose() {
         const state = makeState('a', ['a'], ['a']);
         const calls = { opened: [] as Array<string | undefined>, notices: [] as string[] };
-        await closeAgentConsoleSessionTab(makeHost(state, calls), 'missing');
+        await closeSessionTab(makeHost(state, calls), 'missing');
         expect(state.closedSessionTabIds).toEqual([]);
     }
 
     @Test('default keymap and terminal decoders resolve the tab shortcuts')
     async keymapAndDecoders() {
-        const keymap = new AgentConsoleKeymap();
+        const keymap = new Keymap();
         expect(keymap.resolve('ctrl+tab')).toEqual('tab-next');
         expect(keymap.resolve('ctrl+shift+tab')).toEqual('tab-prev');
         expect(keymap.resolve('ctrl+shift+t')).toEqual('tab-reopen');
@@ -113,12 +113,12 @@ export class SessionTabKeyboardTest {
 
     @Test('browser key normalization keeps modifiers distinct')
     browserKeyNormalization() {
-        expect(normalizeAgentConsoleBrowserKey('Tab', { ctrlKey: true })).toEqual('ctrl+tab');
-        expect(normalizeAgentConsoleBrowserKey('Tab', { ctrlKey: true, shiftKey: true })).toEqual('ctrl+shift+tab');
-        expect(normalizeAgentConsoleBrowserKey('T', { ctrlKey: true, shiftKey: true })).toEqual('ctrl+shift+t');
-        expect(normalizeAgentConsoleBrowserKey(']', { altKey: true })).toEqual('alt+]');
-        expect(normalizeAgentConsoleBrowserKey('T', { altKey: true, shiftKey: true })).toEqual('alt+shift+t');
-        expect(normalizeAgentConsoleBrowserKey('F2', { shiftKey: true })).toEqual('shift+f2');
+        expect(normalizeBrowserKey('Tab', { ctrlKey: true })).toEqual('ctrl+tab');
+        expect(normalizeBrowserKey('Tab', { ctrlKey: true, shiftKey: true })).toEqual('ctrl+shift+tab');
+        expect(normalizeBrowserKey('T', { ctrlKey: true, shiftKey: true })).toEqual('ctrl+shift+t');
+        expect(normalizeBrowserKey(']', { altKey: true })).toEqual('alt+]');
+        expect(normalizeBrowserKey('T', { altKey: true, shiftKey: true })).toEqual('alt+shift+t');
+        expect(normalizeBrowserKey('F2', { shiftKey: true })).toEqual('shift+f2');
     }
 
     @Test('global key actions dispatch to the tab host methods')

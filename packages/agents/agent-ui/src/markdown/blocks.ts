@@ -1,6 +1,6 @@
 import { tokenizeMarkdownInline } from './inline';
-import { AgentConsoleMarkdownLine, AgentConsoleMarkdownTone, DEFAULT_MARKDOWN_TABLE_WIDTH } from './model';
-import { getDisplayWidth } from '../AgentConsoleTextWidth';
+import { MarkdownLine, MarkdownTone, MARKDOWN_TABLE_WIDTH } from './model';
+import { getDisplayWidth } from '../TextWidth';
 
 /**
  * Block-level Markdown: headings, quotes, ordered/unordered lists, task items
@@ -10,12 +10,12 @@ import { getDisplayWidth } from '../AgentConsoleTextWidth';
 const STANDALONE_STRONG_HEADING_RE = /^\s*(?:\*\*|__)([^*_`][^`]*?)(?:\*\*|__)\s*$/;
 const SHORT_HEADING_RE = /^(\s*)([^:：\n]{1,36})([:：])\s*$/;
 
-export function renderMarkdownBlockLine(sourceLine: string, width = DEFAULT_MARKDOWN_TABLE_WIDTH): AgentConsoleMarkdownLine {
+export function renderMarkdownBlockLine(sourceLine: string, width = MARKDOWN_TABLE_WIDTH): MarkdownLine {
     const original = String(sourceLine || '');
     let line = original;
     let prefix = '';
-    let prefixTone: AgentConsoleMarkdownTone | undefined;
-    let tone: AgentConsoleMarkdownTone | undefined;
+    let prefixTone: MarkdownTone | undefined;
+    let tone: MarkdownTone | undefined;
     let continuationIndent: number | undefined;
     let listKind: 'ordered' | 'bullet' | 'task' | undefined;
     let listDepth: number | undefined;
@@ -96,7 +96,7 @@ export function renderMarkdownBlockLine(sourceLine: string, width = DEFAULT_MARK
     }
 
     if (/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(original)) {
-        const ruleWidth = Math.max(8, Math.min(DEFAULT_MARKDOWN_TABLE_WIDTH, Math.floor(width || DEFAULT_MARKDOWN_TABLE_WIDTH)));
+        const ruleWidth = Math.max(8, Math.min(MARKDOWN_TABLE_WIDTH, Math.floor(width || MARKDOWN_TABLE_WIDTH)));
         return {
             rawText: original,
             tokens: [{ text: '─'.repeat(ruleWidth), tone: 'muted' }],

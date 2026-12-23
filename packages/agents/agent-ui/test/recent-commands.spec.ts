@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { restoreSettings } from '../src/AgentConsoleSettingsRuntime';
-import { sanitizeRecentCommands, sanitizeSessionApprovalRules } from '../src/AgentConsoleSettingsStore';
+import { restoreSettings } from '../src/SettingsRuntime';
+import { sanitizeRecentCommands, sanitizeSessionApprovalRules } from '../src/SettingsStore';
 
 @Suite('palette recent commands persistence')
 export class RecentCommandsPersistenceTest {

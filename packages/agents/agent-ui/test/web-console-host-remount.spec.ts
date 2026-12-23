@@ -2,9 +2,9 @@ import expect = require('expect');
 import { Suite, Test, Before, After } from '@tsdi/unit';
 import { JSDOM } from 'jsdom';
 import { Router } from '@tsdi/components/router';
-import { AgentWebConsoleHostService } from '../web-console/console-host';
-import { AgentConsoleComponent } from '../src';
-import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
+import { WebConsoleHostService } from '../web-console/console-host';
+import { AgentComponent } from '../src';
+import { WebSessionCatalogService } from '../web-console/session-catalog';
 
 /**
  * The routed session page owns only its `.agent-web-console-host` container.
@@ -61,7 +61,7 @@ export class WebConsoleHostRemountTest {
 
     private navigations: string[] = [];
 
-    private host(): AgentWebConsoleHostService {
+    private host(): WebConsoleHostService {
         const config: any = { baseUrl: 'http://localhost:3100', workspace: '/ws' };
         // Record navigations instead of exercising the router's matching table:
         // this test owns the shell-side sync, not Router internals.
@@ -74,7 +74,7 @@ export class WebConsoleHostRemountTest {
                 return true;
             }
         } as any;
-        return new AgentWebConsoleHostService(config, new AgentWebSessionCatalogService(config), this.router);
+        return new WebConsoleHostService(config, new WebSessionCatalogService(config), this.router);
     }
 
     private container(): HTMLElement {
@@ -107,7 +107,7 @@ export class WebConsoleHostRemountTest {
         const container = this.container();
         const mounted = await host.mount(container, { sessionId: 's1' });
         try {
-            const ref = (mounted as any).ctx.runners.getRef(AgentConsoleComponent);
+            const ref = (mounted as any).ctx.runners.getRef(AgentComponent);
             expect(!!ref).toEqual(true);
             await ref.instance.openSession('s2');
             expect(mounted.state.sessionId).toEqual('s2');
@@ -206,7 +206,7 @@ export class WebConsoleHostRemountTest {
         const container = this.container();
         const mounted = await host.mount(container, { sessionId: 's1' });
         try {
-            const ref = (mounted as any).ctx.runners.getRef(AgentConsoleComponent);
+            const ref = (mounted as any).ctx.runners.getRef(AgentComponent);
             await ref.instance.openSettingsPage();
             const state = mounted.state as any;
             expect(state.settingsPageOpen).toEqual(true);
@@ -232,7 +232,7 @@ export class WebConsoleHostRemountTest {
             // The console creates/loads a session on mount and may switch again
             // later; the route watch must not turn either into a navigation away
             // from /settings.
-            const ref = (mounted as any).ctx.runners.getRef(AgentConsoleComponent);
+            const ref = (mounted as any).ctx.runners.getRef(AgentComponent);
             await ref.instance.openSession('s2');
             await new Promise(resolve => setTimeout(resolve, 50));
             expect(this.navigations).toEqual([]);

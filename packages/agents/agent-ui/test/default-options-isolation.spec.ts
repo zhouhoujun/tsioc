@@ -4,7 +4,7 @@ import { Suite, Test } from '@tsdi/unit';
 import { RuntimeStub, SchedulerStub, createConsoleParts } from './_helpers';
 
 /**
- * The IoC `AGENT_OPTIONS` fallback is the shared `defaultAgentOptions`
+ * The IoC `OPTIONS` fallback is the shared `defaultAgentOptions`
  * singleton. Bootstrap must clone it before the provider wizard / profile
  * activation replace `options.model`, or one console leaks models into every
  * later console (observed as random test-order failures on model.activate).

@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { handleDelete } from '../src/AgentConsoleSessionCommandHandlers';
+import { handleDelete } from '../src/SessionCommandHandlers';
 
 function buildCtx(options: { running?: boolean; pick?: string; fail?: boolean } = {}) {
     const calls: {

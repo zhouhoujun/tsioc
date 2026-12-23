@@ -6,14 +6,14 @@
  * not a project: in the browser they still belong to the origin workspace
  * project, so Home and the URL must not invent a `thread:…` project.
  */
-export interface AgentWebSessionProjectFields {
+export interface WebSessionProjectFields {
     projectId?: string;
     projectKey?: string;
     workspace?: string;
 }
 
-export function resolveAgentWebSessionProjectId(
-    session: AgentWebSessionProjectFields | null | undefined,
+export function resolveWebSessionProjectId(
+    session: WebSessionProjectFields | null | undefined,
     fallback = 'workspace'
 ): string {
     const projectId = String(session?.projectId || '').trim();

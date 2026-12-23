@@ -1,13 +1,13 @@
-import { parseAgentConsoleRoute } from '../web-console/routing';
+import { parseRoute } from '../web-console/routing';
 
 /** Workspace of a routed session, independent of catalog timing. */
-export function resolveAgentWebProjectWorkspace(sessionWorkspace: string | undefined, path: string): string {
-    const projectId = String(parseAgentConsoleRoute(path)?.projectId || '');
+export function resolveWebProjectWorkspace(sessionWorkspace: string | undefined, path: string): string {
+    const projectId = String(parseRoute(path)?.projectId || '');
     const routed = projectId.startsWith('workspace:') ? projectId.slice('workspace:'.length) : '';
     return String(sessionWorkspace || routed || '').trim();
 }
 
 /** Project settings route stays workspace-scoped so it never edits the default project by accident. */
-export function agentWebProjectSettingsUrl(workspace?: string): string {
+export function webProjectSettingsUrl(workspace?: string): string {
     return workspace ? `/settings/project?workspace=${encodeURIComponent(workspace)}` : '/settings/project';
 }

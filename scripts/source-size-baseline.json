@@ -13,7 +13,7 @@
   "packages/agents/agent-tools/src/provider.ts": 601,
   "packages/agents/agent-ui/harness/FakeAgentGateway.ts": 661,
   "packages/agents/agent-ui/harness/scenarios.ts": 651,
-  "packages/agents/agent-ui/src/AgentConsoleComponent.ts": 1496,
+  "packages/agents/agent-ui/src/Component.ts": 1496,
   "packages/agents/agent-ui/web/review-panel.ts": 624,
   "packages/agents/agent/src/context/AgentContextManager.ts": 989,
   "packages/agents/agent/src/model/AnthropicModelAdapter.ts": 656,

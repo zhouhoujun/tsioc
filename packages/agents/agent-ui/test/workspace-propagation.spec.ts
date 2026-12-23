@@ -1,7 +1,7 @@
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
+import { AgentSessionState } from '../src';
 import { createConsole, RuntimeStub, SchedulerStub } from './_helpers';
 
 function assistantMessage() {
@@ -58,7 +58,7 @@ export class WorkspacePropagationTest {
 
     @Test('a fresh session state starts without a workspace override')
     async emptyWorkspaceStaysUndefined() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         expect(state.workspace).toEqual('');
     }
 }

@@ -166,7 +166,7 @@ export * from './channels/AgentClient';
 export * from './channels/LocalAgentClient';
 export * from './channels/PubSubAgentChannel';
 
-export * from './ui/AgentConsoleAppRpc';
+export * from './ui/AgentAppRpc';
 export * from './ui/CommandOutputHistory';
 export * from './ui/CommandExecution';
 export * from './ui/CommandExecutionControl';

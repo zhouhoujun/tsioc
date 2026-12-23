@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { runPluginsCommand } from '../src/AgentConsoleExtensionCommands';
+import { runPluginsCommand } from '../src/ExtensionCommands';
 
 function host(plugins: any[], calls: any[] = []) {
     const outputs: Array<{ command: string; text: string }> = [];

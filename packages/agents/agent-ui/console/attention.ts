@@ -1,9 +1,9 @@
 import type { ReactiveEffect } from '@tsdi/components';
-import { formatAgentUiNotice } from '@tsdi/agent-ui';
-import type { AgentConsoleSessionState } from '@tsdi/agent-ui';
+import { formatUiNotice } from '@tsdi/agent-ui';
+import type { AgentSessionState } from '@tsdi/agent-ui';
 
-export interface AgentConsoleTuiAttentionOptions {
-    state: AgentConsoleSessionState;
+export interface AgentTuiAttentionOptions {
+    state: AgentSessionState;
     effect: ReactiveEffect;
     /** Terminal notification sink (OSC 9); omitted when notifications are off. */
     notify?(title: string, body: string): void;
@@ -22,7 +22,7 @@ export interface AgentConsoleTuiAttentionOptions {
  * manual subscription and no polling — the same contract as every other
  * binding in the console.
  */
-export function installAgentConsoleTuiAttention(options: AgentConsoleTuiAttentionOptions): () => void {
+export function installAgentTuiAttention(options: AgentTuiAttentionOptions): () => void {
     const state = options.state;
     const notify = options.notifications === true ? options.notify : undefined;
     const bell = options.sound === true ? options.bell : undefined;
@@ -31,7 +31,7 @@ export function installAgentConsoleTuiAttention(options: AgentConsoleTuiAttentio
     }
     let disposed = false;
     const translate = (key: string, fallback: string, params?: Record<string, any>): string =>
-        formatAgentUiNotice(state.translator, key, params) || fallback;
+        formatUiNotice(state.translator, key, params) || fallback;
     const sessionLabel = (): string => String(state.title || state.sessionId || '').trim();
     const fire = (body: string): void => {
         const title = translate('attentionTitle', 'TSDI Agent');

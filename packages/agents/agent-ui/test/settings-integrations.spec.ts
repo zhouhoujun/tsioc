@@ -1,8 +1,8 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { activateAgentConsoleMcpTool, manageAgentConsolePlugins } from '../src/AgentConsoleSettingsIntegrationActions';
-import { describeAgentConsoleWorkspaceTrust, revokeAgentConsoleWorkspaceTrust, trustAgentConsoleWorkspace } from '../src/AgentConsoleSettingsWorkspaceTrust';
-import { showAgentConsoleHooksDetail, showAgentConsolePluginDetail, showAgentConsoleSkillsDetail } from '../src/AgentConsoleSettingsDetailViews';
+import { activateMcpTool, managePlugins } from '../src/SettingsIntegrationActions';
+import { describeWorkspaceTrust, revokeWorkspaceTrust, trustWorkspace } from '../src/SettingsWorkspaceTrust';
+import { showHooksDetail, showPluginDetail, showSkillsDetail } from '../src/SettingsDetailViews';
 
 function createHost(overrides: any = {}): any {
     const calls: any[] = [];
@@ -49,11 +49,11 @@ function createHost(overrides: any = {}): any {
 }
 
 @Suite('agent console settings integrations')
-export class AgentConsoleSettingsIntegrationsTest {
+export class SettingsIntegrationsTest {
     @Test('activates a plugin through the plugins tool')
     async activatesPlugin() {
         const host = createHost({ selectQueue: ['p1', 'activate'] });
-        await manageAgentConsolePlugins(host);
+        await managePlugins(host);
         expect(host.calls).toEqual([
             { name: 'plugins', input: { action: 'list' } },
             { name: 'plugins', input: { action: 'activate', id: 'p1' } }
@@ -64,18 +64,18 @@ export class AgentConsoleSettingsIntegrationsTest {
     @Test('removes a plugin only after the confirmation picker')
     async removesPluginWithConfirmation() {
         const host = createHost({ selectQueue: ['p1', 'remove', 'no'] });
-        await manageAgentConsolePlugins(host);
+        await managePlugins(host);
         expect(host.calls.filter((call: any) => call.input?.action === 'remove')).toEqual([]);
 
         const confirmed = createHost({ selectQueue: ['p1', 'remove', 'yes'] });
-        await manageAgentConsolePlugins(confirmed);
+        await managePlugins(confirmed);
         expect(confirmed.calls).toContainEqual({ name: 'plugins', input: { action: 'remove', id: 'p1' } });
     }
 
     @Test('activates an inactive MCP tool through app RPC and refreshes tools')
     async activatesMcpTool() {
         const host = createHost({ selectQueue: ['mcp.fs.read'] });
-        await activateAgentConsoleMcpTool(host);
+        await activateMcpTool(host);
         expect(host.calls).toContainEqual({
             method: 'tools.activate',
             params: { sessionId: 's1', name: 'mcp.fs.read' }
@@ -88,7 +88,7 @@ export class AgentConsoleSettingsIntegrationsTest {
     async noInactiveMcpTools() {
         const host = createHost();
         host.state.tools = [{ name: 'mcp.fs.read', active: true }];
-        await activateAgentConsoleMcpTool(host);
+        await activateMcpTool(host);
         expect(host.calls).toEqual([]);
         expect(host.notifications[0]).toContain('already active');
     }
@@ -104,20 +104,20 @@ export class AgentConsoleSettingsIntegrationsTest {
         const host = createHost({ selectQueue: ['no'] });
         host.app = { get: () => resolver };
         host.state.workspace = '/w';
-        expect(describeAgentConsoleWorkspaceTrust(host)).toEqual('untrusted');
-        await trustAgentConsoleWorkspace(host);
+        expect(describeWorkspaceTrust(host)).toEqual('untrusted');
+        await trustWorkspace(host);
         expect(trusted.size).toEqual(0);
 
         host.select = async () => 'yes';
-        await trustAgentConsoleWorkspace(host);
+        await trustWorkspace(host);
         expect(trusted.has('/w')).toEqual(true);
-        expect(describeAgentConsoleWorkspaceTrust(host)).toEqual('trusted');
+        expect(describeWorkspaceTrust(host)).toEqual('trusted');
         expect(host.notifications[host.notifications.length - 1]).toContain('/w');
 
         host.select = async () => 'yes';
-        await revokeAgentConsoleWorkspaceTrust(host);
+        await revokeWorkspaceTrust(host);
         expect(trusted.has('/w')).toEqual(false);
-        expect(describeAgentConsoleWorkspaceTrust(host)).toEqual('untrusted');
+        expect(describeWorkspaceTrust(host)).toEqual('untrusted');
         expect(host.notifications[host.notifications.length - 1]).toContain('/w');
     }
 
@@ -138,7 +138,7 @@ export class AgentConsoleSettingsIntegrationsTest {
             }
             return {};
         };
-        await showAgentConsoleSkillsDetail(host);
+        await showSkillsDetail(host);
         expect(host.overlays.length).toEqual(1);
         expect(host.overlays[0].title).toContain('code-review');
         expect(host.calls.find((call: any) => call.name === 'read_skill')?.input).toEqual({ name: 'code-review' });
@@ -164,7 +164,7 @@ export class AgentConsoleSettingsIntegrationsTest {
                 return [{ stage: 'beforeTurn', commands: ['npm test'], functions: [] }];
             }
         };
-        await showAgentConsoleHooksDetail(host);
+        await showHooksDetail(host);
         expect(host.overlays.length).toEqual(1);
         const text = host.overlays[0].lines.join('\n');
         expect(text).toContain('beforeTurn');
@@ -180,7 +180,7 @@ export class AgentConsoleSettingsIntegrationsTest {
     async hooksEmpty() {
         const host = createHost();
         host.runtime = { getHookSummary: () => [] };
-        await showAgentConsoleHooksDetail(host);
+        await showHooksDetail(host);
         expect(host.overlays).toEqual([]);
         expect(host.notifications[0]).toBeTruthy();
     }
@@ -192,7 +192,7 @@ export class AgentConsoleSettingsIntegrationsTest {
             host.calls.push({ name, input });
             return { plugin: { id: 'p1', manifest: { name: 'Demo', description: 'demo plugin' } }, contributions: { skills: 1 } };
         };
-        await showAgentConsolePluginDetail(host, { id: 'p1', manifest: { name: 'Demo' } });
+        await showPluginDetail(host, { id: 'p1', manifest: { name: 'Demo' } });
         expect(host.calls[0]).toEqual({ name: 'plugins', input: { action: 'inspect', id: 'p1' } });
         expect(host.overlays[0].title).toEqual('Demo');
         expect(host.overlays[0].lines.join('\n')).toContain('Demo');

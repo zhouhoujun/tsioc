@@ -2,8 +2,8 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { DefaultReactiveEffect, reactive } from '@tsdi/components';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
-import { AgentConsoleSessionState } from '../src';
-import { installAgentConsoleTuiAttention } from '../console/attention';
+import { AgentSessionState } from '../src';
+import { installAgentTuiAttention } from '../console/attention';
 
 async function flush(): Promise<void> {
     for (let index = 0; index < 8; index++) {
@@ -12,7 +12,7 @@ async function flush(): Promise<void> {
 }
 
 function stateFixture(): { proxy: any; effect: DefaultReactiveEffect } {
-    const raw = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    const raw = new AgentSessionState(new InMemoryCommandExecutionControl());
     raw.configure({ sessionId: 'session-a' });
     raw.title = 'Alpha';
     const effect = new DefaultReactiveEffect();
@@ -30,7 +30,7 @@ export class TuiAttentionNotificationsTest {
     async notifiesEvents() {
         const shown: Array<{ title: string; body: string }> = [];
         const { proxy, effect } = stateFixture();
-        const dispose = installAgentConsoleTuiAttention({
+        const dispose = installAgentTuiAttention({
             state: proxy,
             effect,
             notifications: true,
@@ -64,7 +64,7 @@ export class TuiAttentionNotificationsTest {
         const shown: string[] = [];
         let bells = 0;
         const { proxy, effect } = stateFixture();
-        const dispose = installAgentConsoleTuiAttention({
+        const dispose = installAgentTuiAttention({
             state: proxy,
             effect,
             notifications: false,
@@ -87,7 +87,7 @@ export class TuiAttentionNotificationsTest {
     @Test('installs nothing when both channels are disabled')
     async disabled() {
         const { proxy, effect } = stateFixture();
-        const dispose = installAgentConsoleTuiAttention({
+        const dispose = installAgentTuiAttention({
             state: proxy,
             effect,
             notify: () => { throw new Error('must not notify'); },
@@ -104,7 +104,7 @@ export class TuiAttentionNotificationsTest {
     async disposed() {
         const shown: string[] = [];
         const { proxy, effect } = stateFixture();
-        const dispose = installAgentConsoleTuiAttention({
+        const dispose = installAgentTuiAttention({
             state: proxy,
             effect,
             notifications: true,

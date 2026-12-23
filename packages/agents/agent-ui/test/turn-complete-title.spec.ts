@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
-import { AgentConsoleTurnInputHost, submitView } from '../src/AgentConsoleTurnInputController';
+import { AgentSessionState } from '../src/AgentSessionState';
+import { TurnInputHost, submitView } from '../src/TurnInputController';
 
 /**
  * A real TUI turn marked the state idle from the runtime's turn-completed
@@ -14,7 +14,7 @@ import { AgentConsoleTurnInputHost, submitView } from '../src/AgentConsoleTurnIn
 export class TurnCompleteTitleTest {
     @Test('title refreshes when runtime already set idle before submit resolves')
     async titleRefreshesWhenRuntimeAlreadySetIdle() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         state.input = 'Reply with exactly: ok';
         state.sessionId = 'session-title';
         let titleUpdates = 0;
@@ -53,7 +53,7 @@ export class TurnCompleteTitleTest {
             resolveMentionDisplayFiles: () => [],
             refreshTurnArtifacts: async () => undefined,
             drainQueuedPrompts: async () => undefined
-        } as unknown as AgentConsoleTurnInputHost;
+        } as unknown as TurnInputHost;
 
         await submitView(host);
 

@@ -1,10 +1,10 @@
 import { AfterViewInit, Attribute, Component, ElementRef, ViewChild, unwrapReactive } from '@tsdi/components';
 import {
-    formatAgentWebRawMessageJson,
-    type AgentWebContextRawViewRow
+    formatWebRawMessageJson,
+    type WebContextRawViewRow
 } from './context-panel-messages';
 
-export interface AgentWebContextRawFocusRequest {
+export interface WebContextRawFocusRequest {
     key: string;
     seq: number;
 }
@@ -38,8 +38,8 @@ export interface AgentWebContextRawFocusRequest {
     </div>
     `
 })
-export class AgentWebContextRawMessagesComponent implements AfterViewInit {
-    @Attribute() rows: AgentWebContextRawViewRow[] = [];
+export class WebContextRawMessagesComponent implements AfterViewInit {
+    @Attribute() rows: WebContextRawViewRow[] = [];
     @Attribute() title = 'Raw messages';
     @ViewChild('list', ElementRef) private list?: ElementRef;
 
@@ -48,7 +48,7 @@ export class AgentWebContextRawMessagesComponent implements AfterViewInit {
     private focusSeq = 0;
 
     @Attribute()
-    set focus(value: AgentWebContextRawFocusRequest | null) {
+    set focus(value: WebContextRawFocusRequest | null) {
         if (!value?.key || value.seq === this.focusSeq) {
             return;
         }
@@ -57,7 +57,7 @@ export class AgentWebContextRawMessagesComponent implements AfterViewInit {
         this.expanded = { ...this.expanded, [value.key]: true };
         this.scheduleScroll(value.key);
     }
-    get focus(): AgentWebContextRawFocusRequest | null {
+    get focus(): WebContextRawFocusRequest | null {
         return this.focusKey ? { key: this.focusKey, seq: this.focusSeq } : null;
     }
 
@@ -75,8 +75,8 @@ export class AgentWebContextRawMessagesComponent implements AfterViewInit {
         this.expanded = { ...this.expanded, [key]: !this.expanded[key] };
     }
 
-    json(row: AgentWebContextRawViewRow): string {
-        return formatAgentWebRawMessageJson(row.message);
+    json(row: WebContextRawViewRow): string {
+        return formatWebRawMessageJson(row.message);
     }
 
     protected resolveList(): HTMLElement | undefined {

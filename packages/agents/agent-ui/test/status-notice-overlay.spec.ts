@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
-import { AgentConsoleSessionState, AgentConsoleStatusPanelComponent } from '../src';
+import { AgentSessionState, StatusPanelComponent } from '../src';
 
 /**
  * The footer notice duplicates text that an open text overlay already shows.
@@ -11,8 +11,8 @@ import { AgentConsoleSessionState, AgentConsoleStatusPanelComponent } from '../s
 export class StatusNoticeOverlayTest {
     @Test('the footer summary hides while a dialog is open and returns after close')
     hidesUnderOverlay() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
-        const panel = new AgentConsoleStatusPanelComponent(state);
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
+        const panel = new StatusPanelComponent(state);
         state.setNotice('session chat-1 · model fake');
         expect(panel.notice).toEqual('session chat-1 · model fake');
         expect(panel.statusSummary).toContain('session chat-1');

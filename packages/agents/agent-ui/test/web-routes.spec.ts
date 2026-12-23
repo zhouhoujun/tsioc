@@ -1,9 +1,9 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { firstValueFrom } from 'rxjs';
-import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
-import { AgentWebTeamsService } from '../web-console/teams-data';
-import { AgentWebWorkspaceService } from '../web-console/workspace-service';
+import { WebSessionCatalogService } from '../web-console/session-catalog';
+import { WebTeamsService } from '../web-console/teams-data';
+import { WebWorkspaceService } from '../web-console/workspace-service';
 import { AGENT_WEB_ROUTES } from '../web/routes';
 
 @Suite('web routes and shared session catalog')
@@ -35,7 +35,7 @@ export class WebRoutesTest {
             }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }) as any;
         try {
-            const catalog = new AgentWebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
+            const catalog = new WebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
             const sessions = await catalog.list();
             expect(sessions.map(item => item.id)).toEqual(['new', 'old']);
             expect(calls).toEqual(['session.list']);
@@ -59,7 +59,7 @@ export class WebRoutesTest {
             }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }) as any;
         try {
-            const catalog = new AgentWebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
+            const catalog = new WebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
             const created = await catalog.create();
             expect(created?.id).toEqual('chat-new');
             expect(created?.projectId).toEqual('workspace:/a');
@@ -83,7 +83,7 @@ export class WebRoutesTest {
             return new Response(JSON.stringify({ jsonrpc: '2.0', id: body.id, result }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }) as any;
         try {
-            const catalog = new AgentWebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
+            const catalog = new WebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
             const sessions = await catalog.list();
             expect(sessions[0].status).toEqual('blocked');
             expect(sessions[0].pinned).toEqual(true);
@@ -113,7 +113,7 @@ export class WebRoutesTest {
             }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }) as any;
         try {
-            const catalog = new AgentWebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
+            const catalog = new WebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
             const sessions = await catalog.list({ includeArchived: true });
             expect(params).toEqual({ includeArchived: true });
             expect(sessions[0].archived).toEqual(true);
@@ -135,7 +135,7 @@ export class WebRoutesTest {
             });
         }) as any;
         try {
-            const catalog = new AgentWebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
+            const catalog = new WebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
             await catalog.setTitle('chat-1', 'Renamed');
             await catalog.setPinned('chat-1', true);
             await catalog.setArchived('chat-1', true);
@@ -163,7 +163,7 @@ export class WebRoutesTest {
             }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }) as any;
         try {
-            const catalog = new AgentWebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
+            const catalog = new WebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
             const exported = await catalog.exportSession('chat-1', 'jsonl');
             expect(exported.fileName).toEqual('agent-session-chat-1.jsonl');
             expect(exported.content).toEqual('{"type":"session"}\n');
@@ -190,7 +190,7 @@ export class WebRoutesTest {
             }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }) as any;
         try {
-            const teams = new AgentWebTeamsService({ baseUrl: 'http://localhost:3100' });
+            const teams = new WebTeamsService({ baseUrl: 'http://localhost:3100' });
             const messages = await teams.list(100);
             expect(messages).toEqual([
                 { messageId: 'm1', sessionId: 'chat-1', fromSessionId: 'chat-2', content: 'ping', createdAt: 1 }
@@ -220,7 +220,7 @@ export class WebRoutesTest {
             });
         }) as any;
         try {
-            const catalog = new AgentWebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
+            const catalog = new WebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
             const list$ = catalog.list$();
             const approvals$ = catalog.pendingApprovals$();
             expect(calls).toEqual([]);
@@ -229,7 +229,7 @@ export class WebRoutesTest {
             const approvals = await firstValueFrom(approvals$);
             expect(approvals).toEqual([{ id: 'a1', sessionId: 's1', toolName: 'terminal', summary: 'run' }]);
 
-            const workspace = new AgentWebWorkspaceService({ baseUrl: 'http://localhost:3100' });
+            const workspace = new WebWorkspaceService({ baseUrl: 'http://localhost:3100' });
             const info = await firstValueFrom(workspace.info$('/a'));
             expect(info).toEqual({ workspace: '/a', git: { available: true, branch: 'main', modified: 2 }, metadata: { name: 'Acme' } });
             const metadata = await firstValueFrom(workspace.projectMetadata$('/a'));

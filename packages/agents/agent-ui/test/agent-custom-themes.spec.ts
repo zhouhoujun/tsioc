@@ -1,12 +1,12 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { buildAgentConsoleThemeCatalog } from '../src/AgentConsoleCustomThemes';
+import { buildThemeCatalog } from '../src/CustomThemes';
 
 @Suite('agent console custom themes')
-export class AgentConsoleCustomThemesTest {
+export class CustomThemesTest {
     @Test('registers valid JSON themes and builds console palettes')
     themeCatalog() {
-        const catalog = buildAgentConsoleThemeCatalog({
+        const catalog = buildThemeCatalog({
             themes: [
                 { name: 'ocean', anchors: { bg: '#001122', fg: '#ddeeff', accent: '#33aaff' } },
                 { name: 'bad name', anchors: { bg: 'red', fg: '#fff', accent: '#fff' } }
@@ -20,7 +20,7 @@ export class AgentConsoleCustomThemesTest {
 
     @Test('extends a built-in theme for omitted anchors')
     extendsBuiltIn() {
-        const catalog = buildAgentConsoleThemeCatalog([
+        const catalog = buildThemeCatalog([
             { name: 'moss', extends: 'dark', anchors: { accent: '#66cc88' } }
         ]);
         expect(catalog.names).toEqual(['moss']);
@@ -31,7 +31,7 @@ export class AgentConsoleCustomThemesTest {
 
     @Test('ignores malformed catalogues instead of throwing')
     malformed() {
-        expect(buildAgentConsoleThemeCatalog(null).names).toEqual([]);
-        expect(buildAgentConsoleThemeCatalog([null, 42, {}]).names).toEqual([]);
+        expect(buildThemeCatalog(null).names).toEqual([]);
+        expect(buildThemeCatalog([null, 42, {}]).names).toEqual([]);
     }
 }

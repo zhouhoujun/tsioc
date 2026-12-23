@@ -4,7 +4,7 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentFactory, ComponentsModule } from '@tsdi/components';
 import { TuiRenderer, TuiTemplateModule, TuiTerminalSurface } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
+import { AgentComponent, AgentUiModule } from '../src';
 
 /**
  * Real TUI finding: the `/model` provider picker rendered its rows but a mouse
@@ -32,7 +32,7 @@ export class SelectMenuMouseTest {
 
     protected async buildSurface() {
         const componentFactory = this.ctx.get(ComponentFactory);
-        const consoleRef = componentFactory.create(AgentConsoleComponent, { injector: this.ctx });
+        const consoleRef = componentFactory.create(AgentComponent, { injector: this.ctx });
         await consoleRef.render();
         const renderer = this.ctx.get(TuiRenderer);
         let resolved: string | undefined = 'pending' as any;

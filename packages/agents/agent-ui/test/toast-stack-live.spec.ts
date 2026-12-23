@@ -6,7 +6,7 @@ import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { JSDOM } from 'jsdom';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
+import { AgentComponent, AgentUiModule } from '../src';
 
 async function settle(): Promise<void> {
     for (let index = 0; index < 120; index++) await Promise.resolve();
@@ -40,14 +40,14 @@ export class ToastStripRenderingTest {
     async rendersAndClears() {
         this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
         const clock = new ManualAnimationClock();
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
             providers: [
                 { provide: DOCUMENT, useValue: this.dom.window.document },
                 { provide: AnimationClock, useValue: clock }
             ]
         });
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         await ref.render();
         await settle();
         const root = ref.hostView.rootNodes.find((node: any) => typeof node.querySelectorAll === 'function') as any;

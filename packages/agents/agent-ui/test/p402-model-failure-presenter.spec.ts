@@ -2,7 +2,7 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { ModelRequestError, ModelFailure } from '@tsdi/agent';
 import { agentUiChinese, agentUiEnglish } from '../src/agent-ui.i18n';
-import { presentModelFailure } from '../src/AgentConsoleModelFailurePresenter';
+import { presentModelFailure } from '../src/ModelFailurePresenter';
 
 function failure(overrides: Partial<ModelFailure> = {}): ModelFailure {
     return {

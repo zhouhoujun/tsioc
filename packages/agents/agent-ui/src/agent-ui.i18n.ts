@@ -2,7 +2,7 @@ import { MessageFormatter, TranslatorService } from '@tsdi/i18n';
 import { AGENT_UI_NOTICE_EN } from './agent-ui.i18n.notice.en';
 import { AGENT_UI_ERROR_EN } from './agent-ui.i18n.error';
 import { AGENT_UI_EN_FOLLOW_UP_ONLY_TERMS, AGENT_UI_ZH_CN_FOLLOW_UP_ONLY_TERMS, AGENT_UI_SESSION_CLOSING_MESSAGES } from './agent-ui.i18n.constants';
-export interface AgentUiTranslator {
+export interface UiTranslator {
     translate(key: string, params?: any): string | undefined;
     /** BCP-47 tag of the active UI locale (e.g. `zh-CN`), used for date/time copy. */
     currentLocale?: string;
@@ -21,7 +21,7 @@ const AGENT_UI_ERROR_KEYS = new Set(Object.keys(AGENT_UI_ERROR_EN));
  * Resolve a plain UI label through the translator, falling back to the English
  * template when the key is missing (the translator echoes missing keys).
  */
-export function formatAgentUiLabel(translator: AgentUiTranslator | null | undefined, key: string, fallback: string, params?: Record<string, any>): string {
+export function formatUiLabel(translator: UiTranslator | null | undefined, key: string, fallback: string, params?: Record<string, any>): string {
     // Hosts/tests may inject a partial translator (e.g. locale plumbing only);
     // never call a missing `translate`.
     const value = typeof translator?.translate === 'function' ? translator.translate(key, params) : undefined;
@@ -37,22 +37,22 @@ export function formatAgentUiLabel(translator: AgentUiTranslator | null | undefi
  * Resolve panel chrome copy (`agent.menu.panel.<section>.<key>`) through the
  * host translator while keeping the English fallback.
  */
-export function formatAgentPanelLabel(
-    translator: AgentUiTranslator | null | undefined,
+export function formatPanelLabel(
+    translator: UiTranslator | null | undefined,
     section: string,
     key: string,
     fallback: string,
     params?: Record<string, any>
 ): string {
-    return formatAgentUiLabel(translator, `agent.menu.panel.${section}.${key}`, fallback, params);
+    return formatUiLabel(translator, `agent.menu.panel.${section}.${key}`, fallback, params);
 }
 
 /**
  * Localize a panel status word that arrives as an identifier (`running`,
  * `completed`, …). Unknown statuses keep their raw identifier.
  */
-export function formatAgentPanelStatusLabel(
-    translator: AgentUiTranslator | null | undefined,
+export function formatPanelStatusLabel(
+    translator: UiTranslator | null | undefined,
     section: string,
     status: string
 ): string {
@@ -60,41 +60,41 @@ export function formatAgentPanelStatusLabel(
         return status;
     }
     const key = status.charAt(0).toUpperCase() + status.slice(1);
-    return formatAgentPanelLabel(translator, section, `status${key}`, status);
+    return formatPanelLabel(translator, section, `status${key}`, status);
 }
 
 /** Localize a keymap action id (`new-session` → `新建会话`), keeping the raw id when unknown. */
-export function formatAgentKeymapActionLabel(translator: AgentUiTranslator | null | undefined, action: string): string {
+export function formatKeymapActionLabel(translator: UiTranslator | null | undefined, action: string): string {
     const suffix = String(action || '').split('-').map(part => (part ? part.charAt(0).toUpperCase() + part.slice(1) : '')).join('');
-    return formatAgentPanelLabel(translator, 'keymap', `action${suffix}`, action);
+    return formatPanelLabel(translator, 'keymap', `action${suffix}`, action);
 }
 
 /**
  * Resolve diagnostics report copy (`agent.menu.diag.<section>.<key>`) through
  * the host translator while keeping the English fallback.
  */
-export function formatAgentDiagLabel(
-    translator: AgentUiTranslator | null | undefined,
+export function formatDiagLabel(
+    translator: UiTranslator | null | undefined,
     section: string,
     key: string,
     fallback: string,
     params?: Record<string, any>
 ): string {
-    return formatAgentUiLabel(translator, `agent.menu.diag.${section}.${key}`, fallback, params);
+    return formatUiLabel(translator, `agent.menu.diag.${section}.${key}`, fallback, params);
 }
 
 /**
  * Resolve the transcript pager HUD copy for the host surface. The surface keeps
  * the English defaults when a host does not supply copy.
  */
-export function formatAgentPagerStatusCopy(
-    translator: AgentUiTranslator | null | undefined
+export function formatPagerStatusCopy(
+    translator: UiTranslator | null | undefined
 ): { plain: string; withMatches: string } {
     return {
-        plain: formatAgentPanelLabel(translator, 'pager', 'plain', 'Pager · Esc close · ↑↓ scroll'),
+        plain: formatPanelLabel(translator, 'pager', 'plain', 'Pager · Esc close · ↑↓ scroll'),
         // The surface (not the translator) fills the match position, so the
         // placeholders are passed through as literal params.
-        withMatches: formatAgentPanelLabel(
+        withMatches: formatPanelLabel(
             translator, 'pager', 'withMatches',
             'Pager {index}/{total} · Esc close · ↑↓ scroll',
             { index: '{index}', total: '{total}' }
@@ -106,12 +106,12 @@ export function formatAgentPagerStatusCopy(
  * Localize a boolean-ish config state word (`ON`/`OFF`/`none`/`(default)`).
  * The identifiers stay untranslated; only the shared display words move.
  */
-export function formatAgentPanelState(
-    translator: AgentUiTranslator | null | undefined,
+export function formatPanelState(
+    translator: UiTranslator | null | undefined,
     state: 'on' | 'off' | 'none' | 'default'
 ): string {
     const fallbacks: Record<string, string> = { on: 'ON', off: 'OFF', none: 'none', default: '(default)' };
-    return formatAgentPanelLabel(translator, 'state', state, fallbacks[state]);
+    return formatPanelLabel(translator, 'state', state, fallbacks[state]);
 }
 
 /**
@@ -129,8 +129,8 @@ const agentUiFormatter = new MessageFormatter();
  * through the wired translator (`agent.notice.*` / `agent.error.*`), else fall
  * back to the English catalog template, else return ''.
  */
-export function formatAgentUiNotice(
-    translator: AgentUiTranslator | null | undefined,
+export function formatUiNotice(
+    translator: UiTranslator | null | undefined,
     key: string,
     params?: Record<string, any>
 ): string {
@@ -155,12 +155,12 @@ export function formatAgentUiNotice(
  * `TranslatorService` so host-side notices stay localized instead of hardcoded
  * English. Falls back to the English catalog when no translator is registered.
  */
-export function formatAgentUiNoticeFromContext(
+export function formatUiNoticeFromContext(
     context: { get?: (token: any) => any } | null | undefined,
     key: string,
     params?: Record<string, any>
 ): string {
-    let translator: AgentUiTranslator | undefined;
+    let translator: UiTranslator | undefined;
     if (context && typeof context.get === 'function') {
         try {
             translator = context.get(TranslatorService);
@@ -168,7 +168,7 @@ export function formatAgentUiNoticeFromContext(
             translator = undefined;
         }
     }
-    return formatAgentUiNotice(translator, key, params);
+    return formatUiNotice(translator, key, params);
 }
 
 export const agentUiDefaultFollowUpOnlyTermLists = [
@@ -176,7 +176,7 @@ export const agentUiDefaultFollowUpOnlyTermLists = [
     AGENT_UI_ZH_CN_FOLLOW_UP_ONLY_TERMS
 ] as const;
 
-export function formatAgentUiSessionClosingMessage(locale: string | undefined, sessionId: string): string {
+export function formatUiSessionClosingMessage(locale: string | undefined, sessionId: string): string {
     const template = String(locale || '').toLowerCase().startsWith('zh')
         ? AGENT_UI_SESSION_CLOSING_MESSAGES['zh-CN']
         : AGENT_UI_SESSION_CLOSING_MESSAGES.en;

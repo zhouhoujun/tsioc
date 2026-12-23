@@ -4,13 +4,13 @@ import * as os from 'os';
 import * as path from 'path';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { applyPersistedLayout, mapTuiLayoutArg, runLayoutCommand } from '../src/AgentConsoleSettingsCommands';
-import { handleTerminalInputView, syncConsoleMessageDetailViewportView, syncMarkdownWidthFromSurface } from '../src/AgentConsoleTerminalInputController';
-import { resolveTranscriptLayout } from '../src/AgentConsoleTranscriptLayout';
-import { AgentConsoleSettingsStore } from '../src/AgentConsoleSettingsStore';
-import { normalizeMessageLayout } from '../src/AgentConsoleViewport';
-import { defaultAgentConsoleOptions } from '../src/AgentConsoleSessionState';
-import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
+import { applyPersistedLayout, mapTuiLayoutArg, runLayoutCommand } from '../src/SettingsCommands';
+import { handleTerminalInputView, syncConsoleMessageDetailViewportView, syncMarkdownWidthFromSurface } from '../src/TerminalInputController';
+import { resolveTranscriptLayout } from '../src/TranscriptLayout';
+import { SettingsStore } from '../src/SettingsStore';
+import { normalizeMessageLayout } from '../src/Viewport';
+import { defaultOptions } from '../src/AgentSessionState';
+import { AgentSessionState } from '../src/AgentSessionState';
 import { TestFileAdapter } from './_helpers';
 
 function layoutState(initial: 'scrollback' | 'viewport' = 'viewport') {
@@ -28,10 +28,10 @@ function layoutState(initial: 'scrollback' | 'viewport' = 'viewport') {
 }
 
 @Suite('Agent console viewport layout')
-export class AgentConsoleViewportLayoutTest {
+export class ViewportLayoutTest {
     @Test('viewport is the default transcript layout')
     defaultIsViewport() {
-        expect(defaultAgentConsoleOptions.messageLayout).toEqual('viewport');
+        expect(defaultOptions.messageLayout).toEqual('viewport');
     }
 
     @Test('/layout toggles between viewport and scrollback and persists the choice')
@@ -123,7 +123,7 @@ export class AgentConsoleViewportLayoutTest {
     async storeNormalizesLegacyDynamic() {
         const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-ui-layout-'));
         try {
-            const store = new AgentConsoleSettingsStore(new TestFileAdapter());
+            const store = new SettingsStore(new TestFileAdapter());
             await store.save(workspace, { messageLayout: 'viewport' });
             const file = path.join(workspace, '.tsdi-agent', 'settings.json');
             const written = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -153,7 +153,7 @@ export class AgentConsoleViewportLayoutTest {
         // Persisted settings from older builds still resolve to the renamed mode.
         expect(resolveTranscriptLayout('stream').mode).toEqual('scrollback');
         expect(normalizeMessageLayout('stream')).toEqual('scrollback');
-        const legacy = new AgentConsoleSessionState();
+        const legacy = new AgentSessionState();
         legacy.setConsoleOptions({ messageLayout: 'stream' });
         expect(legacy.messageLayout).toEqual('scrollback');
     }
@@ -167,7 +167,7 @@ export class AgentConsoleViewportLayoutTest {
 
     @Test('viewport scroll walks history and resumes follow at the tail')
     viewportScrollsHistoryAndResumesFollow() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         state.setConsoleOptions({ messageLayout: 'viewport', messagesVisibleItems: 5 });
         state.setMessages(fiveMessages());
 
@@ -184,7 +184,7 @@ export class AgentConsoleViewportLayoutTest {
 
     @Test('PageUp reaches the transcript scroll through the decoded-input path')
     async pageUpScrollsViewportThroughDecodedInput() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         state.setConsoleOptions({ messageLayout: 'viewport' });
         state.setMessages(fiveMessages());
         const nav = navigationFor(state);
@@ -207,7 +207,7 @@ export class AgentConsoleViewportLayoutTest {
 
     @Test('PageUp scrolls toward older rows and PageDown toward newer rows')
     async pageKeysScrollInTheRightDirection() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         state.setConsoleOptions({ messageLayout: 'viewport' });
         state.setMessages(fiveMessages());
         const rows: number[] = [];
@@ -225,7 +225,7 @@ export class AgentConsoleViewportLayoutTest {
     }
 
     @Test('scrollback layout ignores transcript scroll')
-    scrollbackScrollIsNoop() {        const state = new AgentConsoleSessionState();
+    scrollbackScrollIsNoop() {        const state = new AgentSessionState();
         state.setConsoleOptions({ messageLayout: 'scrollback' });
         state.setMessages(fiveMessages());
         expect(resolveTranscriptLayout('scrollback').scroll(-1, navigationFor(state))).toEqual(false);
@@ -235,7 +235,7 @@ export class AgentConsoleViewportLayoutTest {
 
     @Test('new messages while scrolled increment the new count and reset on follow')
     newCountTracksWhileScrolled() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         state.setConsoleOptions({ messageLayout: 'viewport' });
         state.setMessages(fiveMessages());
         navigationFor(state).scroll(-1);

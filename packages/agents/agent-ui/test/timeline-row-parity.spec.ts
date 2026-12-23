@@ -2,7 +2,7 @@ import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { agentUiChinese, agentUiEnglish } from '../src/agent-ui.i18n';
-import { AgentConsoleSessionState, renderAgentConsoleMessageItems } from '../src';
+import { AgentSessionState, renderMessageItems } from '../src';
 
 function translateFrom(bundle: typeof agentUiEnglish) {
     return (key: string, params?: Record<string, any>) => {
@@ -25,8 +25,8 @@ function translateFrom(bundle: typeof agentUiEnglish) {
 const zh = { translate: translateFrom(agentUiChinese as any) } as any;
 const en = { translate: translateFrom(agentUiEnglish as any) } as any;
 
-function createState(): AgentConsoleSessionState {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function createState(): AgentSessionState {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.setConsoleOptions({ messagesVisibleItems: 5 });
     state.setTimelineMode('steps');
     return state;
@@ -67,19 +67,19 @@ export class TimelineRowParityTest {
             metadata: { uiKind: 'event', uiEventType: 'tool_completed', status: 'success' }
         } as any;
 
-        const zhItem = renderAgentConsoleMessageItems([message], { timelineMode: true, translator: zh })[0];
+        const zhItem = renderMessageItems([message], { timelineMode: true, translator: zh })[0];
         const zhText = zhItem.lines.map(line => line.content || '').join('\n');
         expect(zhText).toContain('README.md（已截断）');
         expect(zhText).not.toContain('(truncated)');
 
-        const enItem = renderAgentConsoleMessageItems([message], { timelineMode: true, translator: en })[0];
+        const enItem = renderMessageItems([message], { timelineMode: true, translator: en })[0];
         const enText = enItem.lines.map(line => line.content || '').join('\n');
         expect(enText).toContain('(truncated)');
     }
 
     @Test('assistant prose keeps a literal truncated word')
     proseMarkerStaysRaw() {
-        const item = renderAgentConsoleMessageItems([{
+        const item = renderMessageItems([{
             id: 'a1',
             role: 'assistant',
             content: 'The model output ended with (truncated)',

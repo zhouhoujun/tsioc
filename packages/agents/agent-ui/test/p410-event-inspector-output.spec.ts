@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
+import { AgentSessionState } from '../src';
 
 /**
  * Real TUI finding: a 200-line command output was unreachable — the event
@@ -27,7 +27,7 @@ export class EventInspectorOutputTest {
 
     @Test('opening the inspector shows the raw output fetched by toolCallId')
     async inspectorShowsFetchedOutput() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         const requested: string[] = [];
         (state as any).toolPayloadLoader = async (toolCallId: string) => {
             requested.push(toolCallId);
@@ -48,7 +48,7 @@ export class EventInspectorOutputTest {
 
     @Test('a failed or empty payload keeps the inspector usable')
     async inspectorWithoutPayload() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         (state as any).toolPayloadLoader = async () => '';
         state.setMessages([this.eventMessage()]);
         state.setSelectedMessageId('evt-1');
@@ -67,7 +67,7 @@ export class EventInspectorOutputTest {
 export class EventInspectorEnterTest {
     @Test('handleMessageListKey("enter") opens the inspector')
     async enterOpensInspector() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         const event: any = {
             id: 'evt-1',
             role: 'assistant',
@@ -90,7 +90,7 @@ export class EventInspectorEnterTest {
 export class EventInspectorDecodedKeyTest {
     @Test('processDecodedInput(return) on a focused event row opens the inspector')
     async decodedReturnOpensInspector() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         state.setMessages([{
             id: 'evt-1',
             role: 'assistant',
@@ -125,14 +125,14 @@ export class EventInspectorDecodedKeyTest {
 export class RawReturnShortcutTest {
     @Test('resolveShortcutKey maps a raw CR/LF to enter')
     async rawReturnMapsToEnter() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         expect((state as any).focusLayers.resolveShortcutKey('\r', undefined)).toEqual('enter');
         expect((state as any).focusLayers.resolveShortcutKey('\n', undefined)).toEqual('enter');
     }
 
     @Test('a decoded CR opens the event inspector')
     async decodedRawReturnOpensInspector() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         state.setMessages([{
             id: 'evt-1',
             role: 'assistant',

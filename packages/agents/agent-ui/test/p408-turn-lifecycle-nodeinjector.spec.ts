@@ -4,7 +4,7 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { TuiRenderer, TuiTemplateModule } from '@tsdi/components/console';
 import { AgentModule, AGENT_CONSOLE_APP_RPC } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
+import { AgentComponent, AgentUiModule } from '../src';
 
 async function settle(times = 64): Promise<void> {
     for (let i = 0; i < times; i++) {
@@ -14,7 +14,7 @@ async function settle(times = 64): Promise<void> {
 }
 
 @Suite('Agent Console turn lifecycle renderer stability')
-export class AgentConsoleTurnLifecycleTest {
+export class TurnLifecycleTest {
     ctx!: ApplicationContext;
     private turnChunks: any[] = [];
 
@@ -59,7 +59,7 @@ export class AgentConsoleTurnLifecycleTest {
     @Test('survives multiple streamed turns with rendering between chunks')
     async streamedTurns() {
         const componentFactory = this.ctx.get(ComponentFactory);
-        const ref = componentFactory.create(AgentConsoleComponent, { injector: this.ctx }) as ComponentRef<AgentConsoleComponent>;
+        const ref = componentFactory.create(AgentComponent, { injector: this.ctx }) as ComponentRef<AgentComponent>;
         await ref.render();
         const renderer = this.ctx.get(TuiRenderer);
 
@@ -76,7 +76,7 @@ export class AgentConsoleTurnLifecycleTest {
     @Test('survives streamed turns that fail mid-stream')
     async failingStreamedTurns() {
         const componentFactory = this.ctx.get(ComponentFactory);
-        const ref = componentFactory.create(AgentConsoleComponent, { injector: this.ctx }) as ComponentRef<AgentConsoleComponent>;
+        const ref = componentFactory.create(AgentComponent, { injector: this.ctx }) as ComponentRef<AgentComponent>;
         await ref.render();
         const renderer = this.ctx.get(TuiRenderer);
 

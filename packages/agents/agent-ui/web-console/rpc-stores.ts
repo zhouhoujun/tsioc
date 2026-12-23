@@ -1,9 +1,9 @@
 import {
-    AgentConsoleSettingsData,
-    isAgentConsoleThemeName,
-    normalizeAgentConsoleStatusline,
-    normalizeAgentConsoleTitle,
-    sanitizeAgentConsoleSettings
+    SettingsData,
+    isThemeName,
+    normalizeStatusline,
+    normalizeTitle,
+    sanitizeSettings
 } from '@tsdi/agent-ui';
 
 /**
@@ -39,7 +39,7 @@ export function createRpcConsoleStores(rpc: { request(method: string, params?: a
                 const data = await read('theme.json');
                 const theme = typeof data?.theme === 'string' ? data.theme.trim() : '';
                 if (!theme) return undefined;
-                if (isAgentConsoleThemeName(theme)) return theme;
+                if (isThemeName(theme)) return theme;
                 const definitions = await read('themes.json');
                 const list = Array.isArray(definitions) ? definitions : definitions?.themes;
                 return Array.isArray(list) && list.some((item: any) => String(item?.name || '').trim().toLowerCase() === theme)
@@ -57,7 +57,7 @@ export function createRpcConsoleStores(rpc: { request(method: string, params?: a
         },
         statusline: {
             async load(): Promise<string[] | undefined> {
-                return normalizeAgentConsoleStatusline((await read('statusline.json'))?.statusline);
+                return normalizeStatusline((await read('statusline.json'))?.statusline);
             },
             async save(_workspace: string, fields: string[]): Promise<void> {
                 await write('statusline.json', { version: 1, statusline: fields });
@@ -65,7 +65,7 @@ export function createRpcConsoleStores(rpc: { request(method: string, params?: a
         },
         title: {
             async load(): Promise<string[] | undefined> {
-                return normalizeAgentConsoleTitle((await read('title.json'))?.title);
+                return normalizeTitle((await read('title.json'))?.title);
             },
             async save(_workspace: string, fields: string[]): Promise<void> {
                 await write('title.json', { version: 1, title: fields });
@@ -102,24 +102,24 @@ export function createRpcConsoleStores(rpc: { request(method: string, params?: a
  * turns in the gateway process.
  */
 export function createRpcConsoleSettingsStore(rpc: { request(method: string, params?: any, context?: any): Promise<any> }): {
-    load(workspace: string): Promise<AgentConsoleSettingsData>;
-    save(workspace: string, data: AgentConsoleSettingsData): Promise<void>;
+    load(workspace: string): Promise<SettingsData>;
+    save(workspace: string, data: SettingsData): Promise<void>;
 } {
-    let lastLoaded: AgentConsoleSettingsData | null = null;
+    let lastLoaded: SettingsData | null = null;
     const readFile = async (): Promise<Record<string, any> | null> => {
         const data = await rpc.request('settings.store.get', { name: 'settings.json' }).catch(() => null);
         return data && typeof data === 'object' && !Array.isArray(data) ? data as Record<string, any> : null;
     };
     return {
-        async load(): Promise<AgentConsoleSettingsData> {
+        async load(): Promise<SettingsData> {
             const [file, result] = await Promise.all([
                 readFile(),
                 rpc.request('settings.ui.get', {}).catch(() => null)
             ]);
-            const stored = sanitizeAgentConsoleSettings(file || {});
+            const stored = sanitizeSettings(file || {});
             // The transcript layout is a terminal concern; keep the browser DOM layout.
             delete stored.messageLayout;
-            const data: AgentConsoleSettingsData = {
+            const data: SettingsData = {
                 ...stored,
                 personality: (typeof result?.personality === 'string' && result.personality.trim() ? result.personality.trim() : undefined) || stored.personality,
                 memoryInjection: typeof result?.memoryInjection === 'boolean' ? result.memoryInjection : stored.memoryInjection,
@@ -131,7 +131,7 @@ export function createRpcConsoleSettingsStore(rpc: { request(method: string, par
             lastLoaded = data;
             return data;
         },
-        async save(_workspace: string, data: AgentConsoleSettingsData): Promise<void> {
+        async save(_workspace: string, data: SettingsData): Promise<void> {
             const patch: Record<string, any> = {};
             if (typeof data.personality === 'string' && data.personality) {
                 patch.personality = data.personality;

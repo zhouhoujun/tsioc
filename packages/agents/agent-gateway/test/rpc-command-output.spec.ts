@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentModule, MemoryCommandOutputStore, AgentConsoleCommandOutputHistoryEntry, MemoryStore, provideAgentOrm, SessionStore } from '@tsdi/agent';
+import { AgentModule, MemoryCommandOutputStore, AgentCommandOutputHistoryEntry, MemoryStore, provideAgentOrm, SessionStore } from '@tsdi/agent';
 import { Application, RandomUuidGenerator } from '@tsdi/core';
 import { SessionOwnerStore } from '../src/auth/SessionOwnerStore';
 import { EventHandler } from '../src/api/EventHandler';
@@ -45,7 +45,7 @@ export class CommandOutputRpcTest {
         return rpc.handle({ jsonrpc: '2.0', id: 1, method, params }, { principalId });
     }
 
-    protected async seed(harness: { memory: MemoryStore }, principalId: string, sessionId: string, entries: AgentConsoleCommandOutputHistoryEntry[]) {
+    protected async seed(harness: { memory: MemoryStore }, principalId: string, sessionId: string, entries: AgentCommandOutputHistoryEntry[]) {
         const out = new MemoryCommandOutputStore(harness.memory, recordId(principalId, sessionId));
         for (const entry of entries) {
             await out.append({ sessionId, source: 'rpc', ...entry });

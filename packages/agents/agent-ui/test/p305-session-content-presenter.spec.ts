@@ -1,9 +1,9 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
-    presentAgentConsoleSessionContent,
-    projectAgentConsoleExecutionMainline,
-    projectAgentConsoleTimelineDurations
+    presentSessionContent,
+    projectExecutionMainline,
+    projectTimelineDurations
 } from '../src';
 
 function message(over: Record<string, any>): any {
@@ -14,9 +14,9 @@ function message(over: Record<string, any>): any {
 export class SessionContentPresenterTest {
     @Test('classifies conversation anchors independently from uiKind')
     conversation() {
-        expect(presentAgentConsoleSessionContent(message({ role: 'user', content: 'Fix the tests' })).kind).toEqual('user');
-        expect(presentAgentConsoleSessionContent(message({ content: 'Done' })).kind).toEqual('assistant-final');
-        expect(presentAgentConsoleSessionContent(message({ content: 'Checking', metadata: { streaming: true } })).kind).toEqual('assistant-partial');
+        expect(presentSessionContent(message({ role: 'user', content: 'Fix the tests' })).kind).toEqual('user');
+        expect(presentSessionContent(message({ content: 'Done' })).kind).toEqual('assistant-final');
+        expect(presentSessionContent(message({ content: 'Checking', metadata: { streaming: true } })).kind).toEqual('assistant-partial');
     }
 
     @Test('classifies execution, decision, artifact and diagnostic families')
@@ -33,7 +33,7 @@ export class SessionContentPresenterTest {
             [message({ role: 'system' }), 'diagnostic', 'system']
         ];
         cases.forEach(([input, family, kind]) => {
-            const presented = presentAgentConsoleSessionContent(input as any);
+            const presented = presentSessionContent(input as any);
             expect(presented.family).toEqual(family);
             expect(presented.kind).toEqual(kind);
         });
@@ -49,13 +49,13 @@ export class SessionContentPresenterTest {
             message({ id: 'end', content: 'Completed', createdAt: 4,
                 metadata: { uiKind: 'event', uiEventType: 'turn_completed', status: 'success' } })
         ];
-        expect(projectAgentConsoleExecutionMainline(messages).map(item => item.id))
+        expect(projectExecutionMainline(messages).map(item => item.id))
             .toEqual(['u', 'start', 'end', 'answer']);
     }
 
     @Test('derives elapsed time for every event without replacing exact durations')
     timelineDurations() {
-        const projected = projectAgentConsoleTimelineDurations([
+        const projected = projectTimelineDurations([
             message({ id: 'start', createdAt: 1000,
                 metadata: { uiKind: 'event', uiEventType: 'turn_started', status: 'running' } }),
             message({ id: 'tool', createdAt: 1250,
@@ -68,7 +68,7 @@ export class SessionContentPresenterTest {
 
     @Test('derives stable detail and causal routing metadata')
     routing() {
-        const presented = presentAgentConsoleSessionContent(message({
+        const presented = presentSessionContent(message({
             id: 'event-1', content: 'Running shell\nraw detail',
             metadata: { uiKind: 'event', uiEventType: 'tool_invoked', uiEventKey: 'tool:t1', status: 'running', durationMs: 25 }
         }));
@@ -81,7 +81,7 @@ export class SessionContentPresenterTest {
 
     @Test('classifies a standalone file part as an attachment artifact')
     fileAttachment() {
-        const presented = presentAgentConsoleSessionContent(message({
+        const presented = presentSessionContent(message({
             content: '',
             parts: [{ type: 'file', dataUrl: 'data:text/plain;base64,eA==', mediaType: 'text/plain', name: 'notes.txt' }]
         }));

@@ -1,0 +1,30 @@
+import { Inject, Injectable } from '@tsdi/ioc';
+import {
+    CONSOLE_UTILS,
+    ConsoleUtils,
+    ConsoleTextInputChunkOptions,
+    ConsoleTextInputChunkResult
+} from '@tsdi/agent-ui';
+import { AgentSessionState } from '@tsdi/agent-ui';
+
+@Injectable()
+export class ConsoleAgentSessionState extends AgentSessionState {
+    @Inject(CONSOLE_UTILS) private consoleUtils!: ConsoleUtils;
+
+    override clampCursor(value: string, cursor: number): number {
+        return this.consoleUtils.clampConsoleTextCursor(value, cursor);
+    }
+
+    override formatStatusFooter(model: string, profile: string, workspace: string): string {
+        return this.consoleUtils.formatTerminalStatusFooter(model, profile, workspace);
+    }
+
+    override processInputChunk(
+        value: string,
+        cursor: number,
+        chunk: Uint8Array | string,
+        options?: ConsoleTextInputChunkOptions
+    ): ConsoleTextInputChunkResult {
+        return this.consoleUtils.processConsoleTextInputChunk(value, cursor, chunk, options);
+    }
+}

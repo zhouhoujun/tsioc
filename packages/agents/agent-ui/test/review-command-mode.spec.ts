@@ -1,8 +1,8 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { COMMAND_HANDLERS } from '../src/AgentConsoleCommandHandlers';
-import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
-import { buildCommandHandlerState } from '../src/AgentConsoleCommandHandlerContext';
+import { COMMAND_HANDLERS } from '../src/CommandHandlers';
+import { AgentSessionState } from '../src/AgentSessionState';
+import { buildCommandHandlerState } from '../src/CommandHandlerContext';
 import { navigationFor } from './test-transcript-navigation';
 
 function metaFor(command: string) {
@@ -33,7 +33,7 @@ function annotationCtx(options: { reviewOpen: boolean; sections?: any[] }) {
 export class ReviewCommandModeTest {
     @Test('/ in the review panel focuses the composer, keeps the panel open, and Esc steps back')
     async slashEntersCommandMode() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         state.reviewOpen = true;
         state.setInput('draft');
         state.focusLayers.sync();
@@ -74,7 +74,7 @@ export class ReviewCommandModeTest {
 
     @Test('closing the review drops command mode so the next open starts focused on the panel')
     async closeResetsCommandMode() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         state.reviewOpen = true;
         state.focusLayers.beginReviewCommand();
         expect(state.focusLayers.blocksComposerInput()).toEqual(false);
@@ -150,7 +150,7 @@ export class ReviewCommandModeTest {
 
     @Test('/review comments reads the session state through the command context projection')
     async commentsUseStateProjection() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         state.reviewLineComments = [{ id: 'c1', path: 'src/a.ts', startLine: 3, endLine: 3, side: 'new', body: 'check' }];
         let loads = 0;
         (state as any).onReviewLineCommentsLoad = async () => { loads += 1; };

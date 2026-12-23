@@ -5,11 +5,11 @@ import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@ts
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DOCUMENT } from '@tsdi/common';
 import { JSDOM } from 'jsdom';
-import { AgentWebConsoleChromeComponent } from '../web-console/chrome';
+import { WebConsoleChromeComponent } from '../web-console/chrome';
 
 @Component({
     selector: 'theme-sync-test-host',
-    imports: [AgentWebConsoleChromeComponent],
+    imports: [WebConsoleChromeComponent],
     template: `<agent-web-console-chrome :document="document" :root="root" :preference="preference"
         :state="state" :getThemeName="getThemeName"></agent-web-console-chrome>`
 })

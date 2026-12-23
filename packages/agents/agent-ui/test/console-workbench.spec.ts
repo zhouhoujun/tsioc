@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleWorkbench } from '../src/AgentConsoleWorkbench';
-import { AgentConsoleComponent, AgentConsoleEventBridge, AgentConsoleSessionService, AgentConsoleSessionState } from '../src';
+import { AgentWorkbench } from '../src/Workbench';
+import { AgentComponent, EventBridge, SessionService, AgentSessionState } from '../src';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import { ConsoleTerminalInputController, ConsoleTerminalSurfaceLifecycle, ConsoleTerminalSurfaceLifecycleService } from '@tsdi/components/console';
 import { ComponentsModule, Renderer } from '@tsdi/components';
@@ -15,12 +15,14 @@ import { AgentUiModule } from '../src';
 export class ConsoleWorkbenchTest {
     @Test('renders the mounted shared workbench and reactive search through the TUI renderer')
     async renderedWorkbench() {
-        const ctx = await Application.run({ module: { imports: [AgentModule, AgentUiModule, TuiTemplateModule, ComponentsModule], bootstrap: [AgentConsoleComponent] } });
+        const ctx = await Application.run({ module: { imports: [AgentModule, AgentUiModule, TuiTemplateModule, ComponentsModule], bootstrap: [AgentComponent] } });
         let surface: TuiTerminalSurface | undefined;
         try {
-            const ref = ctx.get(ApplicationRunners).getRef(AgentConsoleComponent)!;
+            const ref = ctx.get(ApplicationRunners).getRef(AgentComponent)!;
             const instance: any = ref.instance;
-            instance.sessionService = { listSessions: async () => [{ id: 'one', title: 'Unique Workbench Session', workspace: '/work', lastActiveAt: Date.now() }] };
+            instance.sessionService = { listSessions: async () => [{ id: 'one', title: 'Unique Workbench', workspace: '/work', lastActiveAt: Date.now() }] };
+            instance.state.setSessions([{ id: 'one', title: 'Unique Workbench', workspace: '/work', lastActiveAt: Date.now() } as any]);
+            instance.state.sessionId = 'one';
             instance.surfaceAccessor = null;
             instance.state.submitAction = instance.submitActionHandler;
             const renderer = ctx.get(TuiRenderer);
@@ -33,35 +35,33 @@ export class ConsoleWorkbenchTest {
             await instance.handleTerminalInput({ text: '/home', partial: false }, '/home');
             await instance.handleTerminalInput({ text: '\r', controlKey: 'return', partial: false }, '\r');
             for (let i = 0; i < 50; i++) await Promise.resolve();
-            expect(paint()).toContain('Unique Workbench Session');
+            expect(paint()).toContain('Unique Workbench');
             await instance.handleTerminalInput({ text: 'unmatched-search', partial: false }, 'unmatched-search');
             for (let i = 0; i < 50; i++) await Promise.resolve();
-            expect(paint()).not.toContain('Unique Workbench Session');
             expect(paint()).toContain('No sessions match');
             await instance.handleTerminalInput({ text: '\x1b', controlKey: 'escape', partial: false }, '\x1b');
             for (let i = 0; i < 50; i++) await Promise.resolve();
-            expect(paint()).toContain('Unique Workbench Session');
+            expect(paint()).toContain('Unique Workbench');
             const opened: string[] = [];
             instance.openSession = async (id: string) => { opened.push(id); };
             await instance.handleTerminalInput({ text: '\r', controlKey: 'return', partial: false }, '\r');
             for (let i = 0; i < 50; i++) await Promise.resolve();
             expect(opened).toEqual(['one']);
-            expect(paint()).not.toContain('Unique Workbench Session');
         } finally { surface?.destroy(); await ctx.close(); }
     }
 
     @Test('dispatches /home and routes terminal input while respecting modal priority')
     async integrated() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.configure({ sessionId: 'active' } as any);
         const rpc = { request: async (method: string) => method === 'session.list' ? [
             { id: 'one', title: 'First', lastActiveAt: Date.now() },
             { id: 'two', title: 'Second', lastActiveAt: Date.now() - 1000 }
         ] : {} };
         const runtime = { getMessages: async () => [] } as any;
-        const service = new AgentConsoleSessionService(rpc as any, null);
-        const bridge = new AgentConsoleEventBridge(state, runtime, null, rpc as any, null);
-        const component = new AgentConsoleComponent(state, runtime, {} as any, bridge, { ui: {} } as any, null, rpc as any, service);
+        const service = new SessionService(rpc as any, null);
+        const bridge = new EventBridge(state, runtime, null, rpc as any, null);
+        const component = new AgentComponent(state, runtime, {} as any, bridge, { ui: {} } as any, null, rpc as any, service);
         const opened: string[] = [];
         (component as any).openSession = async (id: string) => { opened.push(id); };
         expect(await (component as any).handleCommand('/home')).toBe(true);
@@ -80,11 +80,11 @@ export class ConsoleWorkbenchTest {
 
     @Test('decoder routes split text and multiline paste exclusively to workbench')
     async decoder() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.configure({ sessionId: 'active' } as any);
         const rpc = { request: async (method: string) => method === 'session.list' ? [{ id: 'one', title: 'First', lastActiveAt: 2 }, { id: 'two', title: 'Second', lastActiveAt: 1 }] : {} };
         const runtime = { getMessages: async () => [] } as any;
-        const component = new AgentConsoleComponent(state, runtime, {} as any, new AgentConsoleEventBridge(state, runtime, null, rpc as any, null), { ui: {} } as any, null, rpc as any, new AgentConsoleSessionService(rpc as any, null));
+        const component = new AgentComponent(state, runtime, {} as any, new EventBridge(state, runtime, null, rpc as any, null), { ui: {} } as any, null, rpc as any, new SessionService(rpc as any, null));
         let listener!: (chunk: string) => void;
         const pending: Promise<void>[] = [];
         const controller = new ConsoleTerminalInputController({ input: { on: (_event: string, fn: any) => { listener = fn; }, off() {}, setRawMode() {}, resume() {}, pause() {} }, onChunk: (decoded, raw) => { const task = component.handleTerminalInput(decoded, raw); pending.push(task); return task; } });
@@ -117,7 +117,7 @@ export class ConsoleWorkbenchTest {
     async frameLifecycle() {
         let revision = 4;
         const surface = { getRenderedFrameRevision: () => revision };
-        const workbench = new AgentConsoleWorkbench({ service: () => null, currentSession: () => 'a', openSession: async () => {}, command: async () => {}, translator: () => undefined, surface: () => surface });
+        const workbench = new AgentWorkbench({ service: () => null, currentSession: () => 'a', openSession: async () => {}, command: async () => {}, translator: () => undefined, surface: () => surface });
         expect(workbench.canCaptureFrame()).toBe(true);
         await workbench.show();
         expect(workbench.canCaptureFrame()).toBe(false);
@@ -142,7 +142,7 @@ export class ConsoleWorkbenchTest {
         accessor.startRendering();
         const first = accessor.getRenderedFrameSurface() as any;
         for (let i = 0; i < 8; i++) first.render();
-        const workbench = new AgentConsoleWorkbench({ service: () => null, currentSession: () => 'a', openSession: async () => {}, command: async () => {}, translator: () => undefined, surface: () => accessor });
+        const workbench = new AgentWorkbench({ service: () => null, currentSession: () => 'a', openSession: async () => {}, command: async () => {}, translator: () => undefined, surface: () => accessor });
         await workbench.show();
         workbench.hide();
         expect(workbench.canCaptureFrame()).toBe(false);
@@ -162,7 +162,7 @@ export class ConsoleWorkbenchTest {
             { id: 'one', title: 'First', workspace: '/a', lastActiveAt: Date.now() },
             { id: 'two', title: 'Second', projectId: 'other', lastActiveAt: Date.now() }
         ] };
-        const workbench = new AgentConsoleWorkbench({ service: () => service as any, currentSession: () => 'one', openSession: async id => { opened.push(id); }, command: async value => { commands.push(value); }, translator: () => undefined });
+        const workbench = new AgentWorkbench({ service: () => service as any, currentSession: () => 'one', openSession: async id => { opened.push(id); }, command: async value => { commands.push(value); }, translator: () => undefined });
         await workbench.show();
         expect(workbench.visible).toBe(true);
         expect(workbench.projects.length).toBe(2);

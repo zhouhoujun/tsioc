@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { activateWithHost, AgentConsolePanel, DisposableLike, ExtensionContextLike, VsCodeHost, WebviewPanelLike } from '../src';
+import { activateWithHost, AgentPanel, DisposableLike, ExtensionContextLike, VsCodeHost, WebviewPanelLike } from '../src';
 
 class Disposable implements DisposableLike {
     constructor(private readonly fn: () => void = () => undefined) {}
@@ -74,7 +74,7 @@ export class AgentVscodeExtensionTest {
     @Test('opens one webview panel and reuses it on subsequent commands')
     opensAndReuses() {
         const fixture = createFixture();
-        const controller = new AgentConsolePanel(fixture.host, fixture.context);
+        const controller = new AgentPanel(fixture.host, fixture.context);
         const first = controller.open();
         const second = controller.open();
         expect(first).toBe(second);
@@ -87,13 +87,13 @@ export class AgentVscodeExtensionTest {
     @Test('recreates the panel after disposal and reports invalid config')
     disposalAndInvalidConfig() {
         const fixture = createFixture();
-        const controller = new AgentConsolePanel(fixture.host, fixture.context);
+        const controller = new AgentPanel(fixture.host, fixture.context);
         controller.open()?.dispose();
         controller.open();
         expect(fixture.panels.length).toEqual(2);
 
         const invalid = createFixture({ gatewayUrl: 'ftp://gateway.example' });
-        const result = new AgentConsolePanel(invalid.host, invalid.context).open();
+        const result = new AgentPanel(invalid.host, invalid.context).open();
         expect(result).toBe(null);
         expect(invalid.errors[0]).toContain('http:// or https://');
     }
@@ -111,7 +111,7 @@ export class AgentVscodeExtensionTest {
             editorListeners.push(listener);
             return new Disposable();
         };
-        const controller = new AgentConsolePanel(host, fixture.context);
+        const controller = new AgentPanel(host, fixture.context);
         controller.open();
         expect(fixture.posted.length).toEqual(1);
         expect(fixture.posted[0]).toEqual({

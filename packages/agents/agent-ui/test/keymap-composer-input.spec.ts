@@ -1,13 +1,13 @@
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
-import { AGENT_CONSOLE_GLOBAL_ACTIONS, AgentConsoleKeymap } from '../src/AgentConsoleKeymap';
-import { executeGlobalKeyActionView } from '../src/AgentConsoleGlobalKeyInputController';
+import { AgentSessionState } from '../src';
+import { CONSOLE_GLOBAL_ACTIONS, Keymap } from '../src/Keymap';
+import { executeGlobalKeyActionView } from '../src/GlobalKeyInputController';
 import { createConsole, SchedulerStub, RuntimeStub } from './_helpers';
 
-function makeState(): AgentConsoleSessionState {
-    return new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function makeState(): AgentSessionState {
+    return new AgentSessionState(new InMemoryCommandExecutionControl());
 }
 
 @Suite('composer Tab completion and Ctrl+U')
@@ -103,8 +103,8 @@ export class ComposerKeyTest {
 
     @Test('ctrl+u clears the composer line')
     async ctrlUClearsInput() {
-        const keymap = new AgentConsoleKeymap();
-        expect(AGENT_CONSOLE_GLOBAL_ACTIONS).toContain('clear-input');
+        const keymap = new Keymap();
+        expect(CONSOLE_GLOBAL_ACTIONS).toContain('clear-input');
         expect(keymap.effectiveBindings('composer')['ctrl+u']).toEqual('clear-input');
         // The pager keeps its half-page binding.
         expect(keymap.effectiveBindings('pager')['ctrl+u']).toEqual('message-half-page-up');
@@ -127,8 +127,8 @@ export class ComposerKeyTest {
         const notices: string[] = [];
         (component as any).surfaceAccessor = { writeTerminalClipboardText: (text: string) => { copied.push(text); return true; } };
         (component as any).notify = (message: string) => notices.push(message);
-        expect(AGENT_CONSOLE_GLOBAL_ACTIONS).toContain('copy-draft');
-        expect(new AgentConsoleKeymap().effectiveBindings('composer')['ctrl+x shift+c']).toEqual('copy-draft');
+        expect(CONSOLE_GLOBAL_ACTIONS).toContain('copy-draft');
+        expect(new Keymap().effectiveBindings('composer')['ctrl+x shift+c']).toEqual('copy-draft');
         state.setInput('draft to copy');
         expect(await (component as any).executeGlobalKeyAction('copy-draft')).toEqual(true);
         expect(copied).toEqual(['draft to copy']);

@@ -1,4 +1,4 @@
-import type { AgentWebContextView } from './context-panel-model';
+import type { WebContextView } from './context-panel-model';
 import { estimateContextTokens } from './context-panel-model';
 
 /**
@@ -9,7 +9,7 @@ import { estimateContextTokens } from './context-panel-model';
  * Fields the runtime does not record stay null so the UI can render "—"
  * instead of inventing values.
  */
-export interface AgentWebContextStatsSource {
+export interface WebContextStatsSource {
     sessionId?: string;
     provider?: string;
     model?: string;
@@ -25,7 +25,7 @@ export interface AgentWebContextStatsSource {
     turnTokenUsage?: { promptTokens?: number; completionTokens?: number; totalTokens?: number };
 }
 
-export interface AgentWebContextStats {
+export interface WebContextStats {
     session: string;
     messageCount: number;
     provider: string;
@@ -45,10 +45,10 @@ export interface AgentWebContextStats {
     lastActivity: number | null;
 }
 
-export type AgentWebContextBreakdownKey = 'system' | 'user' | 'assistant' | 'tool' | 'other';
+export type WebContextBreakdownKey = 'system' | 'user' | 'assistant' | 'tool' | 'other';
 
-export interface AgentWebContextBreakdownSegment {
-    id: AgentWebContextBreakdownKey;
+export interface WebContextBreakdownSegment {
+    id: WebContextBreakdownKey;
     label: string;
     tokens: number;
     percent: number;
@@ -62,7 +62,7 @@ const REASONING_KEYS = ['reasoningTokens', 'reasoning_tokens'];
 const CACHE_READ_KEYS = ['cachedPromptTokens', 'cached_prompt_tokens', 'cacheReadTokens', 'cache_read_input_tokens'];
 const CACHE_WRITE_KEYS = ['cacheWriteTokens', 'cacheCreationPromptTokens', 'cache_creation_input_tokens'];
 
-const BREAKDOWN_COLORS: Record<AgentWebContextBreakdownKey, string> = {
+const BREAKDOWN_COLORS: Record<WebContextBreakdownKey, string> = {
     system: '#8f9fc9',
     user: '#7fb89a',
     assistant: '#c49a5a',
@@ -199,10 +199,10 @@ function collectUsage(messages: any[]): UsageTotals {
     return totals;
 }
 
-export function buildAgentWebContextStats(
-    state: AgentWebContextStatsSource | null | undefined,
-    view: AgentWebContextView
-): AgentWebContextStats {
+export function buildWebContextStats(
+    state: WebContextStatsSource | null | undefined,
+    view: WebContextView
+): WebContextStats {
     const messages = Array.isArray(state?.messages) ? state.messages : [];
     const sessions = Array.isArray(state?.sessions) ? state.sessions : [];
     const sessionId = String(state?.sessionId || '').trim();
@@ -253,7 +253,7 @@ export function buildAgentWebContextStats(
     };
 }
 
-function breakdownLabel(key: AgentWebContextBreakdownKey, label: (key: string, fallback: string) => string): string {
+function breakdownLabel(key: WebContextBreakdownKey, label: (key: string, fallback: string) => string): string {
     if (key === 'system') return label('contextBreakdownSystem', 'System');
     if (key === 'user') return label('contextBreakdownUser', 'User');
     if (key === 'assistant') return label('contextBreakdownAssistant', 'Assistant');
@@ -261,12 +261,12 @@ function breakdownLabel(key: AgentWebContextBreakdownKey, label: (key: string, f
     return label('contextBreakdownOther', 'Other');
 }
 
-export function buildAgentWebContextBreakdown(
-    state: AgentWebContextStatsSource | null | undefined,
-    view: AgentWebContextView,
+export function buildWebContextBreakdown(
+    state: WebContextStatsSource | null | undefined,
+    view: WebContextView,
     label: (key: string, fallback: string) => string,
     palette?: { breakdownColors?: Record<string, string> }
-): AgentWebContextBreakdownSegment[] {
+): WebContextBreakdownSegment[] {
     const target = Math.max(0, Math.round(Number(view.usedTokens || 0)));
     if (!target) {
         return [];
@@ -313,7 +313,7 @@ export function buildAgentWebContextBreakdown(
     } else {
         other = Math.max(0, target - visibleTotal);
     }
-    const rows: Array<{ id: AgentWebContextBreakdownKey; tokens: number }> = [
+    const rows: Array<{ id: WebContextBreakdownKey; tokens: number }> = [
         { id: 'system', tokens: scaledSystem },
         { id: 'user', tokens: scaledUser },
         { id: 'assistant', tokens: scaledAssistant },

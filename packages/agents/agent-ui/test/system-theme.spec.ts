@@ -1,17 +1,17 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { JSDOM } from 'jsdom';
-import { resolveTerminalColorScheme } from '../src/AgentConsoleSystemTheme';
-import { agentConsoleThemes, resolveAgentConsoleTheme } from '../src/AgentConsoleTheme';
+import { resolveTerminalColorScheme } from '../src/SystemTheme';
+import { consoleThemes, resolveTheme } from '../src/Theme';
 import { Application } from '@tsdi/core';
 import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DOCUMENT } from '@tsdi/common';
-import { AgentWebConsoleChromeComponent } from '../web-console/chrome';
+import { WebConsoleChromeComponent } from '../web-console/chrome';
 
 @Component({
     selector: 'system-theme-test-host',
-    imports: [AgentWebConsoleChromeComponent],
+    imports: [WebConsoleChromeComponent],
     template: `<agent-web-console-chrome :document="document" :root="root" :preference="preference"
         :state="state" :getThemeName="getThemeName"></agent-web-console-chrome>`
 })
@@ -30,12 +30,12 @@ export class SystemThemeTest {
         for (const hint of ['0;15', '0;default;15', '0;231', '0;255']) {
             const scheme = resolveTerminalColorScheme(hint);
             expect(scheme).toBe('light');
-            expect(resolveAgentConsoleTheme('system', scheme)).toBe(agentConsoleThemes.light);
+            expect(resolveTheme('system', scheme)).toBe(consoleThemes.light);
         }
         for (const hint of [undefined, '15;0', '15;16', '15;232', 'default', '0;256', '256;15', '0;-1']) {
             expect(resolveTerminalColorScheme(hint)).toBe('dark');
         }
-        expect(resolveAgentConsoleTheme('system')).toBe(agentConsoleThemes.dark);
+        expect(resolveTheme('system')).toBe(consoleThemes.dark);
     }
 
     @Test('updates the selected system theme and detaches the browser listener on disposal')
@@ -43,10 +43,10 @@ export class SystemThemeTest {
         const { window } = new JSDOM('<meta name="theme-color"><main></main>');
         const root = window.document.querySelector('main');
         const preference = Object.assign(new window.EventTarget(), { matches: true });
-        let theme: ReturnType<typeof resolveAgentConsoleTheme> = undefined;
+        let theme: ReturnType<typeof resolveTheme> = undefined;
         const state = {
             systemColorScheme: 'dark' as 'light' | 'dark',
-            setTheme(value?: ReturnType<typeof resolveAgentConsoleTheme> | null) { theme = value ?? undefined; },
+            setTheme(value?: ReturnType<typeof resolveTheme> | null) { theme = value ?? undefined; },
             customThemeAnchors: {}
         };
         const ctx = await Application.run(ComponentsModule, {
@@ -71,11 +71,11 @@ export class SystemThemeTest {
             const html = window.document.documentElement;
             expect(html.getAttribute('data-agent-theme')).toBe('system');
             expect(root?.getAttribute('data-theme')).toBe('light');
-            expect(theme).toBe(agentConsoleThemes.light);
+            expect(theme).toBe(consoleThemes.light);
             preference.matches = false;
             preference.dispatchEvent(new window.Event('change'));
             expect(root?.getAttribute('data-theme')).toBe('dark');
-            expect(theme).toBe(agentConsoleThemes.dark);
+            expect(theme).toBe(consoleThemes.dark);
             expect(html.getAttribute('data-agent-system-scheme')).toBe('dark');
             await close();
             preference.matches = true;

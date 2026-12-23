@@ -2,10 +2,10 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import type { AgentMessage } from '@tsdi/agent';
 import {
-    AgentConsoleTurnStreamHost,
-    AgentConsoleTurnStreamState,
+    TurnStreamHost,
+    TurnStreamState,
     consumeStreamChunkView
-} from '../src/AgentConsoleTurnStreamController';
+} from '../src/TurnStreamController';
 
 /**
  * Regression coverage for per-invocation tool row identity.
@@ -20,7 +20,7 @@ import {
  *   - the pending row can never merge in place with its `tool_completed` event,
  *     which keys on `tool:<toolCallId>`.
  */
-function createFakeHost(): AgentConsoleTurnStreamHost {
+function createFakeHost(): TurnStreamHost {
     const messages: AgentMessage[] = [];
     const eventRows = new Map<string, number>();
 
@@ -89,15 +89,15 @@ function createFakeHost(): AgentConsoleTurnStreamHost {
         appRpc: null,
         runtime: {} as any,
         executeTurn: async () => undefined
-    } as unknown as AgentConsoleTurnStreamHost;
+    } as unknown as TurnStreamHost;
 }
 
-function newStreamState(): AgentConsoleTurnStreamState {
+function newStreamState(): TurnStreamState {
     const state = { streamMessageText: '', sealedNarrationCount: 0 };
-    return state as AgentConsoleTurnStreamState;
+    return state as TurnStreamState;
 }
 
-function startTurn(host: AgentConsoleTurnStreamHost): AgentMessage {
+function startTurn(host: TurnStreamHost): AgentMessage {
     const assistantMessage: AgentMessage = {
         id: 'assistant-1',
         role: 'assistant',
@@ -112,11 +112,11 @@ function startTurn(host: AgentConsoleTurnStreamHost): AgentMessage {
     return assistantMessage;
 }
 
-function toolRows(host: AgentConsoleTurnStreamHost): AgentMessage[] {
+function toolRows(host: TurnStreamHost): AgentMessage[] {
     return host.state.messages.filter(item => item.metadata?.uiKind === 'event');
 }
 
-function rowKeys(host: AgentConsoleTurnStreamHost): string[] {
+function rowKeys(host: TurnStreamHost): string[] {
     return toolRows(host).map(item => String(item.metadata?.uiEventKey || ''));
 }
 
@@ -178,7 +178,7 @@ export class TurnStreamToolRowIdentityTest {
             eventType: 'tool_completed',
             toolName: 'read_file',
             toolCallId: 'call-a',
-            // Shape produced by AppRpcServer.describeToolCompletedEvent: `<toolName> · <outputSummary>`.
+            // Shape produced by AppRpcServer.describeAgentToolCompletedEvent: `<toolName> · <outputSummary>`.
             content: 'read_file · exam-system/src/seed.ts',
             status: 'success'
         }, assistantMessage);

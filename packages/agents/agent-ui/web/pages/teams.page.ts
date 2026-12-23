@@ -1,20 +1,20 @@
 import { Component, OnDestroy, OnInit, ViewChild } from '@tsdi/components';
 import { Inject } from '@tsdi/ioc';
 import { Router } from '@tsdi/components/router';
-import { AgentWebSessionCatalogService } from '../../web-console/session-catalog';
-import { createAgentWebTranslator, setAgentWebDocumentTitle, type AgentWebTranslator } from '../web-i18n';
-import { AgentWebTeamsService } from '../../web-console/teams-data';
-import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
-import { AgentTeamsComponent } from '../../src/AgentTeamsComponent';
-import { AGENT_TEAMS_ADAPTER, type AgentTeamsAdapter } from '../../src/AgentTeamsAdapter';
+import { WebSessionCatalogService } from '../../web-console/session-catalog';
+import { createWebTranslator, setWebDocumentTitle, type WebTranslator } from '../web-i18n';
+import { WebTeamsService } from '../../web-console/teams-data';
+import { WEB_CONFIG, WebConfig } from '../../web-console/web-config';
+import { TeamsComponent } from '../../src/TeamsComponent';
+import { AGENT_TEAMS_ADAPTER, type TeamsAdapter } from '../../src/TeamsAdapter';
 
 /** Web teams route: thin platform adapter around the shared Teams component. */
 @Component({
     selector: 'agent-web-teams-page',
-    imports: [AgentTeamsComponent],
+    imports: [TeamsComponent],
     providers: [{
         provide: AGENT_TEAMS_ADAPTER,
-        useFactory: (teams: AgentWebTeamsService, catalog: AgentWebSessionCatalogService, router: Router): AgentTeamsAdapter => ({
+        useFactory: (teams: WebTeamsService, catalog: WebSessionCatalogService, router: Router): TeamsAdapter => ({
             listMessages: (limit, offset) => teams.listWithStats(limit, offset),
             listSessions: () => catalog.list({ includeArchived: true }).catch(() => []),
             sendMessage: (sessionId, text, options) => teams.send(sessionId, text, options),
@@ -22,20 +22,20 @@ import { AGENT_TEAMS_ADAPTER, type AgentTeamsAdapter } from '../../src/AgentTeam
                 void router.navigateByUrl(catalog.route(projectId, sessionId));
             }
         }),
-        deps: [AgentWebTeamsService, AgentWebSessionCatalogService, Router]
+        deps: [WebTeamsService, WebSessionCatalogService, Router]
     }],
     template: `
     <div class="agent-web-home agent-web-route-page">
         <agent-teams :labels="teamsLabels"></agent-teams>
     </div>`
 })
-export class AgentWebTeamsPageComponent implements OnInit, OnDestroy {
-    @ViewChild(AgentTeamsComponent) private teams?: AgentTeamsComponent;
+export class WebTeamsPageComponent implements OnInit, OnDestroy {
+    @ViewChild(TeamsComponent) private teams?: TeamsComponent;
     private disposeFocusRefresh?: () => void;
-    readonly webTranslator: AgentWebTranslator;
+    readonly webTranslator: WebTranslator;
 
-    constructor(@Inject(AGENT_WEB_CONFIG) config: AgentWebConfig) {
-        this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
+    constructor(@Inject(WEB_CONFIG) config: WebConfig) {
+        this.webTranslator = createWebTranslator(config.localeState || config.locale);
     }
 
     webText(key: string, params?: Record<string, unknown>): string {
@@ -55,7 +55,7 @@ export class AgentWebTeamsPageComponent implements OnInit, OnDestroy {
     }
 
     async onInit(): Promise<void> {
-        setAgentWebDocumentTitle(this.webTranslator, 'teams');
+        setWebDocumentTitle(this.webTranslator, 'teams');
         // Another agent can send a message while this page is open: refresh on
         // focus/visibility (event-driven), never with a poll timer. DOM objects
         // live in the closure because the component instance is a proxy.

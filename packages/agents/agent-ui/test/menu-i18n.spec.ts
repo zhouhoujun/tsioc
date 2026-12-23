@@ -1,13 +1,13 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { agentUiChinese, agentUiEnglish } from '../src/agent-ui.i18n';
-import { fetchProviderCatalog, getModelProfileOptions, loadModelProfileOptions, openModelSwitcher } from '../src/AgentConsoleModelHandlers';
-import { runThemeCommand } from '../src/AgentConsoleRuntimeCommands';
-import { openSettingsLanguage, runSettingsCommand } from '../src/AgentConsoleSettingsCommands';
-import { runSkillsCommand } from '../src/AgentConsoleExtensionCommands';
-import { formatToolPanelInactiveSuffix, formatToolPanelLastRun, formatToolPanelStatus, formatToolPanelTitle } from '../src/AgentConsoleToolPanelText';
-import { buildProviderWizardChoiceOptions, buildProviderWizardConfirmOptions, buildProviderWizardSteps, buildProviderWizardSummary, buildWizardStepHelp } from '../src/AgentConsoleProviderWizard';
-import type { WizardTranslate } from '../src/AgentConsoleProviderWizard';
+import { fetchProviderCatalog, getModelProfileOptions, loadModelProfileOptions, openModelSwitcher } from '../src/ModelHandlers';
+import { runThemeCommand } from '../src/RuntimeCommands';
+import { openSettingsLanguage, runSettingsCommand } from '../src/SettingsCommands';
+import { runSkillsCommand } from '../src/ExtensionCommands';
+import { formatToolPanelInactiveSuffix, formatToolPanelLastRun, formatToolPanelStatus, formatToolPanelTitle } from '../src/ToolPanelText';
+import { buildProviderWizardChoiceOptions, buildProviderWizardConfirmOptions, buildProviderWizardSteps, buildProviderWizardSummary, buildWizardStepHelp } from '../src/ProviderWizard';
+import type { WizardTranslate } from '../src/ProviderWizard';
 
 function translateFrom(bundle: typeof agentUiEnglish) {
     return (key: string, params?: Record<string, any>) => {

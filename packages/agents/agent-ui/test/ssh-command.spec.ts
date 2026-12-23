@@ -1,7 +1,7 @@
 import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleComponent, AgentConsoleEventBridge, AgentConsoleSessionState } from '../src';
+import { AgentComponent, EventBridge, AgentSessionState } from '../src';
 
 class RuntimeStub {
     messages = [{ id: '1', role: 'assistant', content: 'ready', createdAt: 1 } as any];
@@ -75,11 +75,11 @@ class FakeSshManager {
     }
 }
 
-function createSshConsole(sshManager?: FakeSshManager | null): { state: AgentConsoleSessionState; component: AgentConsoleComponent } {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function createSshConsole(sshManager?: FakeSshManager | null): { state: AgentSessionState; component: AgentComponent } {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     const runtime = new RuntimeStub() as any;
-    const bridge = new AgentConsoleEventBridge(state, runtime, null, null, null);
-    const component = new AgentConsoleComponent(
+    const bridge = new EventBridge(state, runtime, null, null, null);
+    const component = new AgentComponent(
         state,
         runtime,
         new SchedulerStub() as any,

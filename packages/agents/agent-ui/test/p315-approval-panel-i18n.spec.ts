@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleApprovalsPanelComponent, AgentConsoleSessionState } from '../src';
-import { selectApprovalRequest } from '../src/AgentConsoleApprovalView';
+import { ApprovalsPanelComponent, AgentSessionState } from '../src';
+import { selectApprovalRequest } from '../src/ApprovalView';
 
 /**
  * P315: the approvals panel used hardcoded English for the title, actions and
@@ -10,8 +10,8 @@ import { selectApprovalRequest } from '../src/AgentConsoleApprovalView';
  */
 @Suite('approval panel labels are localized (P315)')
 export class ApprovalPanelI18nTest {
-    private stateWithApproval(): AgentConsoleSessionState {
-        const state = new AgentConsoleSessionState();
+    private stateWithApproval(): AgentSessionState {
+        const state = new AgentSessionState();
         state.sessionId = 'session-p315';
         state.setPendingApprovals([{
             id: 'approval-p315',
@@ -31,7 +31,7 @@ export class ApprovalPanelI18nTest {
     @Test('title, actions and count go through the translator')
     async labelsUseTranslator() {
         const translator = { translate: (key: string) => `T:${key}` };
-        const panel = new AgentConsoleApprovalsPanelComponent(this.stateWithApproval(), translator as any);
+        const panel = new ApprovalsPanelComponent(this.stateWithApproval(), translator as any);
         expect(panel.approvalActionsLabel).toBe('T:agent.approval.actions');
         expect(panel.approvalsTitleLabel).toBe('T:agent.approval.allowPrompt');
         expect(panel.approvalsSummaryLabel).toContain('T:agent.dashboard.approvals');
@@ -50,7 +50,7 @@ export class ApprovalPanelI18nTest {
         };
         const state = this.stateWithApproval();
         state.pendingApprovals[0].reasonDetail = { code: 'tool-requires-approval', params: { tool: 'delete_file' } };
-        const panel = new AgentConsoleApprovalsPanelComponent(state, translator as any);
+        const panel = new ApprovalsPanelComponent(state, translator as any);
         expect(panel.selectedApprovalDetailLabel).toContain('需要审批:delete_file');
     }
 
@@ -86,7 +86,7 @@ export class ApprovalPanelI18nTest {
 
     @Test('without a translator the English catalog fallback still renders')
     async labelsFallback() {
-        const panel = new AgentConsoleApprovalsPanelComponent(this.stateWithApproval());
+        const panel = new ApprovalsPanelComponent(this.stateWithApproval());
         // `A` approves every gated tool for the session (verified in a real TUI:
         // a terminal allow also auto-approved a later write_file), so the hint
         // must say so instead of reading as a per-tool switch.

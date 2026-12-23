@@ -1,14 +1,14 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { buildAgentWebPalette, buildAgentWebPaletteCommands, clampAgentWebPaletteIndex } from '../src/AgentCommandPaletteModel';
-import { AgentCommandPaletteComponent } from '../src/AgentCommandPaletteComponent';
-import type { AgentCommandPaletteAdapter } from '../src/AgentCommandPaletteAdapter';
+import { buildWebPalette, buildWebPaletteCommands, clampWebPaletteIndex } from '../src/CommandPaletteModel';
+import { CommandPaletteComponent } from '../src/CommandPaletteComponent';
+import type { CommandPaletteAdapter } from '../src/CommandPaletteAdapter';
 
 const route = (projectId: string, sessionId: string): string => `/server/${projectId}/session/${sessionId}`;
 
 
-function paletteWithAdapter(overrides: Partial<AgentCommandPaletteAdapter> = {}): AgentCommandPaletteComponent {
-    const palette = new AgentCommandPaletteComponent();
+function paletteWithAdapter(overrides: Partial<CommandPaletteAdapter> = {}): CommandPaletteComponent {
+    const palette = new CommandPaletteComponent();
     palette.labels = { openSessionForCommand: 'openSessionForCommand' };
     palette.adapter = {
         listSessions: async () => [],
@@ -33,7 +33,7 @@ function paletteWithAdapter(overrides: Partial<AgentCommandPaletteAdapter> = {})
 export class WebPaletteTest {
     @Test('ranks sessions, message matches and commands for a query')
     palette() {
-        const items = buildAgentWebPalette({
+        const items = buildWebPalette({
             query: 'auth',
             sessions: [
                 { id: 'one', title: 'Fix auth flow', projectId: '/app', lastActiveAt: 3 },
@@ -59,7 +59,7 @@ export class WebPaletteTest {
 
     @Test('shows human project labels instead of raw workspace keys in result details')
     detailLabels() {
-        const items = buildAgentWebPalette({
+        const items = buildWebPalette({
             query: 'needle',
             sessions: [
                 { id: 'one', title: 'Needle session', projectId: 'workspace:/tmp/project-ws', lastActiveAt: 3 }
@@ -81,7 +81,7 @@ export class WebPaletteTest {
 
     @Test('lists Automations with the other page commands and routes to it')
     pageCommands() {
-        const commands = buildAgentWebPaletteCommands(key => key);
+        const commands = buildWebPaletteCommands(key => key);
         expect(commands.map(command => command.id)).toContain('automations');
         expect(commands.map(command => command.id)).toContain('jump');
         expect(commands.find(command => command.id === 'jump')?.command).toEqual('/goto');
@@ -104,7 +104,7 @@ export class WebPaletteTest {
 
     @Test('copy commands dispatch to the shell session copy targets')
     copyCommands() {
-        const commands = buildAgentWebPaletteCommands(key => key);
+        const commands = buildWebPaletteCommands(key => key);
         expect(commands.find(command => command.id === 'copy-session-id')?.label).toEqual('copySessionIdCommand');
         expect(commands.find(command => command.id === 'copy-project-id')?.label).toEqual('copyProjectIdCommand');
 
@@ -132,7 +132,7 @@ export class WebPaletteTest {
 
     @Test('lists symbol matches with file and line targets')
     symbols() {
-        const items = buildAgentWebPalette({
+        const items = buildWebPalette({
             query: 'auth',
             sessions: [],
             files: ['src/auth.ts'],
@@ -150,7 +150,7 @@ export class WebPaletteTest {
 
     @Test('slash queries only match commands')
     commands() {
-        const items = buildAgentWebPalette({
+        const items = buildWebPalette({
             query: '/rev',
             sessions: [{ id: 'one', title: 'review session', projectId: '/app', lastActiveAt: 3 }],
             commands: [
@@ -165,7 +165,7 @@ export class WebPaletteTest {
 
     @Test('empty query lists recent sessions then commands without duplicates')
     recent() {
-        const items = buildAgentWebPalette({
+        const items = buildWebPalette({
             query: '',
             sessions: [
                 { id: 'one', title: 'One', projectId: '/app', lastActiveAt: 3 },
@@ -180,7 +180,7 @@ export class WebPaletteTest {
 
     @Test('labels untitled sessions with the localized fallback')
     untitledSessionLabel() {
-        const items = buildAgentWebPalette({
+        const items = buildWebPalette({
             query: '',
             sessions: [{ id: 'chat1234567890', title: '', projectId: '/app', lastActiveAt: 1 }],
             untitledTitle: '新建会话',
@@ -192,8 +192,8 @@ export class WebPaletteTest {
 
     @Test('clamps the highlight index to the result list')
     clamp() {
-        expect(clampAgentWebPaletteIndex(4, 3)).toEqual(2);
-        expect(clampAgentWebPaletteIndex(-2, 3)).toEqual(0);
-        expect(clampAgentWebPaletteIndex(1, 0)).toEqual(0);
+        expect(clampWebPaletteIndex(4, 3)).toEqual(2);
+        expect(clampWebPaletteIndex(-2, 3)).toEqual(0);
+        expect(clampWebPaletteIndex(1, 0)).toEqual(0);
     }
 }

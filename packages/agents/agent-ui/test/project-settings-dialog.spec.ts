@@ -1,14 +1,14 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
-    beginAgentConsoleProjectSettingsEdit,
-    closeAgentConsoleProjectSettingsDialog,
-    handleAgentConsoleProjectSettingsKey,
-    openAgentConsoleProjectSettingsDialog,
-    saveAgentConsoleProjectSettingsDialog,
-    selectAgentConsoleProjectSettingsRow
-} from '../src/AgentConsoleProjectSettingsDialog';
-import { handleProjectSettingsBrowserKey, handleProjectSettingsTerminalInput } from '../src/AgentConsoleProjectSettingsKeys';
+    beginProjectSettingsEdit,
+    closeProjectSettingsDialog,
+    handleProjectSettingsKey,
+    openProjectSettingsDialog,
+    saveProjectSettingsDialog,
+    selectProjectSettingsRow
+} from '../src/ProjectSettingsDialog';
+import { handleProjectSettingsBrowserKey, handleProjectSettingsTerminalInput } from '../src/ProjectSettingsKeys';
 
 /** Minimal reactive-shaped state for the dialog controller. */
 function createState(): any {
@@ -63,7 +63,7 @@ export class ProjectSettingsDialogTest {
     async opens(): Promise<void> {
         const state = createState();
         const host = createHost(state, createRpc({ name: 'Alpha', icon: 'folder' }));
-        await openAgentConsoleProjectSettingsDialog(host as any);
+        await openProjectSettingsDialog(host as any);
         expect(state.projectSettingsOpen).toBe(true);
         expect(state.projectSettingsWorkspace).toEqual('/work/alpha');
         expect(state.projectSettingsRows.map((row: any) => [row.id, row.value])).toEqual([
@@ -77,30 +77,30 @@ export class ProjectSettingsDialogTest {
     async edits(): Promise<void> {
         const state = createState();
         const host = createHost(state);
-        await openAgentConsoleProjectSettingsDialog(host as any);
-        await handleAgentConsoleProjectSettingsKey(host as any, 'down');
-        await handleAgentConsoleProjectSettingsKey(host as any, 'return');
+        await openProjectSettingsDialog(host as any);
+        await handleProjectSettingsKey(host as any, 'down');
+        await handleProjectSettingsKey(host as any, 'return');
         expect(state.projectSettingsEditing).toBe(true);
         expect(state.projectSettingsDraft).toEqual('');
-        await handleAgentConsoleProjectSettingsKey(host as any, 'g', 'g');
-        await handleAgentConsoleProjectSettingsKey(host as any, 'backspace');
-        await handleAgentConsoleProjectSettingsKey(host as any, 'h', 'h');
-        await handleAgentConsoleProjectSettingsKey(host as any, 'return');
+        await handleProjectSettingsKey(host as any, 'g', 'g');
+        await handleProjectSettingsKey(host as any, 'backspace');
+        await handleProjectSettingsKey(host as any, 'h', 'h');
+        await handleProjectSettingsKey(host as any, 'return');
         expect(state.projectSettingsEditing).toBe(false);
         expect(state.projectSettingsRows[1].value).toEqual('h');
 
-        selectAgentConsoleProjectSettingsRow({ state }, 0);
+        selectProjectSettingsRow({ state }, 0);
         expect(state.projectSettingsIndex).toEqual(0);
-        beginAgentConsoleProjectSettingsEdit({ state });
-        await handleAgentConsoleProjectSettingsKey(host as any, 'escape');
+        beginProjectSettingsEdit({ state });
+        await handleProjectSettingsKey(host as any, 'escape');
         expect(state.projectSettingsEditing).toBe(false);
         expect(state.projectSettingsRows[0].value).toEqual('Alpha');
 
         // Typing without Enter starts an inline edit with the current value.
-        await handleAgentConsoleProjectSettingsKey(host as any, 'x', 'x');
+        await handleProjectSettingsKey(host as any, 'x', 'x');
         expect(state.projectSettingsEditing).toBe(true);
         expect(state.projectSettingsDraft).toEqual('Alphax');
-        await handleAgentConsoleProjectSettingsKey(host as any, 'escape');
+        await handleProjectSettingsKey(host as any, 'escape');
         expect(state.projectSettingsRows[0].value).toEqual('Alpha');
     }
 
@@ -108,17 +108,17 @@ export class ProjectSettingsDialogTest {
     async newlines(): Promise<void> {
         const state = createState();
         const host = createHost(state);
-        await openAgentConsoleProjectSettingsDialog(host as any);
-        selectAgentConsoleProjectSettingsRow({ state }, 3);
-        beginAgentConsoleProjectSettingsEdit({ state }, 'npm run build');
-        await handleAgentConsoleProjectSettingsKey(host as any, 'newline');
+        await openProjectSettingsDialog(host as any);
+        selectProjectSettingsRow({ state }, 3);
+        beginProjectSettingsEdit({ state }, 'npm run build');
+        await handleProjectSettingsKey(host as any, 'newline');
         expect(state.projectSettingsDraft).toEqual('npm run build\n');
-        await handleAgentConsoleProjectSettingsKey(host as any, 'return');
+        await handleProjectSettingsKey(host as any, 'return');
         expect(state.projectSettingsRows[3].value).toEqual('npm run build\n');
 
-        selectAgentConsoleProjectSettingsRow({ state }, 0);
-        beginAgentConsoleProjectSettingsEdit({ state }, 'Alpha');
-        await handleAgentConsoleProjectSettingsKey(host as any, 'newline');
+        selectProjectSettingsRow({ state }, 0);
+        beginProjectSettingsEdit({ state }, 'Alpha');
+        await handleProjectSettingsKey(host as any, 'newline');
         expect(state.projectSettingsEditing).toBe(false);
         expect(state.projectSettingsRows[0].value).toEqual('Alpha');
     }
@@ -128,11 +128,11 @@ export class ProjectSettingsDialogTest {
         const state = createState();
         const rpc = createRpc();
         const host = createHost(state, rpc);
-        await openAgentConsoleProjectSettingsDialog(host as any);
-        beginAgentConsoleProjectSettingsEdit({ state }, '');
-        await handleAgentConsoleProjectSettingsKey(host as any, 'z', 'z');
-        await handleAgentConsoleProjectSettingsKey(host as any, 'return');
-        await handleAgentConsoleProjectSettingsKey(host as any, 'ctrl+s');
+        await openProjectSettingsDialog(host as any);
+        beginProjectSettingsEdit({ state }, '');
+        await handleProjectSettingsKey(host as any, 'z', 'z');
+        await handleProjectSettingsKey(host as any, 'return');
+        await handleProjectSettingsKey(host as any, 'ctrl+s');
         expect(state.projectSettingsStatus).toEqual('Saved');
         const set = rpc.calls.find(call => call.method === 'workspace.project.set');
         expect(set?.params).toEqual({
@@ -150,11 +150,11 @@ export class ProjectSettingsDialogTest {
             return {};
         };
         const host = createHost(state, rpc);
-        await openAgentConsoleProjectSettingsDialog(host as any);
+        await openProjectSettingsDialog(host as any);
         expect(state.projectSettingsError).toEqual('denied');
-        await handleAgentConsoleProjectSettingsKey(host as any, 'escape');
+        await handleProjectSettingsKey(host as any, 'escape');
         expect(state.projectSettingsOpen).toBe(false);
-        closeAgentConsoleProjectSettingsDialog({ state });
+        closeProjectSettingsDialog({ state });
         expect(state.projectSettingsOpen).toBe(false);
     }
 
@@ -162,7 +162,7 @@ export class ProjectSettingsDialogTest {
     async keys(): Promise<void> {
         const state = createState();
         const host = createHost(state);
-        await openAgentConsoleProjectSettingsDialog(host as any);
+        await openProjectSettingsDialog(host as any);
         expect(await handleProjectSettingsBrowserKey(host as any, 'ArrowDown', {})).toBe(true);
         expect(state.projectSettingsIndex).toEqual(1);
         expect(await handleProjectSettingsBrowserKey(host as any, 'Enter', {})).toBe(true);
@@ -171,8 +171,8 @@ export class ProjectSettingsDialogTest {
         expect(state.projectSettingsEditing).toBe(false);
 
         // alt+enter is delivered as ESC+CR without a controlKey.
-        selectAgentConsoleProjectSettingsRow({ state }, 3);
-        beginAgentConsoleProjectSettingsEdit({ state }, 'line');
+        selectProjectSettingsRow({ state }, 3);
+        beginProjectSettingsEdit({ state }, 'line');
         expect(await handleProjectSettingsTerminalInput(host as any, { text: '\u001b\r' } as any, '\u001b\r')).toBe(true);
         expect(state.projectSettingsDraft).toEqual('line\n');
     }

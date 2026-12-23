@@ -6,7 +6,7 @@ import {
     parseApprovalRuleAdd,
     readEffectiveApprovalRules,
     runApprovalRulesCommand
-} from '../src/AgentConsoleApprovalRuleCommands';
+} from '../src/ApprovalRuleCommands';
 
 function createHost(options: any = {}) {
     const overlays: Array<{ title: string; lines: string[] }> = [];

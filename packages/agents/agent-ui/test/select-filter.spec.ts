@@ -1,9 +1,9 @@
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
-import { AGENT_CONSOLE_SUGGESTIONS_TITLE } from '../src/AgentConsoleSuggestions';
-import { applySelectMenuFilterInput } from '../src/AgentConsoleSelectMenuState';
+import { AgentSessionState } from '../src';
+import { AGENT_CONSOLE_SUGGESTIONS_TITLE } from '../src/Suggestions';
+import { applySelectMenuFilterInput } from '../src/SelectMenuState';
 
 const OPTIONS = [
     { label: 'gpt-4o', value: 'gpt-4o' },
@@ -12,8 +12,8 @@ const OPTIONS = [
     { label: 'sonnet', value: 'sonnet' }
 ];
 
-function openModelMenu(): AgentConsoleSessionState {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function openModelMenu(): AgentSessionState {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.openSelectMenu('Model', OPTIONS.slice(), 2);
     return state;
 }
@@ -77,7 +77,7 @@ export class SelectMenuFilterTest {
 
     @Test('palette query history is not a parent chain: esc closes in one press')
     async paletteEscapeCloses() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.openSelectMenu('Command palette: t', OPTIONS.slice(), 0, undefined, 'palette');
         state.openSelectMenu('Command palette: th', OPTIONS.slice(), 0, undefined, 'palette');
         state.openSelectMenu('Command palette: the', OPTIONS.slice(), 0, undefined, 'palette');
@@ -87,7 +87,7 @@ export class SelectMenuFilterTest {
 
     @Test('suggestion menus keep composer filtering untouched')
     suggestionMenusAreNotFiltered() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.openSelectMenu(AGENT_CONSOLE_SUGGESTIONS_TITLE, OPTIONS.slice());
         expect(applySelectMenuFilterInput(state, 'gp')).toEqual(false);
         expect(state.selectMenu?.filter).toEqual('');

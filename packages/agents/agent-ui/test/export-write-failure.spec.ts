@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { FileAdapter } from '@tsdi/common';
-import { runExportCommand, tryWriteSessionExport } from '../src/AgentConsoleExportHandlers';
+import { runExportCommand, tryWriteSessionExport } from '../src/ExportHandlers';
 
 function buildCtx(adapter: any, notices: string[], previews: number[]) {
     return {

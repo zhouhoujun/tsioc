@@ -1,17 +1,17 @@
-import { AgentUiConfigReader, AgentUiResolvedConfig, AgentUiResolvedModelProfile } from './AgentUiConfigReader';
+import { UiConfigReader, UiResolvedConfig, UiResolvedModelProfile } from './UiConfigReader';
 
-export class AgentUiConfigService {
+export class UiConfigService {
     constructor(
-        protected reader: AgentUiConfigReader,
+        protected reader: UiConfigReader,
         protected options: Record<string, any> = {}
     ) {
     }
 
-    resolve(options: Record<string, any> = this.options): AgentUiResolvedConfig {
-        return resolveAgentUiConfig(this.reader, options);
+    resolve(options: Record<string, any> = this.options): UiResolvedConfig {
+        return resolveUiConfig(this.reader, options);
     }
 
-    resolveModel(options: Record<string, any> = this.options): AgentUiResolvedModelProfile {
+    resolveModel(options: Record<string, any> = this.options): UiResolvedModelProfile {
         return this.resolve(options).model;
     }
 
@@ -19,7 +19,7 @@ export class AgentUiConfigService {
         return this.reader.ensureWorkspaceConfig(root, workspaceDirName);
     }
 
-    writeModelProfile(root: string, profile: Partial<AgentUiResolvedModelProfile>): string {
+    writeModelProfile(root: string, profile: Partial<UiResolvedModelProfile>): string {
         return this.reader.writeModelProfile(root, profile);
     }
 
@@ -32,23 +32,23 @@ export class AgentUiConfigService {
     }
 }
 
-export function createAgentUiConfigService(
-    reader: AgentUiConfigReader,
+export function createUiConfigService(
+    reader: UiConfigReader,
     options: Record<string, any> = {}
-): AgentUiConfigService {
-    return new AgentUiConfigService(reader, options);
+): UiConfigService {
+    return new UiConfigService(reader, options);
 }
 
-export function resolveAgentUiConfig(
-    reader: AgentUiConfigReader,
+export function resolveUiConfig(
+    reader: UiConfigReader,
     options: Record<string, any>
-): AgentUiResolvedConfig {
+): UiResolvedConfig {
     return reader.resolve(options);
 }
 
-export function resolveAgentUiModelConfig(
-    reader: AgentUiConfigReader,
+export function resolveUiModelConfig(
+    reader: UiConfigReader,
     options: Record<string, any>
-): AgentUiResolvedModelProfile {
+): UiResolvedModelProfile {
     return reader.resolve(options).model;
 }

@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { formatAgentConsoleApprovalInput } from '../src/AgentConsoleApprovalInput';
-import { selectApprovalRequest } from '../src/AgentConsoleApprovalView';
+import { formatApprovalInput } from '../src/ApprovalInput';
+import { selectApprovalRequest } from '../src/ApprovalView';
 
 /**
  * Real run finding: the approval panel dumped the serialized tool input —
@@ -12,45 +12,45 @@ import { selectApprovalRequest } from '../src/AgentConsoleApprovalView';
 export class ApprovalInputDisplayTest {
     @Test('shell approvals show the command, not the JSON envelope')
     shellCommand() {
-        expect(formatAgentConsoleApprovalInput('shell', '{"command":"npm test -- --runInBand"}'))
+        expect(formatApprovalInput('shell', '{"command":"npm test -- --runInBand"}'))
             .toEqual('$ npm test -- --runInBand');
-        expect(formatAgentConsoleApprovalInput('run_command', '{"cmd":"ls -la"}'))
+        expect(formatApprovalInput('run_command', '{"cmd":"ls -la"}'))
             .toEqual('$ ls -la');
-        expect(formatAgentConsoleApprovalInput('terminal', '{"script":"bash scripts/agents-gate.sh"}'))
+        expect(formatApprovalInput('terminal', '{"script":"bash scripts/agents-gate.sh"}'))
             .toEqual('$ bash scripts/agents-gate.sh');
     }
 
     @Test('file approvals show the path')
     filePath() {
-        expect(formatAgentConsoleApprovalInput('read_file', '{"path":"packages/agents/agent-ui/src/index.ts"}'))
+        expect(formatApprovalInput('read_file', '{"path":"packages/agents/agent-ui/src/index.ts"}'))
             .toEqual('packages/agents/agent-ui/src/index.ts');
-        expect(formatAgentConsoleApprovalInput('write_file', '{"path":"todo.md","content":"long body"}'))
+        expect(formatApprovalInput('write_file', '{"path":"todo.md","content":"long body"}'))
             .toEqual('todo.md');
-        expect(formatAgentConsoleApprovalInput('list_dir', '{"directory":"packages/agents"}'))
+        expect(formatApprovalInput('list_dir', '{"directory":"packages/agents"}'))
             .toEqual('packages/agents');
     }
 
     @Test('search approvals show the query')
     searchQuery() {
-        expect(formatAgentConsoleApprovalInput('content_search', '{"query":"approval inputSummary"}'))
+        expect(formatApprovalInput('content_search', '{"query":"approval inputSummary"}'))
             .toEqual('approval inputSummary');
-        expect(formatAgentConsoleApprovalInput('glob_search', '{"pattern":"**/*.spec.ts"}'))
+        expect(formatApprovalInput('glob_search', '{"pattern":"**/*.spec.ts"}'))
             .toEqual('**/*.spec.ts');
     }
 
     @Test('plain text and unknown payloads keep their original wording')
     fallbacks() {
-        expect(formatAgentConsoleApprovalInput('shell', 'npm run build')).toEqual('$ npm run build');
-        expect(formatAgentConsoleApprovalInput('some_tool', 'do the thing')).toEqual('do the thing');
+        expect(formatApprovalInput('shell', 'npm run build')).toEqual('$ npm run build');
+        expect(formatApprovalInput('some_tool', 'do the thing')).toEqual('do the thing');
         // No known field to extract: the original text is better than an empty row.
-        expect(formatAgentConsoleApprovalInput('some_tool', '{"opaque":true}')).toEqual('{"opaque":true}');
-        expect(formatAgentConsoleApprovalInput('shell', '   ')).toEqual('');
-        expect(formatAgentConsoleApprovalInput('shell', undefined)).toEqual('');
+        expect(formatApprovalInput('some_tool', '{"opaque":true}')).toEqual('{"opaque":true}');
+        expect(formatApprovalInput('shell', '   ')).toEqual('');
+        expect(formatApprovalInput('shell', undefined)).toEqual('');
     }
 
     @Test('multi-line payloads collapse to one row')
     multiline() {
-        expect(formatAgentConsoleApprovalInput('shell', '{"command":"echo a\\necho b"}'))
+        expect(formatApprovalInput('shell', '{"command":"echo a\\necho b"}'))
             .toEqual('$ echo a echo b');
     }
 

@@ -3,8 +3,8 @@ import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { TuiRenderer, TuiTemplateModule } from '@tsdi/components/console';
-import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentConsoleSelectPanelComponent, AgentUiModule } from '../src';
+import { AgentModule, MemoryStore } from '@tsdi/agent';
+import { AgentComponent, SelectPanelComponent, AgentUiModule } from '../src';
 
 function plain(lines: string[]): string[] {
     return lines.map(line => line.replace(/\x1b\[[0-9;]*m/g, ''));
@@ -21,8 +21,20 @@ export class SelectDialogChromeSuite {
 
     @Before()
     async init() {
-        this.ctx = await Application.run(AgentModule, {
-            deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
+        this.ctx = await Application.run(AgentComponent, {
+            deps: [AgentUiModule, TuiTemplateModule, ComponentsModule],
+            providers: [
+                {
+                    provide: MemoryStore,
+                    useValue: {
+                        async put(_record: any) { },
+                        async search(_query: string, _sessionId?: string) { return []; },
+                        async getAll(_sessionId?: string) { return []; },
+                        async delete(_id: string, _sessionId?: string, _scope?: string) { return 0; },
+                        async deleteBySession(_sessionId: string) { return 0; }
+                    } as unknown as MemoryStore
+                }
+            ]
         });
     }
 
@@ -36,13 +48,13 @@ export class SelectDialogChromeSuite {
         width = 80,
         prepare?: (state: any) => void
     ): Promise<{ lines: string[]; state: any }> {
-        const ref = this.ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: this.ctx }) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.get(ComponentFactory).create(AgentComponent, { injector: this.ctx }) as ComponentRef<AgentComponent>;
         await ref.render();
         const state = ref.instance.sessionState;
         state.openSelectMenu(title, options, 0, hint);
         prepare?.(state);
         for (let index = 0; index < 60; index++) await Promise.resolve();
-        const panel = ref.hostView.query(AgentConsoleSelectPanelComponent) as ComponentRef<AgentConsoleSelectPanelComponent>;
+        const panel = ref.hostView.query(SelectPanelComponent) as ComponentRef<SelectPanelComponent>;
         const renderer = this.ctx.get(TuiRenderer);
         return { lines: plain(renderer.renderToTuiLines(panel.hostView.rootNodes[0], { width })), state };
     }
@@ -97,14 +109,14 @@ export class SelectDialogChromeSuite {
         expect(body).toContain('/help');
         expect(body).toContain('type to filter');
 
-        const ref = this.ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: this.ctx }) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.get(ComponentFactory).create(AgentComponent, { injector: this.ctx }) as ComponentRef<AgentComponent>;
         await ref.render();
         ref.instance.sessionState.openSelectMenu('Command palette', [
             { label: '/search', value: '/search' },
             { label: '/help', value: '/help' }
         ], 1, 'type to filter', 'palette');
         for (let index = 0; index < 20; index++) await Promise.resolve();
-        const panel = ref.hostView.query(AgentConsoleSelectPanelComponent) as ComponentRef<AgentConsoleSelectPanelComponent>;
+        const panel = ref.hostView.query(SelectPanelComponent) as ComponentRef<SelectPanelComponent>;
         expect(panel.instance.paletteSelectedId).toEqual('/help');
         const list = panel.instance.paletteLists?.first;
         expect(list?.activeId).toEqual('/help');
@@ -113,13 +125,13 @@ export class SelectDialogChromeSuite {
 
     @Test('inline suggestions render through the shared search list')
     async suggestionsUseSearchList() {
-        const ref = this.ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: this.ctx }) as ComponentRef<AgentConsoleComponent>;
+        const ref = this.ctx.get(ComponentFactory).create(AgentComponent, { injector: this.ctx }) as ComponentRef<AgentComponent>;
         await ref.render();
         ref.instance.sessionState.openSelectMenu('Suggestions', [
             { label: '/help', value: '/help', description: 'Commands' }
         ], 0, 'enter execute');
         for (let index = 0; index < 30; index++) await Promise.resolve();
-        const panel = ref.hostView.query(AgentConsoleSelectPanelComponent) as ComponentRef<AgentConsoleSelectPanelComponent>;
+        const panel = ref.hostView.query(SelectPanelComponent) as ComponentRef<SelectPanelComponent>;
         expect(panel.instance.menuIsSearchList).toEqual(true);
         const list = panel.instance.paletteLists?.first;
         expect(list?.showInput).toEqual(false);

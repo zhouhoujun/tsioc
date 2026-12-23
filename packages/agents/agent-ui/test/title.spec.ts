@@ -1,13 +1,13 @@
 import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleComponent, AgentConsoleEventBridge, AgentConsoleSessionService, AgentConsoleSessionState } from '../src';
+import { AgentComponent, EventBridge, SessionService, AgentSessionState } from '../src';
 import {
-    AgentConsoleTitleStore,
-    composeAgentConsoleTerminalTitle,
-    defaultAgentConsoleTitle,
-    normalizeAgentConsoleTitle
-} from '../src/AgentConsoleTitle';
+    TitleStore,
+    composeTerminalTitle,
+    defaultTitle,
+    normalizeTitle
+} from '../src/Title';
 
 class RuntimeStub {
     async runTurn(sessionId: string, input: string): Promise<any> {
@@ -42,7 +42,7 @@ class FakeAppRpc {
     }
 }
 
-class MemoryTitleStore extends AgentConsoleTitleStore {
+class MemoryTitleStore extends TitleStore {
     saved: Array<{ workspace: string; title: string[] }> = [];
     value?: string[];
 
@@ -57,18 +57,18 @@ class MemoryTitleStore extends AgentConsoleTitleStore {
 }
 
 function createTitleConsole(ui?: any): {
-    state: AgentConsoleSessionState;
-    component: AgentConsoleComponent;
+    state: AgentSessionState;
+    component: AgentComponent;
     store: MemoryTitleStore;
 } {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: 'active-1' } as any);
     const runtime = new RuntimeStub() as any;
     const rpc = new FakeAppRpc();
-    const sessionService = new AgentConsoleSessionService(rpc as any, null);
-    const bridge = new AgentConsoleEventBridge(state, runtime, null, rpc as any, null);
+    const sessionService = new SessionService(rpc as any, null);
+    const bridge = new EventBridge(state, runtime, null, rpc as any, null);
     const store = new MemoryTitleStore(null);
-    const component = new AgentConsoleComponent(
+    const component = new AgentComponent(
         state,
         runtime,
         new SchedulerStub() as any,
@@ -102,12 +102,12 @@ export class TerminalTitleTest {
     @Test('default title fields are the full field sequence')
     async defaultFields() {
         const { state } = createTitleConsole();
-        expect(state.titleFields).toEqual([...defaultAgentConsoleTitle]);
+        expect(state.titleFields).toEqual([...defaultTitle]);
     }
 
     @Test('compose skips empty parts and joins with a separator')
     async composeJoinsNonEmptyParts() {
-        const title = composeAgentConsoleTerminalTitle({
+        const title = composeTerminalTitle({
             projectLabel: 'demo',
             status: 'running',
             sessionId: 'active-1',
@@ -121,21 +121,21 @@ export class TerminalTitleTest {
 
     @Test('compose maps running status to working')
     async composeStatusMapping() {
-        expect(composeAgentConsoleTerminalTitle({ status: 'running' }, ['status'])).toEqual('working');
-        expect(composeAgentConsoleTerminalTitle({ status: 'idle' }, ['status'])).toEqual('idle');
-        expect(composeAgentConsoleTerminalTitle({ status: 'error' }, ['status'])).toEqual('error');
-        expect(composeAgentConsoleTerminalTitle({ status: 'reasoning' }, ['status'])).toEqual('reasoning');
+        expect(composeTerminalTitle({ status: 'running' }, ['status'])).toEqual('working');
+        expect(composeTerminalTitle({ status: 'idle' }, ['status'])).toEqual('idle');
+        expect(composeTerminalTitle({ status: 'error' }, ['status'])).toEqual('error');
+        expect(composeTerminalTitle({ status: 'reasoning' }, ['status'])).toEqual('reasoning');
     }
 
     @Test('compose prefixes action_required while approvals are pending')
     async composeActionRequired() {
-        const title = composeAgentConsoleTerminalTitle({ pendingApprovalCount: 2, status: 'running' }, ['status']);
+        const title = composeTerminalTitle({ pendingApprovalCount: 2, status: 'running' }, ['status']);
         expect(title).toEqual('action_required');
     }
 
     @Test('compose honors the configured field subset and order')
     async composeHonorsFields() {
-        const title = composeAgentConsoleTerminalTitle(
+        const title = composeTerminalTitle(
             { projectLabel: 'demo', model: 'm1', gitBranch: 'main', title: 't' },
             ['model', 'task']
         );
@@ -144,18 +144,18 @@ export class TerminalTitleTest {
 
     @Test('compose falls back to workspace basename for project')
     async composeProjectFallback() {
-        const title = composeAgentConsoleTerminalTitle({ workspace: '/work/demo' }, ['project']);
+        const title = composeTerminalTitle({ workspace: '/work/demo' }, ['project']);
         expect(title).toEqual('demo');
-        const keyed = composeAgentConsoleTerminalTitle({ projectKey: 'k1', workspace: '/work/demo' }, ['project']);
+        const keyed = composeTerminalTitle({ projectKey: 'k1', workspace: '/work/demo' }, ['project']);
         expect(keyed).toEqual('k1');
     }
 
     @Test('normalize filters invalid fields, duplicates and blanks')
     async normalizeTitleFields() {
-        const normalized = normalizeAgentConsoleTitle(['project', 'PROJECT', '', 'status', 'project']);
+        const normalized = normalizeTitle(['project', 'PROJECT', '', 'status', 'project']);
         expect(normalized).toEqual(['project', 'status']);
-        expect(normalizeAgentConsoleTitle([])).toEqual([]);
-        expect(normalizeAgentConsoleTitle(undefined)).toEqual([...defaultAgentConsoleTitle]);
+        expect(normalizeTitle([])).toEqual([]);
+        expect(normalizeTitle(undefined)).toEqual([...defaultTitle]);
     }
 
     @Test('/title with no args lists the current fields')
@@ -183,7 +183,7 @@ export class TerminalTitleTest {
         const { state, component, store } = createTitleConsole();
         const result = await (component as any).handleCommand('/title set project,bogus');
         expect(result).toEqual(true);
-        expect(state.titleFields).toEqual([...defaultAgentConsoleTitle]);
+        expect(state.titleFields).toEqual([...defaultTitle]);
         expect(state.notice).toContain('Unknown window title field "bogus"');
         expect(store.saved.length).toEqual(0);
     }
@@ -203,7 +203,7 @@ export class TerminalTitleTest {
         const { state, component, store } = createTitleConsole();
         const result = await (component as any).handleCommand('/title unset bogus');
         expect(result).toEqual(true);
-        expect(state.titleFields).toEqual([...defaultAgentConsoleTitle]);
+        expect(state.titleFields).toEqual([...defaultTitle]);
         expect(store.saved.length).toEqual(0);
         expect(state.notice).toContain('is not in the window title');
     }

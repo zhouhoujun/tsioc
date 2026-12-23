@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { runWorktreeCommand } from '../src/AgentConsoleWorktreeCommands';
+import { runWorktreeCommand } from '../src/WorktreeCommands';
 
 function createCtx(items: Array<{ path: string; branch?: string }>) {
     const notices: string[] = [];

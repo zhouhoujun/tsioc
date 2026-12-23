@@ -2,15 +2,15 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
     AGENT_CONSOLE_PROJECT_SETTINGS_FIELDS,
-    buildAgentConsoleProjectMetadata,
-    describeAgentConsoleProjectSettings,
-    describeAgentConsoleProjectSummary,
-    formatAgentConsoleProjectSettingsRows,
-    loadAgentConsoleProjectSettings,
-    readAgentConsoleProjectSettingsValues,
-    saveAgentConsoleProjectSettings,
-    setAgentConsoleProjectField
-} from '../src/AgentConsoleProjectSettings';
+    buildProjectMetadata,
+    describeProjectSettings,
+    describeProjectSummary,
+    formatProjectSettingsRows,
+    loadProjectSettings,
+    readProjectSettingsValues,
+    saveProjectSettings,
+    setProjectField
+} from '../src/ProjectSettings';
 
 /** Fake AppRpc that records methods/params and answers from a workspace table. */
 function createRpc(workspaces: Record<string, any>) {
@@ -45,7 +45,7 @@ export class ProjectSettingsSchemaTest {
 
     @Test('describes rows with translated labels and current values')
     rows(): void {
-        const rows = describeAgentConsoleProjectSettings(
+        const rows = describeProjectSettings(
             { name: 'Acme', color: '#101010', icon: '', startup: '' },
             (key, fallback) => `${fallback}!`
         );
@@ -56,24 +56,24 @@ export class ProjectSettingsSchemaTest {
 
     @Test('formats terminal rows without inventing missing values')
     rowsText(): void {
-        const rows = describeAgentConsoleProjectSettings(
-            readAgentConsoleProjectSettingsValues({ name: 'Acme' }),
+        const rows = describeProjectSettings(
+            readProjectSettingsValues({ name: 'Acme' }),
             (_key, fallback) => fallback
         );
-        const text = formatAgentConsoleProjectSettingsRows(rows);
+        const text = formatProjectSettingsRows(rows);
         expect(text).toContain('Project name: Acme');
         expect(text).toContain('Project icon: (empty)');
     }
 
     @Test('drops invalid metadata before saving')
     metadata(): void {
-        expect(buildAgentConsoleProjectMetadata({ name: '  Acme  ', color: 'red', icon: ' icon ', startup: 'npm run dev' }))
+        expect(buildProjectMetadata({ name: '  Acme  ', color: 'red', icon: ' icon ', startup: 'npm run dev' }))
             .toEqual({ name: 'Acme', icon: 'icon', startup: 'npm run dev' });
     }
 
     @Test('formats the same project summary for Web and /project info')
     summary(): void {
-        const git = describeAgentConsoleProjectSummary(
+        const git = describeProjectSummary(
             { workspace: '/work/alpha', git: { available: true, branch: 'feat/x', modified: 3 }, metadata: { name: 'Alpha' } },
             (_key, fallback) => fallback
         );
@@ -85,7 +85,7 @@ export class ProjectSettingsSchemaTest {
             changes: '3 changed files',
             unavailable: 'Not a Git workspace'
         });
-        const plain = describeAgentConsoleProjectSummary(
+        const plain = describeProjectSummary(
             { workspace: '/work/plain', git: { available: false, modified: 0 }, metadata: {} },
             (_key, fallback) => fallback
         );
@@ -101,21 +101,21 @@ export class ProjectSettingsSchemaTest {
                 metadata: { name: 'Alpha', icon: 'folder' }
             }
         });
-        const snapshot = await loadAgentConsoleProjectSettings(rpc, '/work/alpha');
+        const snapshot = await loadProjectSettings(rpc, '/work/alpha');
         expect(snapshot.workspace).toEqual('/work/alpha');
         expect(snapshot.git).toEqual({ available: true, branch: 'feat/x', modified: 2 });
         expect(snapshot.metadata).toEqual({ name: 'Alpha', icon: 'folder' });
 
-        const saved = await saveAgentConsoleProjectSettings(rpc, { name: 'Beta' }, '/work/alpha');
+        const saved = await saveProjectSettings(rpc, { name: 'Beta' }, '/work/alpha');
         expect(saved).toEqual({ name: 'Beta' });
         expect(rpc.calls.filter(call => call.method === 'workspace.project.set')).toEqual([
             { method: 'workspace.project.set', params: { metadata: { name: 'Beta' }, workspace: '/work/alpha' } }
         ]);
 
-        const field = await setAgentConsoleProjectField(rpc, 'startup', 'npm run dev', '/work/alpha');
+        const field = await setProjectField(rpc, 'startup', 'npm run dev', '/work/alpha');
         expect(field).toEqual({ name: 'Beta', startup: 'npm run dev' });
 
-        const cleared = await saveAgentConsoleProjectSettings(rpc, { name: '', color: '', icon: '', startup: '' }, '/work/alpha');
+        const cleared = await saveProjectSettings(rpc, { name: '', color: '', icon: '', startup: '' }, '/work/alpha');
         expect(cleared).toEqual({});
     }
 
@@ -126,7 +126,7 @@ export class ProjectSettingsSchemaTest {
                 info: { workspace: '/work/default', git: { available: false, modified: 0 }, metadata: {} }
             }
         });
-        const snapshot = await loadAgentConsoleProjectSettings(rpc);
+        const snapshot = await loadProjectSettings(rpc);
         expect(snapshot.workspace).toEqual('/work/default');
         expect(rpc.calls[0]).toEqual({ method: 'workspace.info', params: {} });
     }

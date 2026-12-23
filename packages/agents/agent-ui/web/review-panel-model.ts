@@ -1,4 +1,4 @@
-import { reviewLineTone } from '../src/AgentConsoleDiffLines';
+import { reviewLineTone } from '../src/DiffLines';
 
 export interface ReviewRow {
     key: string;

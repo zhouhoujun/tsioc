@@ -1,18 +1,18 @@
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleInputPanelComponent, AgentConsoleSessionState } from '../src';
+import { InputPanelComponent, AgentSessionState } from '../src';
 import {
-    consumeAgentConsolePastedText,
-    detectAgentConsolePasteInsertion,
-    expandAgentConsolePastedText,
-    shouldCompressAgentConsolePaste
-} from '../src/AgentConsolePastedText';
-import { queueDraft } from '../src/AgentConsoleQueuedPrompts';
-import { setPendingQuestion, submitPendingQuestionInput } from '../src/AgentConsoleQuestionState';
+    consumePastedText,
+    detectPasteInsertion,
+    expandPastedTextPlaceholders,
+    shouldCompressPastedText
+} from '../src/PastedText';
+import { queueDraft } from '../src/QueuedPrompts';
+import { setPendingQuestion, submitPendingQuestionInput } from '../src/QuestionState';
 
-function createState(): AgentConsoleSessionState {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function createState(): AgentSessionState {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: 'root', workspace: '' });
     return state;
 }
@@ -36,7 +36,7 @@ export class WebPasteCompressionTest {
     @Test('large paste diff collapses to an inline placeholder')
     largePasteCollapses() {
         const state = createState();
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const panel = new InputPanelComponent(state);
 
         panel.onInput({ target: textarea('alpha\nbeta\ngamma\ndelta') } as any);
 
@@ -49,7 +49,7 @@ export class WebPasteCompressionTest {
     @Test('small multi-line paste stays inline')
     smallPasteStaysInline() {
         const state = createState();
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const panel = new InputPanelComponent(state);
 
         panel.onInput({ target: textarea('line1\nline2') } as any);
 
@@ -61,7 +61,7 @@ export class WebPasteCompressionTest {
     replacesSelection() {
         const state = createState();
         state.setInput('start end', 5);
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const panel = new InputPanelComponent(state);
         const after = 'start alpha\nbeta\ngamma end';
 
         panel.onInput({ target: textarea(after) } as any);
@@ -76,10 +76,10 @@ export class WebPasteCompressionTest {
     @Test('compressed draft expands to the original text at submit')
     expandsOnSubmit() {
         const state = createState();
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const panel = new InputPanelComponent(state);
 
         panel.onInput({ target: textarea('alpha\nbeta\ngamma\ndelta') } as any);
-        const prompt = consumeAgentConsolePastedText(state, state.input.trim());
+        const prompt = consumePastedText(state, state.input.trim());
 
         expect(prompt).toBe('alpha\nbeta\ngamma\ndelta');
         expect(state.pastedTextParts).toEqual([]);
@@ -88,7 +88,7 @@ export class WebPasteCompressionTest {
     @Test('pasting the same text again expands the existing placeholder')
     repeatsExpandPlaceholder() {
         const state = createState();
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const panel = new InputPanelComponent(state);
         const payload = 'alpha\nbeta\ngamma\ndelta';
 
         panel.onInput({ target: textarea(payload) } as any);
@@ -110,28 +110,28 @@ export class WebPasteCompressionTest {
             { placeholder, text: 'first', start: 0 }
         ];
 
-        expect(expandAgentConsolePastedText(text, parts)).toBe('first and second');
+        expect(expandPastedTextPlaceholders(text, parts)).toBe('first and second');
     }
 
     @Test('paste threshold matches the composer default (3 lines or 150+ chars)')
     pastesThreshold() {
-        expect(shouldCompressAgentConsolePaste('one\ntwo')).toBe(false);
-        expect(shouldCompressAgentConsolePaste('one\ntwo\nthree')).toBe(true);
-        expect(shouldCompressAgentConsolePaste('x'.repeat(150))).toBe(false);
-        expect(shouldCompressAgentConsolePaste('x'.repeat(151))).toBe(true);
+        expect(shouldCompressPastedText('one\ntwo')).toBe(false);
+        expect(shouldCompressPastedText('one\ntwo\nthree')).toBe(true);
+        expect(shouldCompressPastedText('x'.repeat(150))).toBe(false);
+        expect(shouldCompressPastedText('x'.repeat(151))).toBe(true);
     }
 
     @Test('input diff reports only inserted text')
     diffReportsInsertions() {
-        const insertion = detectAgentConsolePasteInsertion('ab', 'aXYb');
+        const insertion = detectPasteInsertion('ab', 'aXYb');
         expect(insertion).toEqual({ start: 1, removed: 0, text: 'XY' });
-        expect(detectAgentConsolePasteInsertion('abc', 'ac')).toEqual(undefined);
+        expect(detectPasteInsertion('abc', 'ac')).toEqual(undefined);
     }
 
     @Test('pasting the same line count before an existing placeholder keeps draft order')
     pasteBeforeExistingPlaceholderKeepsOrder() {
         const state = createState();
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const panel = new InputPanelComponent(state);
         const first = 'one\ntwo\nthree';
 
         panel.onInput({ target: textarea(first) } as any);
@@ -142,14 +142,14 @@ export class WebPasteCompressionTest {
         panel.onInput({ target: textarea(`two-a\ntwo-b\ntwo-c${before}`) } as any);
 
         expect(state.pastedTextParts.length).toBe(2);
-        expect(consumeAgentConsolePastedText(state, state.input.trim()))
+        expect(consumePastedText(state, state.input.trim()))
             .toBe(`two-a\ntwo-b\ntwo-c ${first}`);
     }
 
     @Test('queued drafts store expanded text, not the placeholder')
     async queuedDraftExpandsPaste() {
         const state = createState();
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const panel = new InputPanelComponent(state);
         panel.onInput({ target: textarea('alpha\nbeta\ngamma\ndelta') } as any);
         const host: any = {
             state,

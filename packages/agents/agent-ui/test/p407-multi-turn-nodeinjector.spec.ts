@@ -4,7 +4,7 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { TuiRenderer, TuiTemplateModule } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentUiModule } from '../src';
+import { AgentComponent, AgentUiModule } from '../src';
 
 async function settle(times = 64): Promise<void> {
     for (let i = 0; i < times; i++) {
@@ -26,11 +26,11 @@ async function settle(times = 64): Promise<void> {
  * This drives the real component tree through several turns of appending
  * messages, which is the reported trigger. Turn 1 renders; turn 2+ mutates the
  * message list and re-renders, which exercises
- * `AgentConsoleMessageOutletDirective.clear()` / re-create and the view
+ * `MessageOutletDirective.clear()` / re-create and the view
  * container teardown path.
  */
 @Suite('Agent Console multi-turn renderer stability')
-export class AgentConsoleMultiTurnRendererTest {
+export class MultiTurnRendererTest {
     ctx!: ApplicationContext;
 
     @Before()
@@ -45,9 +45,9 @@ export class AgentConsoleMultiTurnRendererTest {
         await this.ctx?.close();
     }
 
-    private createConsole(): ComponentRef<AgentConsoleComponent> {
+    private createConsole(): ComponentRef<AgentComponent> {
         const componentFactory = this.ctx.get(ComponentFactory);
-        return componentFactory.create(AgentConsoleComponent, { injector: this.ctx });
+        return componentFactory.create(AgentComponent, { injector: this.ctx });
     }
 
     @Test('survives repeated turns appending messages')
@@ -77,7 +77,7 @@ export class AgentConsoleMultiTurnRendererTest {
         const renderer = this.ctx.get(TuiRenderer);
 
         // Different roles resolve to different template component types, which
-        // forces AgentConsoleMessageOutletDirective.clear() + re-create.
+        // forces MessageOutletDirective.clear() + re-create.
         const roles = ['user', 'assistant', 'tool', 'thought', 'error', 'command'];
         let createdAt = 1;
         for (let turn = 0; turn < roles.length; turn++) {

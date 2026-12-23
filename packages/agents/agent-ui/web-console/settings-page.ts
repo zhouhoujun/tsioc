@@ -5,8 +5,8 @@ import { Module } from '@tsdi/ioc';
 import { I18nModule } from '@tsdi/i18n';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import {
-    AgentConsoleSessionState,
-    AgentConsoleSettingsPageModule
+    AgentSessionState,
+    SettingsPageModule
 } from '@tsdi/agent-ui';
 import { agentUiChinese, agentUiEnglish } from '../src/agent-ui.i18n';
 
@@ -18,24 +18,24 @@ import { agentUiChinese, agentUiEnglish } from '../src/agent-ui.i18n';
  */
 @Component({
     selector: 'agent-web-settings-root',
-    imports: [AgentConsoleSettingsPageModule],
+    imports: [SettingsPageModule],
     // The page owns its own visibility: the host mounts this shell lazily, and
     // a `v-show` binding inside the page app is what reacts to open/close.
-    template: `<agent-console-settings-page></agent-console-settings-page>`
+    template: `<agent-settings-page></agent-settings-page>`
 })
-export class AgentWebSettingsRootComponent {
-    constructor(private state: AgentConsoleSessionState) {
+export class WebSettingsRootComponent {
+    constructor(private state: AgentSessionState) {
     }
 }
 
 @Module({
-    imports: [AgentConsoleSettingsPageModule, HtmlTemplateModule, ComponentsModule],
-    declarations: [AgentWebSettingsRootComponent],
-    exports: [AgentWebSettingsRootComponent]
+    imports: [SettingsPageModule, HtmlTemplateModule, ComponentsModule],
+    declarations: [WebSettingsRootComponent],
+    exports: [WebSettingsRootComponent]
 })
-export class AgentWebSettingsPageModule {}
+export class WebSettingsPageModule {}
 
-export interface AgentWebSettingsPageHandle {
+export interface WebSettingsPageHandle {
     element: HTMLElement;
     dispose(): Promise<void>;
 }
@@ -51,11 +51,11 @@ export interface AgentWebSettingsPageHandle {
  * routed session view while keeping its DOM, draft and URL, and falls back to
  * the themed console root only when no shell body exists.
  */
-export async function mountAgentWebSettingsPage(options: {
+export async function mountWebSettingsPage(options: {
     document: Document;
-    state: AgentConsoleSessionState;
+    state: AgentSessionState;
     mount?: HTMLElement | null;
-}): Promise<AgentWebSettingsPageHandle> {
+}): Promise<WebSettingsPageHandle> {
     const doc = options.document;
     const container = doc.createElement('div');
     container.className = 'agent-web-settings-mount';
@@ -72,9 +72,9 @@ export async function mountAgentWebSettingsPage(options: {
     if (!options.state.localeState) {
         options.state.localeState = { locale: initialLocale };
     }
-    const ctx = await Application.run(AgentWebSettingsRootComponent, {
+    const ctx = await Application.run(WebSettingsRootComponent, {
         deps: [
-            AgentWebSettingsPageModule,
+            WebSettingsPageModule,
             I18nModule.withLocales({ en: agentUiEnglish, 'zh-CN': agentUiChinese }, initialLocale)
         ],
         providers: [
@@ -83,13 +83,13 @@ export async function mountAgentWebSettingsPage(options: {
             // effect; a reactive-marked raw object would otherwise be used
             // as-is and none of the page bindings would track it.
             {
-                provide: AgentConsoleSessionState,
+                provide: AgentSessionState,
                 useFactory: (effect: ReactiveEffect) => reactive(options.state, effect),
                 deps: [ReactiveEffect]
             }
         ]
     });
-    const ref = ctx.runners.getRef(AgentWebSettingsRootComponent) as ComponentRef<AgentWebSettingsRootComponent> | undefined;
+    const ref = ctx.runners.getRef(WebSettingsRootComponent) as ComponentRef<WebSettingsRootComponent> | undefined;
     const root = ref?.hostView?.rootNodes?.[0];
     if (root) {
         container.replaceChildren(root as any);

@@ -1,20 +1,20 @@
-import type { AgentWebSessionSummary } from '../web-console/session-catalog';
-import type { AgentWebConfig } from '../web-console/web-config';
-import { loadAgentWebOpenSessionIds, saveAgentWebOpenSessionIds } from '../web-console/ui-prefs';
+import type { WebSessionSummary } from '../web-console/session-catalog';
+import type { WebConfig } from '../web-console/web-config';
+import { loadWebOpenSessionIds, saveWebOpenSessionIds } from '../web-console/ui-prefs';
 import type { WebBreadcrumb, WebShellTab } from './shell-model';
-import { parseAgentConsoleRoute } from '../web-console/routing';
-import type { AgentConsoleTabAttention } from '../src/AgentConsoleTabAttention';
-import { AgentConsoleTabAttentionStream } from '../src/AgentConsoleTabAttentionStream';
+import { parseRoute } from '../web-console/routing';
+import type { TabAttention } from '../src/TabAttention';
+import { TabAttentionStream } from '../src/TabAttentionStream';
 import { clampUiOverlayPosition } from '@tsdi/components/ui/responsive';
 
 /** Stream turn-settled events into an event-driven tab-title refresh. */
 export function createWebShellAttentionStream(
-    config: AgentWebConfig,
-    host: { sessionTabAttention: Record<string, AgentConsoleTabAttention | undefined> },
+    config: WebConfig,
+    host: { sessionTabAttention: Record<string, TabAttention | undefined> },
     activeId: () => string,
     refresh: () => void
-): AgentConsoleTabAttentionStream {
-    return new AgentConsoleTabAttentionStream(config, host, activeId, event => {
+): TabAttentionStream {
+    return new TabAttentionStream(config, host, activeId, event => {
         if (event.type === 'turn_completed' || event.type === 'turn_cancelled' || event.type === 'error') {
             refresh();
         }
@@ -24,7 +24,7 @@ export function createWebShellAttentionStream(
 export interface WebShellTabInput {
     /** Restored or currently open ids, in strip order. */
     ids: string[];
-    sessions: AgentWebSessionSummary[];
+    sessions: WebSessionSummary[];
     /** Session id from the routed URL, when the route is a session. */
     activeId: string;
     /** Project fallback for the active session before the catalog catches up. */
@@ -39,7 +39,7 @@ export interface WebShellTabInput {
 export interface WebShellSessionHost {
     sessionTabs: WebShellTab[];
     catalog: {
-        create(): Promise<AgentWebSessionSummary | null | undefined>;
+        create(): Promise<WebSessionSummary | null | undefined>;
         route(projectId?: string, sessionId?: string): string;
     };
     router: { url?: string; navigateByUrl(url: string): unknown };
@@ -74,7 +74,7 @@ export async function createWebShellSession(host: WebShellSessionHost, untitledT
 /** Shell surface used by the catalog refresh; the component satisfies it. */
 export interface WebShellTabRefreshHost {
     sessionTabs: WebShellTab[];
-    catalogSessions: AgentWebSessionSummary[];
+    catalogSessions: WebSessionSummary[];
     titles: Map<string, string>;
     refreshingTabs: boolean;
     config: { workspace?: string };
@@ -83,7 +83,7 @@ export interface WebShellTabRefreshHost {
     /** Workspace-store restore set, used until the first successful projection. */
     restoredTabIds?: string[];
     router: { url?: string };
-    catalog: { list(): Promise<AgentWebSessionSummary[]> };
+    catalog: { list(): Promise<WebSessionSummary[]> };
     persistTabs(): void;
 }
 
@@ -101,7 +101,7 @@ export async function refreshWebShellTabs(host: WebShellTabRefreshHost): Promise
             session.title && session.title !== session.id ? session.title : ''
         ));
         const ids = host.sessionTabs.length ? host.sessionTabs.map(tab => tab.id) : (host.restoredTabIds || []);
-        const route = parseAgentConsoleRoute(String(host.router.url || '').split(/[?#]/)[0]);
+        const route = parseRoute(String(host.router.url || '').split(/[?#]/)[0]);
         host.sessionTabs = resolveWebShellTabs({
             ids,
             sessions,
@@ -122,7 +122,7 @@ export async function refreshWebShellTabs(host: WebShellTabRefreshHost): Promise
 
 /** Shell surface that owns workspace-backed open-tab persistence. */
 export interface WebShellTabStoreHost extends WebShellTabRefreshHost {
-    config: AgentWebConfig;
+    config: WebConfig;
     watchTabs?(ids: string[]): void;
     restorePromise?: Promise<void>;
     savedTabSignature?: string;
@@ -143,7 +143,7 @@ export function persistWebShellTabIds(host: WebShellTabStoreHost, ids: string[])
     host.savedTabSignature = signature;
     const workspace = host.config.workspace || '';
     host.tabSaves = (host.tabSaves || Promise.resolve())
-        .then(() => saveAgentWebOpenSessionIds(host.config, workspace, ids))
+        .then(() => saveWebOpenSessionIds(host.config, workspace, ids))
         .catch(error => console.warn('Unable to save open session tabs', error));
 }
 
@@ -154,7 +154,7 @@ export function persistWebShellTabIds(host: WebShellTabStoreHost, ids: string[])
 export function restoreWebShellTabIds(host: WebShellTabStoreHost): Promise<void> {
     host.restorePromise ??= (async () => {
         try {
-            host.restoredTabIds = await loadAgentWebOpenSessionIds(host.config, host.config.workspace || '');
+            host.restoredTabIds = await loadWebOpenSessionIds(host.config, host.config.workspace || '');
         } catch {
             // A gateway that is temporarily unavailable must not block tabs.
             host.restoredTabIds = [];
@@ -268,7 +268,7 @@ export async function closeWebShellTab(
 export interface WebShellRecentTabHost {
     sessionTabs: WebShellTab[];
     recentlyClosedTabs: WebShellTab[];
-    catalogSessions: AgentWebSessionSummary[];
+    catalogSessions: WebSessionSummary[];
     persistTabs(): void;
     openTab(tab: WebShellTab): void;
 }
@@ -313,7 +313,7 @@ export interface WebShellChromeHost {
     trail: WebBreadcrumb[];
     sessionTabs: WebShellTab[];
     titles: Map<string, string>;
-    sessionTabAttention: Record<string, AgentConsoleTabAttention | undefined>;
+    sessionTabAttention: Record<string, TabAttention | undefined>;
     /** Localized label used when a session has no topic/title yet. */
     untitledTabTitle?: string;
     router: { url?: string };
@@ -321,7 +321,7 @@ export interface WebShellChromeHost {
 
 /** Recompute the breadcrumb and clear the active tab's unread marker on visit. */
 export function syncWebShellChrome(host: WebShellChromeHost): void {
-    const route = parseAgentConsoleRoute(String(host.router.url || '/').split(/[?#]/)[0]);
+    const route = parseRoute(String(host.router.url || '/').split(/[?#]/)[0]);
     const id = route?.sessionId || '';
     const attention = host.sessionTabAttention[id];
     if (attention?.unread) {

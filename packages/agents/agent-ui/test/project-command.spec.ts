@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { runProjectCommand } from '../src/AgentConsoleProjectCommands';
+import { runProjectCommand } from '../src/ProjectCommands';
 
 @Suite('project command')
 export class ProjectCommandTest {

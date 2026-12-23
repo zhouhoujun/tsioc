@@ -15,7 +15,7 @@ import { DomOverlayAnchors } from '@tsdi/components/html';
     selector: 'agent-web-overlay-anchors',
     template: `<button #indicator type="button" class="console-new-messages" aria-live="polite" style="display:none"></button>`
 })
-export class AgentWebOverlayAnchorsComponent implements AfterViewInit, OnDestroy {
+export class WebOverlayAnchorsComponent implements AfterViewInit, OnDestroy {
     @Attribute() @NoReactive() document?: Document;
     /** Console root used to resolve the visible footer/composer anchors. */
     @Attribute() @NoReactive() root?: Element | null;

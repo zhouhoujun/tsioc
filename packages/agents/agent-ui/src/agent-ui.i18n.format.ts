@@ -1,4 +1,4 @@
-import type { AgentUiTranslator } from './agent-ui.i18n';
+import type { UiTranslator } from './agent-ui.i18n';
 
 /**
  * Locale-aware date/time formatting for user-visible UI copy.
@@ -10,10 +10,10 @@ import type { AgentUiTranslator } from './agent-ui.i18n';
  * back to the host default only when no locale is known.
  */
 
-export type AgentUiDateValue = Date | number | string | null | undefined;
+export type UiDateValue = Date | number | string | null | undefined;
 
 /** Resolve the BCP-47 tag of the active UI locale, or undefined for host default. */
-export function agentUiLocale(translator?: AgentUiTranslator | null): string | undefined {
+export function agentUiLocale(translator?: UiTranslator | null): string | undefined {
     const locale = translator?.currentLocale;
     if (typeof locale !== 'string' || !locale.trim()) {
         return undefined;
@@ -21,7 +21,7 @@ export function agentUiLocale(translator?: AgentUiTranslator | null): string | u
     return /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(locale.trim()) ? locale.trim() : undefined;
 }
 
-function toDate(value: AgentUiDateValue): Date | undefined {
+function toDate(value: UiDateValue): Date | undefined {
     if (value === null || value === undefined || value === '') {
         return undefined;
     }
@@ -30,9 +30,9 @@ function toDate(value: AgentUiDateValue): Date | undefined {
 }
 
 /** Short date (e.g. `2026/10/25` in zh-CN, `10/25/2026` in en-US). */
-export function formatAgentUiDate(
-    value: AgentUiDateValue,
-    translator?: AgentUiTranslator | null,
+export function formatUiDate(
+    value: UiDateValue,
+    translator?: UiTranslator | null,
     options?: Intl.DateTimeFormatOptions
 ): string {
     const date = toDate(value);
@@ -40,9 +40,9 @@ export function formatAgentUiDate(
 }
 
 /** Date + time (e.g. `2026/10/25 14:30:05` in zh-CN). */
-export function formatAgentUiDateTime(
-    value: AgentUiDateValue,
-    translator?: AgentUiTranslator | null,
+export function formatUiDateTime(
+    value: UiDateValue,
+    translator?: UiTranslator | null,
     options?: Intl.DateTimeFormatOptions
 ): string {
     const date = toDate(value);
@@ -50,9 +50,9 @@ export function formatAgentUiDateTime(
 }
 
 /** Time of day only (e.g. `14:30` in zh-CN, `2:30 PM` in en-US). */
-export function formatAgentUiTime(
-    value: AgentUiDateValue,
-    translator?: AgentUiTranslator | null,
+export function formatUiTime(
+    value: UiDateValue,
+    translator?: UiTranslator | null,
     options?: Intl.DateTimeFormatOptions
 ): string {
     const date = toDate(value);

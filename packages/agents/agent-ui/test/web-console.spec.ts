@@ -10,22 +10,22 @@ import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DOCUMENT } from '@tsdi/common';
 import { AgentModule, AgentRuntime, AGENT_CONSOLE_APP_RPC, AGENT_OPTIONS, defaultAgentOptions } from '@tsdi/agent';
 import {
-    AgentConsoleComponent,
-    AgentConsoleComposerMetaComponent,
-    AgentConsoleInputPanelComponent,
-    AgentConsoleRemoteEventBridge,
-    AgentConsoleSessionState,
+    AgentComponent,
+    ComposerMetaComponent,
+    InputPanelComponent,
+    RemoteEventBridge,
+    AgentSessionState,
     AgentUiModule,
     HttpAgentConsoleAppRpc
 } from '../src';
-import { mountAgentWebConsole, registerAgentWebConsolePwa, requestWebPairing } from '../web-console';
-import { AgentWebConsoleChromeComponent } from '../web-console/chrome';
-import { AgentConsoleRemoteRuntime } from '../web-console/remote-runtime';
+import { mountWebConsole, registerWebConsolePwa, requestWebPairing } from '../web-console';
+import { WebConsoleChromeComponent } from '../web-console/chrome';
+import { RemoteRuntime } from '../web-console/remote-runtime';
 import * as legacyWebEntry from '../web';
 
 @Component({
     selector: 'modal-keys-test-host',
-    imports: [AgentWebConsoleChromeComponent],
+    imports: [WebConsoleChromeComponent],
     template: `<agent-web-console-chrome :document="document" :state="state" :mount="mount"></agent-web-console-chrome>`
 })
 class ModalKeysTestHost {
@@ -45,7 +45,7 @@ async function mountModalKeys(ctx: ApplicationContext, doc: Document, state: any
 }
 
 @Suite('Agent web console entry')
-export class AgentWebConsoleTest {
+export class WebConsoleTest {
     ctx!: ApplicationContext;
     dom!: JSDOM;
 
@@ -66,7 +66,7 @@ export class AgentWebConsoleTest {
             on: () => undefined,
             argv: []
         };
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
             providers: [
                 { provide: DOCUMENT, useValue: this.dom.window.document },
@@ -123,11 +123,11 @@ export class AgentWebConsoleTest {
         expect(broken).toEqual(null);
     }
 
-    @Test('mountAgentWebConsole throws without a baseUrl')
+    @Test('mountWebConsole throws without a baseUrl')
     async mountRequiresBaseUrl() {
         let thrown: any = null;
         try {
-            await mountAgentWebConsole({});
+            await mountWebConsole({});
         } catch (error) {
             thrown = error;
         }
@@ -137,8 +137,8 @@ export class AgentWebConsoleTest {
 
     @Test('keeps the legacy web entry compatible')
     legacyWebEntryCompatibility() {
-        expect(legacyWebEntry.mountAgentWebConsole).toBe(mountAgentWebConsole);
-        expect(legacyWebEntry.registerAgentWebConsolePwa).toBe(registerAgentWebConsolePwa);
+        expect(legacyWebEntry.mountWebConsole).toBe(mountWebConsole);
+        expect(legacyWebEntry.registerWebConsolePwa).toBe(registerWebConsolePwa);
     }
 
     @Test('registers the mobile PWA service worker and supports opt-out')
@@ -152,10 +152,10 @@ export class AgentWebConsoleTest {
                 }
             }
         };
-        const registration = await registerAgentWebConsolePwa({}, host);
+        const registration = await registerWebConsolePwa({}, host);
         expect(calls).toEqual([{ url: './sw.js', options: { scope: './' } }]);
         expect(registration.scope).toEqual('./');
-        expect(await registerAgentWebConsolePwa({ pwa: false }, host)).toBeNull();
+        expect(await registerWebConsolePwa({ pwa: false }, host)).toBeNull();
     }
 
     @Test('HttpAgentConsoleAppRpc exposes request and stream over fetch')
@@ -180,9 +180,9 @@ export class AgentWebConsoleTest {
         expect(body.meta).toEqual({ requestId: 'req-1', sessionEpoch: 2 });
     }
 
-    @Test('AgentConsoleRemoteEventBridge applies SSE records to state')
+    @Test('RemoteEventBridge applies SSE records to state')
     async remoteBridgeAppliesEvents() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.configure({ sessionId: 'w1' });
         const events = [
             'event: turn_started\ndata: {"sessionId":"w1"}\n\n',
@@ -199,7 +199,7 @@ export class AgentWebConsoleTest {
             });
             return new Response(stream, { status: 200 });
         };
-        const bridge = new AgentConsoleRemoteEventBridge(state, {
+        const bridge = new RemoteEventBridge(state, {
             baseUrl: 'http://localhost:3100',
             fetchImpl: fetchImpl as any,
             reconnectDelayMs: 100_000
@@ -228,11 +228,11 @@ export class AgentWebConsoleTest {
                 result: { sessionId: 'w1', id: 'w1', messages: [], sections: [], items: [], todos: [], steps: [] }
             }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }) as any;
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         let mounted: any;
         try {
             mounted = await Promise.race([
-                mountAgentWebConsole({
+                mountWebConsole({
                     baseUrl: 'http://localhost:3100',
                     sessionId: 'w1',
                     fetchImpl,
@@ -299,12 +299,12 @@ export class AgentWebConsoleTest {
         }) as any;
         let mounted: any;
         try {
-            mounted = await mountAgentWebConsole({
+            mounted = await mountWebConsole({
                 baseUrl: 'http://localhost:3100',
                 sessionId: 'w1',
                 fetchImpl,
                 mount: container,
-                state: new AgentConsoleSessionState(new InMemoryCommandExecutionControl()),
+                state: new AgentSessionState(new InMemoryCommandExecutionControl()),
                 pwa: false,
                 reconnectDelayMs: 100_000
             });
@@ -344,16 +344,16 @@ export class AgentWebConsoleTest {
         }) as any;
         let mounted: any;
         try {
-            mounted = await mountAgentWebConsole({
+            mounted = await mountWebConsole({
                 baseUrl: 'http://localhost:3100',
                 sessionId: 'w1',
                 fetchImpl,
                 mount: container,
-                state: new AgentConsoleSessionState(new InMemoryCommandExecutionControl()),
+                state: new AgentSessionState(new InMemoryCommandExecutionControl()),
                 pwa: false,
                 reconnectDelayMs: 100_000
             });
-            expect(mounted.ctx.get(AgentRuntime)).toBeInstanceOf(AgentConsoleRemoteRuntime);
+            expect(mounted.ctx.get(AgentRuntime)).toBeInstanceOf(RemoteRuntime);
             expect(typeof mounted.state.attachAction).toEqual('function');
             expect(typeof mounted.state.interruptAction).toEqual('function');
             // Browser hosts render the compact composer meta, not the terminal rail.
@@ -382,7 +382,7 @@ export class AgentWebConsoleTest {
         }) as any;
         let mounted: any;
         try {
-            mounted = await mountAgentWebConsole({ baseUrl: 'http://localhost:3100', sessionId: 'w1',
+            mounted = await mountWebConsole({ baseUrl: 'http://localhost:3100', sessionId: 'w1',
                 fetchImpl, mount: doc.getElementById('agent-console'), localeState, pwa: false, reconnectDelayMs: 100_000 });
             expect(mounted.state.translator.currentLocale).toEqual('zh-CN');
             expect(localeState.locale).toEqual('zh-CN');
@@ -419,10 +419,10 @@ export class AgentWebConsoleTest {
                 headers: { 'Content-Type': 'application/json' }
             });
         }) as any;
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         let mounted: any;
         try {
-            mounted = await mountAgentWebConsole({
+            mounted = await mountWebConsole({
                 baseUrl: 'http://localhost:3100',
                 sessionId: 'w1',
                 fetchImpl,
@@ -459,10 +459,10 @@ export class AgentWebConsoleTest {
                 result: { sessionId: 'w1', id: 'w1', messages: [], sections: [], items: [], todos: [], steps: [] }
             }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }) as any;
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         let mounted: any;
         try {
-            mounted = await mountAgentWebConsole({
+            mounted = await mountWebConsole({
                 baseUrl: 'http://localhost:3100',
                 sessionId: 'w1',
                 fetchImpl,
@@ -501,10 +501,10 @@ export class AgentWebConsoleTest {
                 result: { sessionId: 'w1', id: 'w1', messages: [], sections: [], items: [], todos: [], steps: [] }
             }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }) as any;
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         let mounted: any;
         try {
-            mounted = await mountAgentWebConsole({
+            mounted = await mountWebConsole({
                 baseUrl: 'http://localhost:3100',
                 sessionId: 'w1',
                 fetchImpl,
@@ -534,7 +534,7 @@ export class AgentWebConsoleTest {
 
     @Test('renders console component into the DOM')
     async rendersIntoDom() {
-        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as any;
+        const ref = this.ctx.runners.getRef(AgentComponent) as any;
         await ref.render();
         await Promise.resolve();
         const root = ref.hostView.rootNodes[0] as HTMLElement;
@@ -558,7 +558,7 @@ export class AgentWebConsoleTest {
             status: 'idle',
             lastError: ''
         };
-        const meta = new AgentConsoleComposerMetaComponent();
+        const meta = new ComposerMetaComponent();
         meta.state = state;
         expect(meta.modelLabel).toEqual('deepseek/deepseek-v4');
         expect(meta.modelTitle).toEqual('deepseek/deepseek-v4 (strong)');
@@ -718,7 +718,7 @@ export class AgentWebConsoleTest {
             },
             async handleFocusKey(key: string) { calls.push(key); return key === 'enter'; }
         };
-        const panel = new AgentConsoleInputPanelComponent(state);
+        const panel = new InputPanelComponent(state);
         const event = new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
         await panel.onKeydown(event);
         expect(calls).toEqual(['enter']);

@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { agentUiChinese, agentUiEnglish } from '../src/agent-ui.i18n';
-import { runAttachCommand, loadPendingAttachment, resolveAttachmentTargetPath } from '../src/AgentConsoleExportHandlers';
+import { runAttachCommand, loadPendingAttachment, resolveAttachmentTargetPath } from '../src/ExportHandlers';
 
 function translateFrom(bundle: any) {
     return (key: string, params?: Record<string, any>) => {

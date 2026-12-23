@@ -7,9 +7,9 @@ import { HtmlTemplateModule } from '@tsdi/components/html';
 import { JSDOM } from 'jsdom';
 import { ConsoleRenderer, ConsoleTemplateModule } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
-import { AgentConsoleComponent, AgentConsoleMessagesPanelComponent, AgentUiModule } from '../src';
-import { renderAgentConsoleMessageItems } from '../src/AgentConsoleMessageItemRenderer';
-import { AgentWebImageViewerComponent } from '../web-console/image-viewer';
+import { AgentComponent, MessagesPanelComponent, AgentUiModule } from '../src';
+import { renderMessageItems } from '../src/MessageItemRenderer';
+import { WebImageViewerComponent } from '../web-console/image-viewer';
 
 async function settle(): Promise<void> {
     for (let index = 0; index < 120; index++) await Promise.resolve();
@@ -31,26 +31,26 @@ function imageMessage() {
 
 @Component({
     selector: 'image-viewer-test-host',
-    imports: [AgentWebImageViewerComponent],
+    imports: [WebImageViewerComponent],
     template: `<agent-image-viewer :label="label" @closeAction="onClosed"></agent-image-viewer>`
 })
 class ImageViewerTestHost {
     label = 'Close image';
     closed = 0;
     onClosed(): void { this.closed += 1; }
-    @ViewChild(AgentWebImageViewerComponent) viewer?: AgentWebImageViewerComponent;
+    @ViewChild(WebImageViewerComponent) viewer?: WebImageViewerComponent;
 }
 
 @Suite('message image attachments')
 export class MessageImageAttachmentTest {
     @Test('the rendered item keeps the textual summary and exposes the image URL')
     itemsCarryImages() {
-        const [item] = renderAgentConsoleMessageItems([imageMessage()]);
+        const [item] = renderMessageItems([imageMessage()]);
         expect(item.images?.map(image => image.url)).toEqual(['data:image/png;base64,AAA']);
         expect(item.images?.[0]?.name).toEqual('shot.png');
         // The terminal transcript keeps the textual summary it already shipped.
         expect(item.lines.map(line => line.content).join('\n')).toContain('[Image: shot.png]');
-        const [plain] = renderAgentConsoleMessageItems([
+        const [plain] = renderMessageItems([
             { id: 'u-text', role: 'user', content: 'no image', createdAt: 2 } as any
         ]);
         expect(plain.images).toBeUndefined();
@@ -59,16 +59,16 @@ export class MessageImageAttachmentTest {
     @Test('the DOM transcript paints thumbnails and routes clicks to the host hook')
     async domTranscript() {
         const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
-        const ctx: ApplicationContext = await Application.run(AgentConsoleComponent, {
+        const ctx: ApplicationContext = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
             providers: [{ provide: DOCUMENT, useValue: dom.window.document }]
         });
         try {
-            const ref = ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+            const ref = ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
             ref.instance.sessionState.setMessages([imageMessage()]);
             await ref.render();
             await settle();
-            const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+            const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
             const root = panel.hostView.rootNodes[0] as any;
             const image = root.querySelector('.message-image') as HTMLImageElement;
             expect(image).toBeTruthy();
@@ -89,17 +89,17 @@ export class MessageImageAttachmentTest {
 
     @Test('the terminal transcript is unchanged by the image markup')
     async terminalTranscript() {
-        const ctx: ApplicationContext = await Application.run(AgentConsoleComponent, {
+        const ctx: ApplicationContext = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, ConsoleTemplateModule, ComponentsModule]
         });
         try {
-            const ref = ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+            const ref = ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
             const state = ref.instance.sessionState;
             state.setMessages([imageMessage()]);
             await ref.render();
             await settle();
             const renderer = ctx.get(ConsoleRenderer) as ConsoleRenderer;
-            const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+            const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
             const withImages = renderer.renderToLines(panel.hostView.rootNodes[0]).map(line => String(line));
 
             // Same content and summary, but no image parts: the terminal must

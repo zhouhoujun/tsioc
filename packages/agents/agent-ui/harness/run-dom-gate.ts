@@ -2,7 +2,7 @@
  * P285/P282 — Interaction gate over a virtual DOM (JSDOM).
  *
  * A single-process, browser-free interaction check. It mounts the REAL web
- * console entry (`mountAgentWebConsole`) into a JSDOM document, drives it
+ * console entry (`mountWebConsole`) into a JSDOM document, drives it
  * against the shared fake gateway (`FakeAgentGateway` + `SCENARIOS`), and
  * asserts REAL observed behavior — exact seed counters on the state, RPC call
  * records on the gateway, and rendered DOM metrics (rows, CJK, duplicate
@@ -30,8 +30,8 @@ import { JSDOM } from 'jsdom';
 
 import { DefaultReactiveEffect, reactive } from '@tsdi/components';
 
-import { AgentConsoleSessionState } from '../src';
-import { mountAgentWebConsole } from '../web-console';
+import { AgentSessionState } from '../src';
+import { mountWebConsole } from '../web-console';
 import { FakeAgentGateway } from './FakeAgentGateway';
 import { GatewayScenario, SCENARIOS, applyPipelineSteps, scenarioById } from './scenarios';
 import { collectGatewayMetrics, GatewayDomMetrics } from './metrics';
@@ -54,7 +54,7 @@ function rpcCount(gateway: FakeAgentGateway, method: string): number {
     return gateway.metadata.rpcCalls.filter(call => call.method === method).length;
 }
 
-function projectedToolRows(state: AgentConsoleSessionState, toolCallId: string) {
+function projectedToolRows(state: AgentSessionState, toolCallId: string) {
     return state.messages.filter(message => message.metadata?.timeline?.toolCallId === toolCallId);
 }
 
@@ -84,11 +84,11 @@ async function runScenario(dom: JSDOM, scenario: GatewayScenario, viewport?: Gat
     let postSettleStartedAt: number | null = null;
 
     const gateway = new FakeAgentGateway(scenario.buildGatewayOptions());
-    const state = new AgentConsoleSessionState();
+    const state = new AgentSessionState();
     if (scenario.expect.messagesVisibleItems) {
         state.setConsoleOptions({ messagesVisibleItems: scenario.expect.messagesVisibleItems });
     }
-    const mountedPromise = mountAgentWebConsole({
+    const mountedPromise = mountWebConsole({
         baseUrl: gateway.clientBaseUrl,
         sessionId: scenario.mount.sessionId,
         reconnectDelayMs: scenario.mount.reconnectDelayMs,

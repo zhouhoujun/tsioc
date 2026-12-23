@@ -8,7 +8,7 @@ import {
     compareCommandExchangeAsc,
     InMemoryCommandExecutionControl
 } from '@tsdi/agent';
-import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
+import { AgentSessionState } from '../src/AgentSessionState';
 
 function makeRecord(seq: number, overrides: Partial<CommandExchangeRecord> = {}): CommandExchangeRecord {
     return {
@@ -27,8 +27,8 @@ function makeRecord(seq: number, overrides: Partial<CommandExchangeRecord> = {})
     };
 }
 
-function createState(): AgentConsoleSessionState {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function createState(): AgentSessionState {
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     // Bumps commandExchangeSessionEpoch 0 -> 1, matching makeRecord's sessionEpoch.
     state.configure({ sessionId: 'session-A' } as any);
     return state;

@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionTabsSource } from '../src/AgentConsoleSessionTabsSource';
+import { SessionTabsSource } from '../src/SessionTabsSource';
 import { createConsole, RuntimeStub, SchedulerStub, SessionServiceStub } from './_helpers';
 
 @Suite('console session tab titles')
@@ -25,7 +25,7 @@ export class SessionTabTitleTest {
             state.setMessageLayout('viewport');
             state.setSessions([{ id: 'console', current: true } as any]);
 
-            const tabsBefore = new AgentConsoleSessionTabsSource(state).items;
+            const tabsBefore = new SessionTabsSource(state).items;
             expect(tabsBefore[0]?.label).toContain('New session');
 
             state.setInput('hi');
@@ -34,7 +34,7 @@ export class SessionTabTitleTest {
             await new Promise(resolve => setTimeout(resolve, 20));
 
             expect(state.sessions[0]?.title).toEqual('创建 sleep-score 项目');
-            const tabsAfter = new AgentConsoleSessionTabsSource(state).items;
+            const tabsAfter = new SessionTabsSource(state).items;
             expect(tabsAfter[0]?.label).toContain('创建 sleep-score 项目');
             expect(tabsAfter[0]?.label).not.toContain('New session');
         } finally {

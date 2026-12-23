@@ -1,50 +1,50 @@
 import { Attribute, Component, OnInit } from '@tsdi/components';
 import { Inject } from '@tsdi/ioc';
 import { IconDirective } from '@tsdi/components/ui/icon';
-import { AGENT_WEB_CONFIG, type AgentWebConfig } from '../web-console/web-config';
-import { AgentWebWorkspaceService } from '../web-console/workspace-service';
-import { downloadAgentWebFile } from '../web-console/download';
-import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
-import { AgentWebContextChartComponent } from './context-panel-chart';
-import { AgentWebContextRawMessagesComponent, type AgentWebContextRawFocusRequest } from './context-panel-raw-messages';
+import { WEB_CONFIG, type WebConfig } from '../web-console/web-config';
+import { WebWorkspaceService } from '../web-console/workspace-service';
+import { downloadWebFile } from '../web-console/download';
+import { createWebTranslator, type WebTranslator } from './web-i18n';
+import { WebContextChartComponent } from './context-panel-chart';
+import { WebContextRawMessagesComponent, type WebContextRawFocusRequest } from './context-panel-raw-messages';
 import {
-    buildAgentWebContextView,
+    buildWebContextView,
     formatContextPercent,
     formatContextTokens,
-    type AgentWebContextAddedMode,
-    type AgentWebContextView
+    type WebContextAddedMode,
+    type WebContextView
 } from './context-panel-model';
 import {
-    buildAgentWebContextBreakdown,
-    buildAgentWebContextStats,
-    type AgentWebContextBreakdownSegment,
-    type AgentWebContextStats
+    buildWebContextBreakdown,
+    buildWebContextStats,
+    type WebContextBreakdownSegment,
+    type WebContextStats
 } from './context-panel-stats';
 import {
-    buildAgentWebContextRawMessages,
-    buildAgentWebContextSystemPrompt,
-    findAgentWebContextRawRow,
-    type AgentWebContextRawViewRow,
-    type AgentWebContextSystemPrompt
+    buildWebContextRawMessages,
+    buildWebContextSystemPrompt,
+    findWebContextRawRow,
+    type WebContextRawViewRow,
+    type WebContextSystemPrompt
 } from './context-panel-messages';
 import {
-    buildAgentWebContextAddedChartOptions,
-    buildAgentWebContextBreakdownChartOptions,
-    buildAgentWebContextMapChartOptions,
-    buildAgentWebContextUsedChartOptions
+    buildWebContextAddedChartOptions,
+    buildWebContextBreakdownChartOptions,
+    buildWebContextMapChartOptions,
+    buildWebContextUsedChartOptions
 } from './context-panel-options';
-import { resolveAgentWebContextTheme, type AgentWebContextTheme } from './context-panel-theme';
+import { resolveWebContextTheme, type WebContextTheme } from './context-panel-theme';
 import { agentWebContextBreakdownIcon, agentWebContextCategoryIcon } from './context-panel-icons';
 import {
-    buildAgentWebContextCacheHelp,
-    buildAgentWebContextReconcileNotice,
-    formatAgentWebContextCachePercent,
-    type AgentWebContextReconcileNotice
+    buildWebContextCacheHelp,
+    buildWebContextReconcileNotice,
+    formatWebContextCachePercent,
+    type WebContextReconcileNotice
 } from './context-panel-copy';
 import {
-    buildAgentWebContextStatRows,
-    formatAgentWebContextTime,
-    type AgentWebContextStatRow
+    buildWebContextStatRows,
+    formatWebContextTime,
+    type WebContextStatRow
 } from './context-panel-stat-rows';
 
 /**
@@ -53,7 +53,7 @@ import {
  */
 @Component({
     selector: 'agent-web-context-panel',
-    imports: [AgentWebContextChartComponent, AgentWebContextRawMessagesComponent, IconDirective],
+    imports: [WebContextChartComponent, WebContextRawMessagesComponent, IconDirective],
     styleUrls: ['./context-panel.scss'],
     template: `
     <section class="agent-web-context-panel" data-context-view="true" [attr.aria-label]="webText('context')"
@@ -205,28 +205,28 @@ import {
     </section>
     `
 })
-export class AgentWebContextPanelComponent implements OnInit {
+export class WebContextPanelComponent implements OnInit {
     @Attribute() state?: any;
     @Attribute() workspacePath = '';
 
     rawMode = false;
-    addedMode: AgentWebContextAddedMode = 'added';
+    addedMode: WebContextAddedMode = 'added';
     agentsDocText = '';
     agentsGlobalText = '';
-    focusToken: AgentWebContextRawFocusRequest | null = null;
+    focusToken: WebContextRawFocusRequest | null = null;
     showAllCategories: Record<string, boolean> = {};
     selectedCategoryId: string | null = null;
     selectedBreakdownId: string | null = null;
     selectedSessionId = '';
     categoryIcon = agentWebContextCategoryIcon;
     breakdownIcon = agentWebContextBreakdownIcon;
-    private readonly translator: AgentWebTranslator;
+    private readonly translator: WebTranslator;
 
     constructor(
-        @Inject(AGENT_WEB_CONFIG) config: AgentWebConfig,
-        private readonly workspaceService: AgentWebWorkspaceService
+        @Inject(WEB_CONFIG) config: WebConfig,
+        private readonly workspaceService: WebWorkspaceService
     ) {
-        this.translator = createAgentWebTranslator(config.localeState || config.locale);
+        this.translator = createWebTranslator(config.localeState || config.locale);
     }
 
     async onInit(): Promise<void> {
@@ -249,8 +249,8 @@ export class AgentWebContextPanelComponent implements OnInit {
         return this.translator.text(key, params);
     }
 
-    get chartTheme(): AgentWebContextTheme {
-        return resolveAgentWebContextTheme({
+    get chartTheme(): WebContextTheme {
+        return resolveWebContextTheme({
             themeName: String(this.state?.theme || ''),
             document: (globalThis as { document?: Document }).document || null
         });
@@ -305,8 +305,8 @@ export class AgentWebContextPanelComponent implements OnInit {
         this.toggleCategory(id);
     }
 
-    get view(): AgentWebContextView {
-        return buildAgentWebContextView(
+    get view(): WebContextView {
+        return buildWebContextView(
             this.state,
             (key, fallback) => this.webText(key) || fallback,
             this.agentsDocText,
@@ -315,14 +315,14 @@ export class AgentWebContextPanelComponent implements OnInit {
         );
     }
 
-    get contextStats(): AgentWebContextStats {
-        return buildAgentWebContextStats(this.state, this.view);
+    get contextStats(): WebContextStats {
+        return buildWebContextStats(this.state, this.view);
     }
 
-    get systemPrompt(): AgentWebContextSystemPrompt | null { return buildAgentWebContextSystemPrompt(this.state); }
+    get systemPrompt(): WebContextSystemPrompt | null { return buildWebContextSystemPrompt(this.state); }
 
-    get rawRows(): AgentWebContextRawViewRow[] {
-        return buildAgentWebContextRawMessages(this.state).map(row => ({
+    get rawRows(): WebContextRawViewRow[] {
+        return buildWebContextRawMessages(this.state).map(row => ({
             key: row.key,
             kind: row.kind,
             id: row.id,
@@ -332,7 +332,7 @@ export class AgentWebContextPanelComponent implements OnInit {
     }
 
     focusRawItem(item: { messageId?: string }): void {
-        const row = findAgentWebContextRawRow(this.state, item?.messageId);
+        const row = findWebContextRawRow(this.state, item?.messageId);
         if (!row) {
             return;
         }
@@ -340,27 +340,27 @@ export class AgentWebContextPanelComponent implements OnInit {
         this.focusToken = { key: row.key, seq: (this.focusToken?.seq || 0) + 1 };
     }
 
-    formatTime(value: number | null): string { return formatAgentWebContextTime(value, this.numberLocale); }
+    formatTime(value: number | null): string { return formatWebContextTime(value, this.numberLocale); }
 
     private get numberLocale(): string { return this.translator.locale === 'zh-CN' ? 'zh-CN' : 'en-US'; }
 
-    get statRows(): AgentWebContextStatRow[] {
-        return buildAgentWebContextStatRows(
+    get statRows(): WebContextStatRow[] {
+        return buildWebContextStatRows(
             this.contextStats,
             (key, params) => this.webText(key, params),
             this.numberLocale
         );
     }
 
-    get reconcileNotice(): AgentWebContextReconcileNotice | null {
-        return buildAgentWebContextReconcileNotice(
+    get reconcileNotice(): WebContextReconcileNotice | null {
+        return buildWebContextReconcileNotice(
             this.view,
             (key, params) => this.webText(key, params)
         );
     }
 
     get cacheHelp(): string {
-        return buildAgentWebContextCacheHelp(
+        return buildWebContextCacheHelp(
             this.view,
             (key, params) => this.webText(key, params)
         );
@@ -390,9 +390,9 @@ export class AgentWebContextPanelComponent implements OnInit {
         this.showAllCategories = { ...this.showAllCategories, [id]: true };
     }
 
-    get breakdownRows(): AgentWebContextBreakdownSegment[] {
+    get breakdownRows(): WebContextBreakdownSegment[] {
         const theme = this.chartTheme;
-        return buildAgentWebContextBreakdown(
+        return buildWebContextBreakdown(
             this.state,
             this.view,
             (key, fallback) => this.webText(key) || fallback,
@@ -401,14 +401,14 @@ export class AgentWebContextPanelComponent implements OnInit {
     }
 
     get breakdownChartOptions(): any {
-        return buildAgentWebContextBreakdownChartOptions(this.breakdownRows, {
+        return buildWebContextBreakdownChartOptions(this.breakdownRows, {
             theme: this.chartTheme,
             selectedId: this.activeBreakdownId
         });
     }
 
     get mapChartOptions(): any {
-        return buildAgentWebContextMapChartOptions(this.legendRows, {
+        return buildWebContextMapChartOptions(this.legendRows, {
             theme: this.chartTheme,
             selectedId: this.activeCategoryId
         });
@@ -482,7 +482,7 @@ export class AgentWebContextPanelComponent implements OnInit {
         if (percent == null) {
             return '';
         }
-        return `${this.webText('contextCacheHit')} ${formatAgentWebContextCachePercent(percent)}`;
+        return `${this.webText('contextCacheHit')} ${formatWebContextCachePercent(percent)}`;
     }
 
     get legendRows(): Array<{ id: string; label: string; tokens: number; percent: number; color: string }> {
@@ -501,7 +501,7 @@ export class AgentWebContextPanelComponent implements OnInit {
         return this.view.setupRows.reduce((sum, row) => sum + row.tokens, 0);
     }
 
-    get addedModes(): Array<{ id: AgentWebContextAddedMode; label: string }> {
+    get addedModes(): Array<{ id: WebContextAddedMode; label: string }> {
         return [
             { id: 'added', label: this.webText('contextAdded') },
             { id: 'total', label: this.webText('contextTotal') },
@@ -559,7 +559,7 @@ export class AgentWebContextPanelComponent implements OnInit {
     }
 
     get usedChartOptions(): any {
-        return buildAgentWebContextUsedChartOptions(
+        return buildWebContextUsedChartOptions(
             this.view,
             this.legendRows.map(row => ({ id: row.id, name: row.label, value: row.tokens, color: row.color })),
             { theme: this.chartTheme, selectedId: this.activeCategoryId }
@@ -567,7 +567,7 @@ export class AgentWebContextPanelComponent implements OnInit {
     }
 
     get addedChartOptions(): any {
-        return buildAgentWebContextAddedChartOptions(this.view, this.addedMode, {
+        return buildWebContextAddedChartOptions(this.view, this.addedMode, {
             theme: this.chartTheme,
             selectedId: this.activeCategoryId,
             categoryLabels: this.categoryLabels
@@ -576,11 +576,11 @@ export class AgentWebContextPanelComponent implements OnInit {
 
     toggleRaw(): void { this.rawMode = !this.rawMode; }
 
-    setAddedMode(mode: AgentWebContextAddedMode): void { this.addedMode = mode; }
+    setAddedMode(mode: WebContextAddedMode): void { this.addedMode = mode; }
 
     download(): void {
         try {
-            downloadAgentWebFile('context-report.json', this.rawText, 'application/json');
+            downloadWebFile('context-report.json', this.rawText, 'application/json');
         } catch {
             // Downloads are unavailable in test or detached hosts.
         }

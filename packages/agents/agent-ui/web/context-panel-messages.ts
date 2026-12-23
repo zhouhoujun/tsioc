@@ -6,13 +6,13 @@
  * is per-turn; the preview therefore shows the latest recorded system-role
  * message and the raw list shows the exact loaded messages as pretty JSON.
  */
-export interface AgentWebContextSystemPrompt {
+export interface WebContextSystemPrompt {
     id: string;
     text: string;
     createdAt: number | null;
 }
 
-export interface AgentWebContextRawMessageRow {
+export interface WebContextRawMessageRow {
     key: string;
     kind: string;
     id: string;
@@ -20,7 +20,7 @@ export interface AgentWebContextRawMessageRow {
     message: any;
 }
 
-export interface AgentWebContextRawViewRow {
+export interface WebContextRawViewRow {
     key: string;
     kind: string;
     id: string;
@@ -45,7 +45,7 @@ function createdAtValue(value: any): number | null {
     return Number.isFinite(createdAt) && createdAt > 0 ? createdAt : null;
 }
 
-export function buildAgentWebContextSystemPrompt(state: any): AgentWebContextSystemPrompt | null {
+export function buildWebContextSystemPrompt(state: any): WebContextSystemPrompt | null {
     const messages: any[] = Array.isArray(state?.messages) ? state.messages : [];
     for (let index = messages.length - 1; index >= 0; index -= 1) {
         const message = messages[index];
@@ -65,7 +65,7 @@ export function buildAgentWebContextSystemPrompt(state: any): AgentWebContextSys
     return null;
 }
 
-export function buildAgentWebContextRawMessages(state: any): AgentWebContextRawMessageRow[] {
+export function buildWebContextRawMessages(state: any): WebContextRawMessageRow[] {
     const messages: any[] = Array.isArray(state?.messages) ? state.messages : [];
     const seen = new Map<string, number>();
     return messages.map((message, index) => {
@@ -84,7 +84,7 @@ export function buildAgentWebContextRawMessages(state: any): AgentWebContextRawM
     });
 }
 
-export function formatAgentWebRawMessageJson(message: any): string {
+export function formatWebRawMessageJson(message: any): string {
     try {
         return JSON.stringify(message, null, 2) ?? '';
     } catch {
@@ -92,14 +92,14 @@ export function formatAgentWebRawMessageJson(message: any): string {
     }
 }
 
-export function findAgentWebContextRawRow(
+export function findWebContextRawRow(
     state: any,
     messageId: string | undefined
-): AgentWebContextRawMessageRow | null {
+): WebContextRawMessageRow | null {
     if (!messageId) {
         return null;
     }
-    for (const row of buildAgentWebContextRawMessages(state)) {
+    for (const row of buildWebContextRawMessages(state)) {
         if (row.id === messageId) {
             return row;
         }

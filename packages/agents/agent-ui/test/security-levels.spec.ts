@@ -4,14 +4,14 @@ import * as os from 'os';
 import * as path from 'path';
 import { Suite, Test } from '@tsdi/unit';
 import {
-    AGENT_CONSOLE_SECURITY_LEVELS,
+    CONSOLE_SECURITY_LEVELS,
     applySecurityLevel,
     applySessionSecurityLevel,
     normalizeSecurityLevel,
     restoreSessionSecurityLevel,
     runPermissionsCommand
-} from '../src/AgentConsolePolicyCommands';
-import { AgentConsoleSettingsStore } from '../src/AgentConsoleSettingsStore';
+} from '../src/PolicyCommands';
+import { SettingsStore } from '../src/SettingsStore';
 import { TestFileAdapter } from './_helpers';
 
 function createHost(overrides: any = {}) {
@@ -30,7 +30,7 @@ function createHost(overrides: any = {}) {
         translator: null,
         notify: (message: string) => calls.notices.push(message),
         rpcRequestContext: () => ({}),
-        getSessionDelegationMode: async () => 'default',
+        getSessionAgentDelegationMode: async () => 'default',
         getSessionSandboxMode: async () => 'default',
         setSessionSandboxMode: async (sessionId: string, mode: string | null) => { calls.sandbox.push([sessionId, mode]); },
         runPlanCommand: async (args: string) => { calls.plan.push(args); state.planMode = args === 'on'; },
@@ -49,7 +49,7 @@ function createHost(overrides: any = {}) {
 export class SecurityLevelTest {
     @Test('normalizes codex-permission names and aliases')
     aliases() {
-        expect(AGENT_CONSOLE_SECURITY_LEVELS).toEqual(['read-only', 'ask', 'auto', 'full']);
+        expect(CONSOLE_SECURITY_LEVELS).toEqual(['read-only', 'ask', 'auto', 'full']);
         expect(normalizeSecurityLevel('read-only')).toEqual('read-only');
         expect(normalizeSecurityLevel('readonly')).toEqual('read-only');
         expect(normalizeSecurityLevel('ask-for-approval')).toEqual('ask');
@@ -202,7 +202,7 @@ export class SecurityLevelTest {
     @Test('settings store persists and validates the level')
     async storeRoundTrip() {        const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-ui-level-'));
         try {
-            const store = new AgentConsoleSettingsStore(new TestFileAdapter());
+            const store = new SettingsStore(new TestFileAdapter());
             await store.save(workspace, { securityLevel: 'full' });
             const file = path.join(workspace, '.tsdi-agent', 'settings.json');
             expect(JSON.parse(fs.readFileSync(file, 'utf8')).securityLevel).toEqual('full');

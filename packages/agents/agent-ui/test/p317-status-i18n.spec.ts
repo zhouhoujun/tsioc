@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState, AgentConsoleStatusPanelComponent } from '../src';
+import { AgentSessionState, StatusPanelComponent } from '../src';
 
 /**
  * P317: status-line and context-diagnostics strings were built in the state
@@ -35,7 +35,7 @@ export class StatusI18nTest {
 
     @Test('the context-preparation summary goes through the translator')
     async contextSummaryLocalized() {
-        const state = new AgentConsoleSessionState(undefined, this.translator as any);
+        const state = new AgentSessionState(undefined, this.translator as any);
         const summary = (state as any).formatContextPreparationSummary(this.report());
         expect(summary).toContain('上下文:unchanged');
         expect(summary).not.toContain('context unchanged');
@@ -43,16 +43,16 @@ export class StatusI18nTest {
 
     @Test('without a translator the English summary is kept')
     async contextSummaryFallback() {
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         const summary = (state as any).formatContextPreparationSummary(this.report());
         expect(summary).toContain('context unchanged');
     }
 
     @Test('the context rail stays quiet when preparation changed nothing')
     async contextRailHidesUnchangedPass() {
-        const state = new AgentConsoleSessionState(undefined, this.translator as any);
+        const state = new AgentSessionState(undefined, this.translator as any);
         state.setContextPreparation(this.report());
-        const panel = new AgentConsoleStatusPanelComponent(state, this.translator as any);
+        const panel = new StatusPanelComponent(state, this.translator as any);
         expect((panel as any).statuslineFieldLine('context')).toEqual('');
         expect(state.contextPreparationRail).toEqual('');
         // The full summary is still available to diagnostics/working panel.
@@ -61,7 +61,7 @@ export class StatusI18nTest {
 
     @Test('the context rail shows a compact label without repeating context')
     async contextRailHasNoDuplicateLabel() {
-        const state = new AgentConsoleSessionState(undefined, this.translator as any);
+        const state = new AgentSessionState(undefined, this.translator as any);
         state.setContextPreparation({
             ...this.report(),
             strategy: 'pruned',
@@ -70,7 +70,7 @@ export class StatusI18nTest {
             compressionRatio: 38,
             retentionRate: 62
         });
-        const panel = new AgentConsoleStatusPanelComponent(state, this.translator as any);
+        const panel = new StatusPanelComponent(state, this.translator as any);
         const line = (panel as any).statuslineFieldLine('context');
         expect(line).toContain('上下文:pruned');
         expect(line).toContain('8000');
@@ -81,12 +81,12 @@ export class StatusI18nTest {
 
     @Test('the status panel localizes the pending-approval line')
     async statusApprovalLocalized() {
-        const state = new AgentConsoleSessionState(undefined, this.translator as any);
+        const state = new AgentSessionState(undefined, this.translator as any);
         state.setPendingApprovals([{
             id: 'approval-p317', toolName: 'delete_file', sessionId: 'console',
             reason: 'r', summary: 's', hasInput: true, createdAt: 1, timeoutMs: 30000, expiresAt: Date.now() + 30000
         }]);
-        const panel = new AgentConsoleStatusPanelComponent(state, this.translator as any);
+        const panel = new StatusPanelComponent(state, this.translator as any);
         expect(panel.statusSummary).toContain('需要审批:delete_file');
     }
 }

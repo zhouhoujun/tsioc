@@ -1,0 +1,237 @@
+import { settingsLabel } from './DisplayCommands';
+import { openSettingsLanguage } from './SettingsLanguage';
+import { toggleTouchMode, touchModeSettingsOption } from './TouchSettings';
+import { CONSOLE_GLOBAL_ACTIONS } from './Keymap';
+import { formatUiLabel, formatUiNotice, type UiTranslator } from './agent-ui.i18n';
+
+export interface SettingsState {
+    timelineViewMode: string;
+    showCriticalMarks: boolean;
+    showTimestamps: boolean;
+    vimMode: boolean;
+    messageLayout: 'scrollback' | 'viewport';
+    activityVerbosity: 'low' | 'medium' | 'high';
+    setTimelineMode(mode: 'off' | 'compact' | 'steps' | 'verbose'): void;
+    setShowCriticalMarks(value: boolean): void;
+    setShowTimestamps(value: boolean): void;
+    setVimMode(value: boolean): void;
+    setMessageLayout(value: 'scrollback' | 'viewport' | 'stream'): void;
+    setActivityVerbosity(value: 'low' | 'medium' | 'high'): void;
+}
+
+export async function openSettingsKeybindsTab(
+    select: (title: string, options: any[], index: number, hint?: string) => Promise<string | undefined>,
+    runKeymapCommand: (args: string) => Promise<any>,
+    translator?: UiTranslator | null
+): Promise<boolean> {
+    const action = await select(settingsLabel(translator, 'agent.menu.settings.keybindsTitle', 'Settings · Keybinds'), [
+        { label: settingsLabel(translator, 'agent.menu.settings.keybindsList', 'List bindings'), value: 'list', description: settingsLabel(translator, 'agent.menu.settings.keybindsListDescription', 'show effective key bindings') },
+        { label: settingsLabel(translator, 'agent.menu.settings.keybindsRecord', 'Record a key'), value: 'record', description: settingsLabel(translator, 'agent.menu.settings.keybindsRecordDescription', 'capture a key for an action') },
+        { label: settingsLabel(translator, 'agent.menu.settings.keybindsReset', 'Reset to defaults'), value: 'reset', description: settingsLabel(translator, 'agent.menu.settings.keybindsResetDescription', 'restore default key bindings') }
+    ], 0, settingsLabel(translator, 'agent.hint.enterSelectClose', 'enter select   esc close'));
+    if (!action) return true;
+    if (action === 'list') {
+        await runKeymapCommand('list');
+        return true;
+    }
+    if (action === 'reset') {
+        await runKeymapCommand('reset');
+        return true;
+    }
+    if (action === 'record') {
+        const target = await select(settingsLabel(translator, 'agent.menu.settings.recordKeyTitle', 'Settings · Record key'), CONSOLE_GLOBAL_ACTIONS.map(name => ({
+            label: name,
+            value: name,
+            description: settingsLabel(translator, 'agent.menu.settings.recordKeyDescription', 'press a key to bind after selecting')
+        })), 0, settingsLabel(translator, 'agent.hint.enterSelectClose', 'enter select   esc close'));
+        if (!target) return true;
+        await runKeymapCommand(`record ${target}`);
+        return true;
+    }
+    return true;
+}
+
+export interface SettingsPanelHost {
+    state: any;
+    options: any;
+    translator?: (UiTranslator & { currentLocale?: string; availableLocales?: string[]; setLocale(locale: string): void }) | undefined;
+    activeThemeName: string;
+    yoloMode: boolean;
+    modelReasoningEffort: string;
+    select(title: string, options: any[], index: number, hint?: string): Promise<string | undefined>;
+    notify(message: string): void;
+    runThemeCommand(): Promise<any>;
+    runVimCommand(args?: string): Promise<any>;
+    runDisplayCommand(args?: string): Promise<any>;
+    runSteerCommand(args?: string): Promise<any>;
+    runLayoutCommand(args?: string): Promise<any>;
+    runRawModeCommand(args?: string): Promise<any>;
+    runFastCommand(args?: string): Promise<any>;
+    runStatusCommand(): Promise<any>;
+    runKeymapCommand(args: string): Promise<any>;
+    openModelSwitcher(): Promise<any>;
+    openSettingsThinkingLevel(): Promise<boolean>;
+    openSettingsLanguage(): Promise<boolean>;
+    setYoloMode(enabled: boolean, notify?: boolean): Promise<void>;
+    persistSettings(patch: any): Promise<void>;
+}
+
+export async function runSettingsCommand(host: SettingsPanelHost): Promise<boolean> {
+    const tab = await host.select(settingsLabel(host.translator, 'agent.menu.settings.title', 'Settings'), [
+        {
+            label: settingsLabel(host.translator, 'agent.menu.settings.tabGeneral', 'General'),
+            value: 'general',
+            description: settingsLabel(host.translator, 'agent.menu.settings.tabGeneralDescription', 'theme, language, input toggles')
+        },
+        {
+            label: settingsLabel(host.translator, 'agent.menu.settings.tabKeybinds', 'Keybinds'),
+            value: 'keybinds',
+            description: settingsLabel(host.translator, 'agent.menu.settings.tabKeybindsDescription', 'record, conflict detection, reset')
+        },
+        {
+            label: settingsLabel(host.translator, 'agent.menu.settings.tabProviders', 'Providers'),
+            value: 'providers',
+            description: settingsLabel(host.translator, 'agent.menu.settings.tabProvidersDescription', 'model profiles and provider')
+        }
+    ], 0, settingsLabel(host.translator, 'agent.hint.enterSelectClose', 'enter select   esc close'));
+    if (!tab) return true;
+    if (tab === 'general') return openSettingsGeneralTab(host);
+    if (tab === 'keybinds') return openSettingsKeybindsTab(host.select, args => host.runKeymapCommand(args), host.translator);
+    if (tab === 'providers') return openSettingsProvidersTab(host);
+    return true;
+}
+
+export async function openSettingsGeneralTab(host: SettingsPanelHost): Promise<boolean> {
+    const onOff = (value: boolean) => value
+        ? settingsLabel(host.translator, 'agent.menu.settings.stateOn', 'on')
+        : settingsLabel(host.translator, 'agent.menu.settings.stateOff', 'off');
+    const shownHidden = (value: boolean) => value
+        ? settingsLabel(host.translator, 'agent.menu.settings.stateShown', 'shown')
+        : settingsLabel(host.translator, 'agent.menu.settings.stateHidden', 'hidden');
+    const option = await host.select(settingsLabel(host.translator, 'agent.menu.settings.generalTitle', 'Settings · General'), [
+        { label: settingsLabel(host.translator, 'agent.menu.settings.themeLabel', 'Theme: {name}', { name: host.activeThemeName }), value: 'theme', description: settingsLabel(host.translator, 'agent.menu.settings.themeDescription', 'apply and save a UI theme') },
+        { label: settingsLabel(host.translator, 'agent.menu.settings.languageLabel', 'Language: {name}', { name: host.translator?.currentLocale || 'en' }), value: 'language', description: settingsLabel(host.translator, 'agent.menu.settings.languageDescription', 'switch UI language') },
+        { label: settingsLabel(host.translator, 'agent.menu.settings.vimLabel', 'Vim mode: {state}', { state: onOff(host.state.vimMode) }), value: 'vim', description: settingsLabel(host.translator, 'agent.menu.settings.vimDescription', 'vim-style normal/insert input mode') },
+        { label: settingsLabel(host.translator, 'agent.menu.settings.rawLabel', 'Raw mode: {state}', { state: onOff(host.state.rawMode) }), value: 'raw', description: settingsLabel(host.translator, 'agent.menu.settings.rawDescription', 'plain-text scrollback rendering') },
+        { label: settingsLabel(host.translator, 'agent.menu.settings.thinkingLabel', 'Thinking: {state}', { state: shownHidden(host.state.showThinking) }), value: 'thinking', description: settingsLabel(host.translator, 'agent.menu.settings.thinkingDescription', 'reasoning message visibility') },
+        { label: settingsLabel(host.translator, 'agent.menu.settings.yoloLabel', 'Yolo mode: {state}', { state: onOff(host.yoloMode) }), value: 'yolo', description: settingsLabel(host.translator, 'agent.menu.settings.yoloDescription', 'automatically approve gated tools') },
+        { label: settingsLabel(host.translator, 'agent.menu.settings.timestampsLabel', 'Timestamps: {state}', { state: shownHidden(host.state.showTimestamps) }), value: 'timestamps', description: settingsLabel(host.translator, 'agent.menu.settings.timestampsDescription', 'message timestamp visibility') },
+        { label: settingsLabel(host.translator, 'agent.menu.settings.activityLabel', 'Activity verbosity: {level}', { level: host.state.activityVerbosity }), value: 'activity', description: settingsLabel(host.translator, 'agent.menu.settings.activityDescription', 'collapse finished tool/reasoning runs into one row') },
+        { label: settingsLabel(host.translator, 'agent.menu.settings.steerLabel', 'Steer mode: {state}', { state: onOff(host.state.steerMode === true) }), value: 'steer', description: settingsLabel(host.translator, 'agent.menu.settings.steerDescription', 'Enter interrupts the running turn instead of queueing') },
+        { label: settingsLabel(host.translator, 'agent.menu.settings.toolOutputLabel', 'Tool output: {state}', { state: shownHidden(host.state.showToolOutput) }), value: 'tooloutput', description: settingsLabel(host.translator, 'agent.menu.settings.toolOutputDescription', 'tool output visibility in messages') },
+        { label: settingsLabel(host.translator, 'agent.menu.settings.usernameLabel', 'Username: {state}', { state: shownHidden(host.state.showUsername) }), value: 'username', description: settingsLabel(host.translator, 'agent.menu.settings.usernameDescription', 'username label visibility') },
+        { label: settingsLabel(host.translator, 'agent.menu.settings.windowTitleLabel', 'Window title: {state}', { state: onOff(host.options.ui?.terminalTitle !== false) }), value: 'title', description: settingsLabel(host.translator, 'agent.menu.settings.windowTitleDescription', 'terminal/document title sync') },
+        touchModeSettingsOption(host, onOff)
+    ], 0, settingsLabel(host.translator, 'agent.hint.enterApplyClose', 'enter apply   esc close'));
+    if (!option) return true;
+    if (option === 'theme') {
+        await host.runThemeCommand();
+        return true;
+    }
+    if (option === 'language') {
+        return host.openSettingsLanguage();
+    }
+    if (option === 'vim') {
+        await host.runVimCommand('');
+        try {
+            await host.persistSettings({ vimMode: host.state.vimMode });
+        } catch (error: any) {
+            host.notify(error?.message || formatUiNotice(host.translator, 'vimModeSaveFailed'));
+        }
+        return true;
+    }
+    if (option === 'raw') {
+        return host.runRawModeCommand();
+    }
+    if (option === 'thinking') {
+        host.state.setShowThinking(!host.state.showThinking);
+        host.notify(host.state.showThinking ? formatUiNotice(host.translator, 'showingReasoningMessages') : formatUiNotice(host.translator, 'hidingReasoningMessages'));
+        try {
+            await host.persistSettings({ showThinking: host.state.showThinking });
+        } catch (error: any) {
+            host.notify(error?.message || formatUiNotice(host.translator, 'thinkingVisibilitySaveFailed'));
+        }
+        return true;
+    }
+    if (option === 'yolo') {
+        await host.setYoloMode(!host.yoloMode);
+        return true;
+    }
+    if (option === 'title') {
+        const enabled = host.options.ui?.terminalTitle !== false;
+        host.options.ui = { ...(host.options.ui || {}), terminalTitle: !enabled };
+        host.notify(!enabled ? formatUiNotice(host.translator, 'windowTitleSyncEnabled') : formatUiNotice(host.translator, 'windowTitleSyncDisabled'));
+        return true;
+    }
+    if (option === 'touch') {
+        return toggleTouchMode(host);
+    }
+    if (option === 'timestamps') {
+        return host.runDisplayCommand('');
+    }
+    if (option === 'activity') {
+        return host.runDisplayCommand('activity');
+    }
+    if (option === 'steer') {
+        return host.runSteerCommand('');
+    }
+    if (option === 'tooloutput') {
+        host.state.setShowToolOutput(!host.state.showToolOutput);
+        try {
+            await host.persistSettings({ showToolOutput: host.state.showToolOutput });
+        } catch (error: any) {
+            host.notify(error?.message || formatUiNotice(host.translator, 'toolOutputVisibilitySaveFailed'));
+            return true;
+        }
+        host.notify(host.state.showToolOutput ? formatUiNotice(host.translator, 'showingToolOutput') : formatUiNotice(host.translator, 'hidingToolOutput'));
+        return true;
+    }
+    if (option === 'username') {
+        host.state.setShowUsername(!host.state.showUsername);
+        try {
+            await host.persistSettings({ showUsername: host.state.showUsername });
+        } catch (error: any) {
+            host.notify(error?.message || formatUiNotice(host.translator, 'usernameVisibilitySaveFailed'));
+            return true;
+        }
+        host.notify(host.state.showUsername ? formatUiNotice(host.translator, 'showingUsernameLabel') : formatUiNotice(host.translator, 'hidingUsernameLabel'));
+        return true;
+    }
+    return true;
+}
+
+export { openSettingsLanguage };
+
+export async function openSettingsProvidersTab(host: SettingsPanelHost): Promise<boolean> {
+    const option = await host.select(settingsLabel(host.translator, 'agent.menu.settings.providersTitle', 'Settings · Providers'), [
+        { label: settingsLabel(host.translator, 'agent.menu.settings.providerModelProfiles', 'Model profiles'), value: 'model', description: settingsLabel(host.translator, 'agent.menu.settings.providerModelProfilesDescription', 'switch the active model profile') },
+        { label: settingsLabel(host.translator, 'agent.menu.settings.providerThinkingLevel', 'Thinking level: {level}', { level: host.modelReasoningEffort }), value: 'thinking-level', description: settingsLabel(host.translator, 'agent.menu.settings.providerThinkingLevelDescription', 'set model reasoning effort') },
+        { label: settingsLabel(host.translator, 'agent.menu.settings.providerFast', 'Fast/strong profile'), value: 'fast', description: settingsLabel(host.translator, 'agent.menu.settings.providerFastDescription', 'switch between fast and strong profiles') },
+        { label: settingsLabel(host.translator, 'agent.menu.settings.providerStatus', 'Session status'), value: 'status', description: settingsLabel(host.translator, 'agent.menu.settings.providerStatusDescription', 'show current model / archetype / modes') }
+    ], 0, settingsLabel(host.translator, 'agent.hint.enterSelectClose', 'enter select   esc close'));
+    if (!option) return true;
+    if (option === 'model') {
+        await host.openModelSwitcher();
+        return true;
+    }
+    if (option === 'thinking-level') {
+        return host.openSettingsThinkingLevel();
+    }
+    if (option === 'fast') {
+        return host.runFastCommand();
+    }
+    if (option === 'status') {
+        await host.runStatusCommand();
+        return true;
+    }
+    return true;
+}
+
+export {
+    applyPersistedLayout,
+    mapTuiLayoutArg,
+    runDisplayCommand,
+    runLayoutCommand,
+    runTimelineModeCommand,
+    runVimCommand
+} from './DisplayCommands';

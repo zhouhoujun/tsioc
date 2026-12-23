@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { runScheduledTaskNow } from '../src/AgentConsoleScheduledTaskHandlers';
+import { runScheduledTaskNow } from '../src/ScheduledTaskHandlers';
 
 function context(overrides: Record<string, any> = {}) {
     const notices: string[] = [];

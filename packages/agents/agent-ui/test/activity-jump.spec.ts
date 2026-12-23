@@ -1,13 +1,13 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
-import { runActivityJumpCommand } from '../src/AgentConsoleActivityJumpCommands';
+import { AgentSessionState } from '../src/AgentSessionState';
+import { runActivityJumpCommand } from '../src/ActivityJumpCommands';
 
 const message = (id: string, role: string, content: string, createdAt: number, metadata?: any): any =>
     ({ id, role, content, createdAt, ...(metadata ? { metadata } : {}) });
 
 function createHost(messages: any[]) {
-    const state = new AgentConsoleSessionState();
+    const state = new AgentSessionState();
     state.setMessages(messages);
     const notices: string[] = [];
     return {
@@ -30,7 +30,7 @@ const transcript = () => [
 ];
 
 @Suite('agent console activity jump')
-export class AgentConsoleActivityJumpTest {
+export class ActivityJumpTest {
     @Test('jumps to the latest row of each activity category')
     async jumpsToEachCategory() {
         const cases: Array<[string, string]> = [

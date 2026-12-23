@@ -1,16 +1,16 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
-import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
-import { AgentConsoleSessionsPanelComponent } from '../src/AgentConsolePanels';
-import { formatSessionAge, formatSessionHint, resolveSessionRecencyBucket } from '../src/AgentConsoleFormatters';
-import { COMMAND_HANDLERS } from '../src/AgentConsoleCommandHandlers';
+import { AgentSessionState } from '../src/AgentSessionState';
+import { SessionsPanelComponent } from '../src/Panels';
+import { formatSessionAge, formatSessionHint, resolveRecencyBucket } from '../src/Formatters';
+import { COMMAND_HANDLERS } from '../src/CommandHandlers';
 import { navigationFor } from './test-transcript-navigation';
 
 const HOUR = 3600_000;
 
 function sessionsState() {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.setSessions([
         { id: 'chat-old', current: false, title: 'Old task', updatedAt: Date.now() - 3 * HOUR, messageCount: 4 } as any,
         { id: 'chat-new', current: true, title: 'New task', updatedAt: Date.now() - 60_000, messageCount: 2 } as any
@@ -49,13 +49,13 @@ export class SessionPickerTest {
     @Test('groups sessions by recency buckets')
     recencyBuckets() {
         const now = new Date(2026, 9, 27, 12, 0, 0).getTime();
-        expect(resolveSessionRecencyBucket(now - 60_000, now)).toEqual('today');
-        expect(resolveSessionRecencyBucket(now - 24 * HOUR, now)).toEqual('yesterday');
-        expect(resolveSessionRecencyBucket(now - 3 * 24 * HOUR, now)).toEqual('previous7Days');
-        expect(resolveSessionRecencyBucket(now - 30 * 24 * HOUR, now)).toEqual('older');
-        expect(resolveSessionRecencyBucket(0, now)).toEqual('older');
+        expect(resolveRecencyBucket(now - 60_000, now)).toEqual('today');
+        expect(resolveRecencyBucket(now - 24 * HOUR, now)).toEqual('yesterday');
+        expect(resolveRecencyBucket(now - 3 * 24 * HOUR, now)).toEqual('previous7Days');
+        expect(resolveRecencyBucket(now - 30 * 24 * HOUR, now)).toEqual('older');
+        expect(resolveRecencyBucket(0, now)).toEqual('older');
         // Second-based timestamps are normalized, not treated as 1970.
-        expect(resolveSessionRecencyBucket(Math.floor((now - 60_000) / 1000), now)).toEqual('today');
+        expect(resolveRecencyBucket(Math.floor((now - 60_000) / 1000), now)).toEqual('today');
     }
 
     @Test('nav filtering reuses its result until the filter or sessions change')
@@ -83,7 +83,7 @@ export class SessionPickerTest {
     @Test('rows show the title followed by the age')
     rowShowsAge() {
         const state = sessionsState();
-        const panel = new AgentConsoleSessionsPanelComponent(state);
+        const panel = new SessionsPanelComponent(state);
         const label = panel.sessionAt(0)?.label || '';
         expect(label).toContain('Old task');
         expect(label).toContain(' · 3h');

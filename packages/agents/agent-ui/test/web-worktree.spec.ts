@@ -1,9 +1,9 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { bindAgentWebWorktree } from '../web-console/worktree';
+import { bindWebWorktree } from '../web-console/worktree';
 
 @Suite('web worktree bridge')
-export class AgentWebWorktreeTest {
+export class WebWorktreeTest {
     @Test('maps /worktree actions to the gateway worktree RPCs and switches the workspace on create')
     async bridge() {
         const calls: Array<{ method: string; params: any }> = [];
@@ -16,7 +16,7 @@ export class AgentWebWorktreeTest {
                 workspaces.push(next);
             }
         };
-        bindAgentWebWorktree(state, {
+        bindWebWorktree(state, {
             request: async (method: string, params: any) => {
                 calls.push({ method, params });
                 if (method === 'workspace.worktree.list') {
@@ -75,7 +75,7 @@ export class AgentWebWorktreeTest {
             sessions: [{ id: 's1', workspace: '/ws', projectKey: 'workspace:/ws' }],
             setWorkspace(next: string) { this.workspace = next; }
         };
-        bindAgentWebWorktree(state, {
+        bindWebWorktree(state, {
             request: async (method: string, params: any) => {
                 calls.push({ method, params });
                 return { updated: true, sessionId: 's1', workspace: params.workspace };
@@ -95,7 +95,7 @@ export class AgentWebWorktreeTest {
             sessions: [{ id: 's1', workspace: '/ws', projectKey: 'workspace:/ws' }],
             setWorkspace(next: string) { this.workspace = next; }
         };
-        bindAgentWebWorktree(state, {
+        bindWebWorktree(state, {
             request: async () => ({ action: 'create', path: '/ws/.tsdi-worktrees/a', branch: 'tsdi/a' })
         });
         await state.worktreeCommand({ action: 'create', name: 'a' });

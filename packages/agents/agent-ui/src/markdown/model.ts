@@ -2,7 +2,7 @@
  * Markdown document model shared by the agent console renderers.
  */
 
-export type AgentConsoleMarkdownTone =
+export type MarkdownTone =
     | 'default'
     | 'muted'
     | 'accent'
@@ -28,45 +28,45 @@ export type AgentConsoleMarkdownTone =
     | 'syntax-attribute'
     | 'syntax-function';
 
-export interface AgentConsoleMarkdownToken {
+export interface MarkdownToken {
     text: string;
-    tone?: AgentConsoleMarkdownTone;
+    tone?: MarkdownTone;
     /** `[label](href)` target. The terminal keeps `text`; browsers render an anchor. */
     href?: string;
     /** `![alt](src)` payload. The terminal keeps `text` (alt); browsers render an image. */
     image?: { src: string; alt?: string };
 }
 
-export interface AgentConsoleMarkdownTableData {
+export interface MarkdownTableData {
     header: string[];
     rows: string[][];
     aligns: Array<'left' | 'center' | 'right'>;
     /** Inline Markdown tokens for header cells (browser surface). */
-    headerTokens?: AgentConsoleMarkdownToken[][];
+    headerTokens?: MarkdownToken[][];
     /** Inline Markdown tokens for body rows (browser surface). */
-    rowTokens?: AgentConsoleMarkdownToken[][][];
+    rowTokens?: MarkdownToken[][][];
 }
 
-export interface AgentConsoleMarkdownCodeData {
+export interface MarkdownCodeData {
     language?: string;
     text: string;
     /** Syntax-highlighted visual lines, used by the browser code surface. */
-    lines?: AgentConsoleMarkdownToken[][];
+    lines?: MarkdownToken[][];
 }
 
-export interface AgentConsoleMarkdownLine {
+export interface MarkdownLine {
     rawText: string;
     prefix?: string;
-    prefixTone?: AgentConsoleMarkdownTone;
-    tokens: AgentConsoleMarkdownToken[];
-    tone?: AgentConsoleMarkdownTone;
+    prefixTone?: MarkdownTone;
+    tokens: MarkdownToken[];
+    tone?: MarkdownTone;
     code?: boolean;
     /** The visual line belongs to a table (grid rows and borders). */
     table?: boolean;
     /** Structured table payload attached once to the first table line. */
-    tableData?: AgentConsoleMarkdownTableData;
+    tableData?: MarkdownTableData;
     /** Fenced code payload attached once to the first code line. */
-    codeData?: AgentConsoleMarkdownCodeData;
+    codeData?: MarkdownCodeData;
     /** Columns used to align wrapped continuation lines (list/quote markers). */
     continuationIndent?: number;
     /** ATX heading depth (1-6); browser skins size h1/h2 differently. */
@@ -81,7 +81,7 @@ export interface AgentConsoleMarkdownLine {
     listMarker?: string;
 }
 
-export interface AgentConsoleMarkdownRenderOptions {
+export interface MarkdownRenderOptions {
     compactBlankLines?: boolean;
     preserveFenceMarkers?: boolean;
     /** Render the body of an unclosed ``` fence as plain text instead of code lines. */
@@ -91,4 +91,4 @@ export interface AgentConsoleMarkdownRenderOptions {
 }
 
 /** Column budget used when the host has not measured the transcript width yet. */
-export const DEFAULT_MARKDOWN_TABLE_WIDTH = 96;
+export const MARKDOWN_TABLE_WIDTH = 96;

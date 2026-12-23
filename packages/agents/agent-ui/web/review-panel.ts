@@ -5,14 +5,14 @@ import { FileIconComponent } from '@tsdi/components/ui/file-icon';
 import { IconDirective } from '@tsdi/components/ui/icon';
 import { LineCommentComponent, LineCommentEditorComponent } from '@tsdi/components/ui/line-comment';
 import { TruncatedTextComponent } from '@tsdi/components/ui/truncated-text';
-import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
-import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
-import { AgentWebReviewCommentCounts, reviewLineComments } from './review-comments';
-import { AgentWebReviewRevealDirective } from '../web-console/review-reveal';
-import { AgentWebReviewRowCache } from './review-panel-cache';
-import { AgentWebReviewCodeViewComponent } from './review-code-view';
+import { WEB_CONFIG, WebConfig } from '../web-console/web-config';
+import { createWebTranslator, type WebTranslator } from './web-i18n';
+import { WebReviewCommentCounts, reviewLineComments } from './review-comments';
+import { WebReviewRevealDirective } from '../web-console/review-reveal';
+import { WebReviewRowCache } from './review-panel-cache';
+import { WebReviewCodeViewComponent } from './review-code-view';
 import { treeBasename } from '@tsdi/components/ui/file-tree-interaction';
-import { AgentReviewToolbarComponent } from '../src/AgentReviewToolbarComponent';
+import { ReviewToolbarComponent } from '../src/ReviewToolbarComponent';
 import {
     buildFileTree,
     createReviewMentionSource,
@@ -36,7 +36,7 @@ import {
  */
 @Component({
     selector: 'agent-web-review-panel',
-    imports: [AgentWebReviewCodeViewComponent, AgentReviewToolbarComponent, AgentWebReviewRevealDirective, DiffChangesComponent, FileIconComponent, IconDirective, LineCommentComponent, LineCommentEditorComponent, TruncatedTextComponent],
+    imports: [WebReviewCodeViewComponent, ReviewToolbarComponent, WebReviewRevealDirective, DiffChangesComponent, FileIconComponent, IconDirective, LineCommentComponent, LineCommentEditorComponent, TruncatedTextComponent],
     template: `
     <div data-component="session-review-v2" agent-web-review-reveal
         data-sidebar-toggle=""
@@ -162,20 +162,20 @@ import {
         <button class="agent-web-review-close" type="button" [attr.aria-label]="webText('helpClose')" @click="close"><icon name="close" size="sm" aria-hidden="true"></icon></button>
     </div>`
 })
-export class AgentWebReviewPanelComponent {
+export class WebReviewPanelComponent {
     @Attribute() state?: any;
     /** Host-render tabs in the workbench top tab bar instead of the panel header. */
     @Attribute() hideTabs = false;
     @Attribute() closeAction = new EventEmitter<void>();
 
-    @ViewChild('codeView', AgentWebReviewCodeViewComponent) private codeView?: AgentWebReviewCodeViewComponent;
-    @ViewChild(AgentWebReviewRevealDirective) private revealDirective?: AgentWebReviewRevealDirective;
+    @ViewChild('codeView', WebReviewCodeViewComponent) private codeView?: WebReviewCodeViewComponent;
+    @ViewChild(WebReviewRevealDirective) private revealDirective?: WebReviewRevealDirective;
 
     selectedPath = '';
     /** Viewport row range reported by CodeMirror; drives detached comments. */
     reviewRange: { start: number; end: number } = { start: 0, end: 48 };
-    private readonly commentCounts = new AgentWebReviewCommentCounts();
-    private readonly rowCache = new AgentWebReviewRowCache();
+    private readonly commentCounts = new WebReviewCommentCounts();
+    private readonly rowCache = new WebReviewRowCache();
     selectedLine = 0;
     filter = '';
     sidebarVisible = true;
@@ -193,13 +193,13 @@ export class AgentWebReviewPanelComponent {
     private annotationRevision = 0;
     private lineDraft = '';
     private editingCommentId = '';
-    readonly webTranslator: AgentWebTranslator;
+    readonly webTranslator: WebTranslator;
 
     constructor(
-        @Inject(AGENT_WEB_CONFIG) config: AgentWebConfig,
+        @Inject(WEB_CONFIG) config: WebConfig,
         @Optional() protected elementRef?: ElementRef
     ) {
-        this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
+        this.webTranslator = createWebTranslator(config.localeState || config.locale);
         if (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 700px)').matches) {
             this.sidebarVisible = false;
         }

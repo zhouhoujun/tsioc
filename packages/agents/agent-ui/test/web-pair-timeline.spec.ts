@@ -7,8 +7,8 @@ import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { JSDOM } from 'jsdom';
 import { ComponentRef } from '@tsdi/components';
-import { AgentConsoleComponent, AgentConsoleSessionState } from '../src';
-import { mountAgentWebConsole } from '../web-console';
+import { AgentComponent, AgentSessionState } from '../src';
+import { mountWebConsole } from '../web-console';
 import { FakeAgentGateway } from '../harness/FakeAgentGateway';
 
 async function waitUntil(predicate: () => boolean, timeoutMs = 8000, intervalMs = 25): Promise<void> {
@@ -57,12 +57,12 @@ export class WebPairTimelineTest {
     @Test('/web appends the pairing links to the transcript instead of opening a dialog')
     async appendsPairingLinks() {
         const gateway = new FakeAgentGateway({ sessionId: 'session-A' });
-        const mounted = await mountAgentWebConsole({
+        const mounted = await mountWebConsole({
             baseUrl: gateway.clientBaseUrl,
             sessionId: 'session-A',
             fetchImpl: gateway.createFetchImpl(),
             mount: this.dom.window.document.getElementById('agent-console') as HTMLElement,
-            state: new AgentConsoleSessionState(),
+            state: new AgentSessionState(),
             pwa: false,
             workspace: ''
         });
@@ -71,7 +71,7 @@ export class WebPairTimelineTest {
                 urls: ['http://127.0.0.1:3100/?pair=abc', 'http://192.168.1.5:3100/?pair=abc'],
                 expiresAt: Date.now() + 5 * 60_000
             });
-            const ref = mounted.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+            const ref = mounted.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
             expect(await (ref.instance as any).handleCommand('/web')).toEqual(true);
             await waitUntil(() => String(
                 (this.dom.window.document.querySelector('#agent-console .console-messages-panel')?.textContent || '')
@@ -97,17 +97,17 @@ export class WebPairTimelineTest {
         bootstrap.className = 'agent-web-console-host agent-web-settings-bootstrap';
         bootstrap.hidden = true;
         this.dom.window.document.body.append(routeHost, bootstrap);
-        const mounted = await mountAgentWebConsole({
+        const mounted = await mountWebConsole({
             baseUrl: gateway.clientBaseUrl,
             sessionId: 'session-A',
             fetchImpl: gateway.createFetchImpl(),
             mount: bootstrap,
-            state: new AgentConsoleSessionState(),
+            state: new AgentSessionState(),
             pwa: false,
             workspace: ''
         });
         try {
-            const ref = mounted.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+            const ref = mounted.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
             await (ref.instance as any).handleCommand('/settings');
             await waitUntil(() => !!routeHost.querySelector('[data-settings-page]'));
             const page = routeHost.querySelector('[data-settings-page]') as HTMLElement;
@@ -133,17 +133,17 @@ export class WebPairTimelineTest {
         bootstrap.className = 'agent-web-console-host agent-web-settings-bootstrap';
         bootstrap.hidden = true;
         this.dom.window.document.body.append(shellBody, bootstrap);
-        const mounted = await mountAgentWebConsole({
+        const mounted = await mountWebConsole({
             baseUrl: gateway.clientBaseUrl,
             sessionId: 'session-A',
             fetchImpl: gateway.createFetchImpl(),
             mount: bootstrap,
-            state: new AgentConsoleSessionState(),
+            state: new AgentSessionState(),
             pwa: false,
             workspace: ''
         });
         try {
-            const ref = mounted.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+            const ref = mounted.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
             await (ref.instance as any).handleCommand('/settings');
             await waitUntil(() => !!shellBody.querySelector('.agent-web-settings-mount [data-settings-page]'));
             expect(!!shellBody.querySelector('.agent-web-settings-mount .settings-page')).toEqual(true);
@@ -159,17 +159,17 @@ export class WebPairTimelineTest {
     @Test('/settings opens the routed page in the browser and mounts it on the console root')
     async settingsOpensPopup() {
         const gateway = new FakeAgentGateway({ sessionId: 'session-A' });
-        const mounted = await mountAgentWebConsole({
+        const mounted = await mountWebConsole({
             baseUrl: gateway.clientBaseUrl,
             sessionId: 'session-A',
             fetchImpl: gateway.createFetchImpl(),
             mount: this.dom.window.document.getElementById('agent-console') as HTMLElement,
-            state: new AgentConsoleSessionState(),
+            state: new AgentSessionState(),
             pwa: false,
             workspace: ''
         });
         try {
-            const ref = mounted.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+            const ref = mounted.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
             await (ref.instance as any).handleCommand('/settings');
             await waitUntil(() => !!this.dom.window.document.querySelector('#agent-console [data-settings-page]'));
             const page = this.dom.window.document.querySelector('#agent-console [data-settings-page]') as HTMLElement;

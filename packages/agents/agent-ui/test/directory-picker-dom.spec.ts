@@ -4,15 +4,15 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
-import { AgentDirectoryPickerComponent } from '../src/AgentDirectoryPickerComponent';
-import { AGENT_DIRECTORY_BROWSER } from '../src/AgentDirectoryBrowser';
+import { DirectoryPickerComponent } from '../src/DirectoryPickerComponent';
+import { DIRECTORY_BROWSER } from '../src/DirectoryBrowser';
 import { DialogComponent } from '@tsdi/components/ui/dialog';
-import { AgentWebWorkspaceService } from '../web-console/workspace-service';
-import { AGENT_WEB_CONFIG } from '../web-console/web-config';
+import { WebWorkspaceService } from '../web-console/workspace-service';
+import { WEB_CONFIG } from '../web-console/web-config';
 
 @Component({
     selector: 'directory-picker-host',
-    imports: [AgentDirectoryPickerComponent, DialogComponent],
+    imports: [DirectoryPickerComponent, DialogComponent],
     template: `<dialog-panel overlayOpen="true" className="agent-web-picker agent-web-dialog" title="Probe">
         <agent-directory-picker :labels="demoLabels" @selectAction="select" @closeAction="close"></agent-directory-picker>
     </dialog-panel>`
@@ -34,9 +34,9 @@ export class DirectoryPickerDomTest {
         this.ctx = await Application.run(DirectoryPickerHostComponent, {
             deps: [HtmlTemplateModule, ComponentsModule],
             providers: [
-                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } },
+                { provide: WEB_CONFIG, useValue: { localeState: { locale: 'en' } } },
                 {
-                    provide: AgentWebWorkspaceService,
+                    provide: WebWorkspaceService,
                     useValue: {
                         roots: async () => ['/a', '/b'],
                         browse: async (root: string, path: string) => path === 'src'
@@ -46,7 +46,7 @@ export class DirectoryPickerDomTest {
                         removeRoot: async () => ['/a']
                     }
                 },
-                { provide: AGENT_DIRECTORY_BROWSER, useExisting: AgentWebWorkspaceService },
+                { provide: DIRECTORY_BROWSER, useExisting: WebWorkspaceService },
                 {
                     provide: DOCUMENT,
                     useFactory: () => {
@@ -63,13 +63,13 @@ export class DirectoryPickerDomTest {
         await this.ctx.close();
     }
 
-    protected async mount(): Promise<{ host: DirectoryPickerHostComponent; root: HTMLElement; picker: AgentDirectoryPickerComponent }> {
+    protected async mount(): Promise<{ host: DirectoryPickerHostComponent; root: HTMLElement; picker: DirectoryPickerComponent }> {
         const ref = this.ctx.get(ComponentFactory).create(DirectoryPickerHostComponent, { injector: this.ctx }) as ComponentRef<DirectoryPickerHostComponent>;
         await ref.render();
         const settle = async () => { for (let index = 0; index < 8; index++) await Promise.resolve(); };
         await settle();
         const root = ref.hostView.rootNodes.find(node => (node as HTMLElement).nodeType === 1) as HTMLElement;
-        const pickerRef = ref.hostView.query(AgentDirectoryPickerComponent) as ComponentRef<AgentDirectoryPickerComponent>;
+        const pickerRef = ref.hostView.query(DirectoryPickerComponent) as ComponentRef<DirectoryPickerComponent>;
         return { host: ref.instance as DirectoryPickerHostComponent, root, picker: pickerRef.instance };
     }
 

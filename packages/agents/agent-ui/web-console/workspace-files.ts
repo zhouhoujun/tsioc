@@ -1,4 +1,4 @@
-export { downloadAgentWebFile } from './download';
+export { downloadWebFile } from './download';
 import type { FileAdapter, FileDirectoryEntry } from '@tsdi/common';
 
 interface WorkspaceFsRpc {
@@ -27,7 +27,7 @@ function normalizePosix(input: string): string {
  * `FileAdapter`; wiring this adapter reuses its traversal, sorting and
  * range-context logic in the browser instead of duplicating it.
  */
-export function createAgentWebRemoteFileAdapter(rpc: WorkspaceFsRpc): FileAdapter {
+export function createWebRemoteFileAdapter(rpc: WorkspaceFsRpc): FileAdapter {
     const adapter = {
         isAbsolute(path: string): boolean {
             return String(path || '').startsWith('/');

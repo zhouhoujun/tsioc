@@ -1,9 +1,9 @@
 
-export interface AgentWebWorktreeRpc {
+export interface WebWorktreeRpc {
     request(method: string, params?: any): Promise<any>;
 }
 
-export interface AgentWebWorktreeState {
+export interface WebWorktreeState {
     workspace: string;
     sessionId: string;
     sessions?: Array<{ id?: string; workspace?: string; projectId?: string; projectKey?: string }>;
@@ -12,23 +12,23 @@ export interface AgentWebWorktreeState {
     workspaceSwitchAction?: (workspace: string) => Promise<void> | void;
 }
 
-export interface AgentWebWorkspaceSessionEntry {
+export interface WebWorkspaceSessionEntry {
     id?: string;
     workspace?: string;
     projectId?: string;
     projectKey?: string;
 }
 
-export interface AgentWebWorkspaceSyncState {
+export interface WebWorkspaceSyncState {
     sessionId: string;
     workspace: string;
-    sessions?: AgentWebWorkspaceSessionEntry[];
+    sessions?: WebWorkspaceSessionEntry[];
     setWorkspace(workspace: string): void;
     workspaceSwitchAction?: (workspace: string) => Promise<void> | void;
 }
 
 /** Keep the local session catalog in step with a workspace switch. */
-export function updateAgentWebSessionWorkspace(state: AgentWebWorkspaceSyncState, workspace: string): void {
+export function updateWebSessionWorkspace(state: WebWorkspaceSyncState, workspace: string): void {
     const sessionId = String(state.sessionId || '');
     const nextWorkspace = String(workspace || '');
     if (!sessionId || !nextWorkspace || !Array.isArray(state.sessions)) {
@@ -55,7 +55,7 @@ export function updateAgentWebSessionWorkspace(state: AgentWebWorkspaceSyncState
 }
 
 /** Persist browser workspace switches (`/cd`, worktree enter) on the gateway session. */
-export function bindAgentWebWorkspaceSync(state: AgentWebWorkspaceSyncState, rpc: AgentWebWorktreeRpc): void {
+export function bindWebWorkspaceSync(state: WebWorkspaceSyncState, rpc: WebWorktreeRpc): void {
     state.workspaceSwitchAction = async (workspace: string) => {
         const next = String(workspace || '').trim();
         if (!next) {
@@ -66,7 +66,7 @@ export function bindAgentWebWorkspaceSync(state: AgentWebWorkspaceSyncState, rpc
             workspace: next
         });
         const applied = String(result?.workspace || next);
-        updateAgentWebSessionWorkspace(state, applied);
+        updateWebSessionWorkspace(state, applied);
     };
 }
 
@@ -75,8 +75,8 @@ export function bindAgentWebWorkspaceSync(state: AgentWebWorkspaceSyncState, rpc
  * `WorktreeManager` the terminal uses). Creating a worktree switches both the
  * gateway session workspace and the browser console workspace.
  */
-export function bindAgentWebWorktree(state: AgentWebWorktreeState, rpc: AgentWebWorktreeRpc): void {
-    bindAgentWebWorkspaceSync(state, rpc);
+export function bindWebWorktree(state: WebWorktreeState, rpc: WebWorktreeRpc): void {
+    bindWebWorkspaceSync(state, rpc);
     state.worktreeCommand = async (request: any) => {
         const workspace = state.workspace;
         if (request?.action === 'list') {
@@ -99,7 +99,7 @@ export function bindAgentWebWorktree(state: AgentWebWorktreeState, rpc: AgentWeb
         });
         const createdPath = result?.path ? String(result.path) : undefined;
         if (request?.activate !== false && createdPath) {
-            updateAgentWebSessionWorkspace(state, createdPath);
+            updateWebSessionWorkspace(state, createdPath);
             state.setWorkspace(createdPath);
         }
         return {

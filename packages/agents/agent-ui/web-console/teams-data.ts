@@ -1,16 +1,16 @@
 import { Inject, Injectable } from '@tsdi/ioc';
-import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
-import { requestAgentWebRpc } from './agent-web-client';
-import type { AgentCrossSessionMessage } from '../src/AgentTeamsAdapter';
+import { WEB_CONFIG, WebConfig } from './web-config';
+import { requestWebRpc } from './agent-web-client';
+import type { CrossSessionMessage } from '../src/TeamsAdapter';
 
-export type AgentWebCrossSessionMessage = AgentCrossSessionMessage;
+export type WebCrossSessionMessage = CrossSessionMessage;
 
 /** Shared data service for the read-only Teams page. */
 @Injectable()
-export class AgentWebTeamsService {
-    constructor(@Inject(AGENT_WEB_CONFIG) private readonly config: AgentWebConfig) { }
+export class WebTeamsService {
+    constructor(@Inject(WEB_CONFIG) private readonly config: WebConfig) { }
 
-    async list(limit = 50): Promise<AgentWebCrossSessionMessage[]> {
+    async list(limit = 50): Promise<WebCrossSessionMessage[]> {
         return (await this.listWithStats(limit)).messages;
     }
 
@@ -19,9 +19,9 @@ export class AgentWebTeamsService {
      * message count (for paging). The Teams route shows the real scan scope
      * instead of inferring it from the result rows.
      */
-    async listWithStats(limit = 50, offset = 0): Promise<{ messages: AgentWebCrossSessionMessage[]; scannedSessions: number; total: number }> {
+    async listWithStats(limit = 50, offset = 0): Promise<{ messages: WebCrossSessionMessage[]; scannedSessions: number; total: number }> {
         const start = Math.max(0, Math.floor(Number(offset) || 0));
-        const result = await requestAgentWebRpc(this.config, 'session.message.list', {
+        const result = await requestWebRpc(this.config, 'session.message.list', {
             limit: Math.max(1, Math.min(200, Number(limit) || 50)),
             ...(start > 0 ? { offset: start } : {})
         });
@@ -33,7 +33,7 @@ export class AgentWebTeamsService {
                 content: String(item?.content || ''),
                 createdAt: Number(item?.createdAt) || 0
             }))
-            .filter((item: AgentWebCrossSessionMessage) => item.messageId && item.sessionId);
+            .filter((item: WebCrossSessionMessage) => item.messageId && item.sessionId);
         const rawTotal = Number(result?.total);
         const total = Number.isFinite(rawTotal) ? Math.max(messages.length, rawTotal) : messages.length;
         return { messages, scannedSessions: Math.max(0, Number(result?.scannedSessions) || 0), total };
@@ -54,7 +54,7 @@ export class AgentWebTeamsService {
         if (!target || !body) {
             throw new Error('A target session and a message are required.');
         }
-        const result = await requestAgentWebRpc(this.config, 'session.message.send', {
+        const result = await requestWebRpc(this.config, 'session.message.send', {
             sessionId: target,
             text: body,
             ...(options.wake ? { wake: true } : {})

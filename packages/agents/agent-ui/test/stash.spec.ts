@@ -2,13 +2,13 @@ import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
-    AgentConsoleComponent,
-    AgentConsoleEventBridge,
-    AgentConsoleSessionService,
-    AgentConsoleSessionState
+    AgentComponent,
+    EventBridge,
+    SessionService,
+    AgentSessionState
 } from '../src';
-import { AgentConsoleStashStore } from '../src/AgentConsoleStash';
-import { AGENT_CONSOLE_GLOBAL_ACTIONS, AgentConsoleKeymap } from '../src/AgentConsoleKeymap';
+import { StashStore } from '../src/Stash';
+import { CONSOLE_GLOBAL_ACTIONS, Keymap } from '../src/Keymap';
 
 class RuntimeStub {
     async runTurn(sessionId: string, input: string): Promise<any> {
@@ -43,7 +43,7 @@ class FakeAppRpc {
     }
 }
 
-class MemoryStashStore extends AgentConsoleStashStore {
+class MemoryStashStore extends StashStore {
     saved: Array<{ workspace: string; stashes: Record<string, string> }> = [];
     value: Record<string, string> = {};
 
@@ -58,19 +58,19 @@ class MemoryStashStore extends AgentConsoleStashStore {
 }
 
 function createStashConsole(ui?: any, stashValue?: Record<string, string>): {
-    state: AgentConsoleSessionState;
-    component: AgentConsoleComponent;
+    state: AgentSessionState;
+    component: AgentComponent;
     store: MemoryStashStore;
 } {
-    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    const state = new AgentSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: 'active-1' } as any);
     const runtime = new RuntimeStub() as any;
     const rpc = new FakeAppRpc();
-    const sessionService = new AgentConsoleSessionService(rpc as any, null);
-    const bridge = new AgentConsoleEventBridge(state, runtime, null, rpc as any, null);
+    const sessionService = new SessionService(rpc as any, null);
+    const bridge = new EventBridge(state, runtime, null, rpc as any, null);
     const store = new MemoryStashStore(null);
     store.value = { ...(stashValue || {}) };
-    const component = new AgentConsoleComponent(
+    const component = new AgentComponent(
         state,
         runtime,
         new SchedulerStub() as any,
@@ -104,11 +104,11 @@ function createStashConsole(ui?: any, stashValue?: Record<string, string>): {
 }
 
 @Suite('named draft stash (P132)')
-export class AgentConsoleStashTest {
+export class StashTest {
 
     @Test('stash store persists named drafts to disk shape')
     async storeRoundTrips() {
-        const store = new AgentConsoleStashStore(null);
+        const store = new StashStore(null);
         expect(await store.load('ws')).toEqual({});
     }
 
@@ -198,8 +198,8 @@ export class AgentConsoleStashTest {
     @Test('ctrl+x shift+s stashes the composer draft (the only reachable push path)')
     async keybindingStashesDraft() {
         const { state, component, store } = createStashConsole();
-        const keymap = new AgentConsoleKeymap();
-        expect(AGENT_CONSOLE_GLOBAL_ACTIONS).toContain('stash-draft');
+        const keymap = new Keymap();
+        expect(CONSOLE_GLOBAL_ACTIONS).toContain('stash-draft');
         expect(keymap.effectiveBindings('global')['ctrl+x shift+s']).toEqual('stash-draft');
         state.updateDraft('remember to check the build');
         expect(await (component as any).executeGlobalKeyAction('stash-draft')).toEqual(true);

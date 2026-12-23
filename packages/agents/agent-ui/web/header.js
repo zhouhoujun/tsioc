@@ -19,7 +19,7 @@
         }
     }
 
-    var rpc = window.__TSDI_AGENT_WEB_CLIENT__.requestAgentWebRpc;
+    var rpc = window.__TSDI_AGENT_WEB_CLIENT__.requestWebRpc;
 
     function formatAge(updatedAt) {
         var minutes = Math.floor(Math.max(0, Date.now() - Number(updatedAt || 0)) / 60000);

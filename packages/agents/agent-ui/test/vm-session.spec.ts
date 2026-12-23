@@ -21,31 +21,31 @@ import {
     normalizeAgentWorkspaceIdentity
 } from '@tsdi/agent';
 import {
-    AgentConsoleComponent,
-    AgentConsoleEventBridge,
-    AgentConsoleInputHistoryStore,
-    AgentConsoleInputPanelComponent,
-    AgentConsoleSelectPanelComponent,
-    AgentConsoleStatusPanelComponent,
-    AgentConsoleApprovalRequest,
-    AgentConsoleSessionService,
-    AgentConsoleSessionState,
-    AgentConsoleSessionChoice,
-    AgentConsoleSessionProjectGroup,
-    AgentConsoleWorkspaceMentionsProvider,
-    AgentConsoleKeymap,
-    AgentConsoleKeymapStore,
-    AgentConsoleSettingsStore,
-    AgentConsoleThemeStore,
-    agentConsoleThemes,
+    AgentComponent,
+    EventBridge,
+    InputHistoryStore,
+    InputPanelComponent,
+    SelectPanelComponent,
+    StatusPanelComponent,
+    ApprovalRequest,
+    SessionService,
+    AgentSessionState,
+    SessionChoice,
+    SessionProjectGroup,
+    WorkspaceMentionsProvider,
+    Keymap,
+    KeymapStore,
+    SettingsStore,
+    ThemeStore,
+    consoleThemes,
     AGENT_CONSOLE_COMMAND_OUTPUT_RING_CAP,
     AGENT_CONSOLE_COMMAND_EXECUTION_RING_CAP,
-    reduceAgentConsoleCommandExecution,
+    reduceAgentCommandExecution,
     createBeginCommandExecutionAction,
     createCompleteCommandExecutionAction,
     createFailCommandExecutionAction,
     createLinkCommandOutputAction,
-    AgentConsoleCommandExecution
+    AgentCommandExecution
 } from '../src';
 import { runAgentUiOrmApp } from '../testing/agent-orm';
 import {
@@ -127,7 +127,7 @@ export class VmSessionTest {
             workspace: '/tmp/project-a'
         });
 
-        const service = new AgentConsoleSessionService(undefined, store as any, undefined);
+        const service = new SessionService(undefined, store as any, undefined);
         const sessions = await service.listSessions('chat-c');
 
         expect(sessions.map(item => item.id)).toEqual(['chat-c', 'chat-a', 'chat-b']);
@@ -160,7 +160,7 @@ export class VmSessionTest {
             workspace: '/tmp/project-a'
         });
 
-        const service = new AgentConsoleSessionService(undefined, store as any, undefined);
+        const service = new SessionService(undefined, store as any, undefined);
         const projects = await service.listProjectSessions('chat-c');
 
         expect(projects.map(project => project.workspace)).toEqual(['/tmp/project-a', '/tmp/project-b']);
@@ -187,7 +187,7 @@ export class VmSessionTest {
             workspace: 'c:/repo/agents'
         });
 
-        const service = new AgentConsoleSessionService(undefined, store as any, undefined);
+        const service = new SessionService(undefined, store as any, undefined);
         const projects = await service.listProjectSessions('chat-b');
 
         expect(projects.map(project => project.projectKey)).toEqual(['workspace:c:/repo/agents']);
@@ -232,7 +232,7 @@ export class VmSessionTest {
             workspace: '/tmp/project-c'
         });
 
-        const service = new AgentConsoleSessionService(undefined, store as any, undefined);
+        const service = new SessionService(undefined, store as any, undefined);
         const threads = await service.listThreads('chat-b');
 
         expect(threads.map(thread => thread.threadId)).toEqual(['thread-1', 'session:chat-c']);
@@ -264,7 +264,7 @@ export class VmSessionTest {
             focusSummary: 'Worker focus'
         });
 
-        const service = new AgentConsoleSessionService(undefined, store as any, undefined);
+        const service = new SessionService(undefined, store as any, undefined);
         const threads = await service.listThreads('chat-w');
 
         expect(threads.length).toEqual(1);
@@ -295,7 +295,7 @@ export class VmSessionTest {
             focusSummary: 'Worker focus'
         });
 
-        const service = new AgentConsoleSessionService(undefined, store as any, undefined);
+        const service = new SessionService(undefined, store as any, undefined);
         const threads = await service.listThreads('chat-w');
 
         expect(threads.length).toEqual(1);
@@ -310,7 +310,7 @@ export class VmSessionTest {
         const runtime = {
             cancelTurn: async () => ({ cancelled: true, compensated: 2, toolCallIds: ['tc-a', 'tc-b'] })
         } as any;
-        const service = new AgentConsoleSessionService(undefined, undefined, runtime);
+        const service = new SessionService(undefined, undefined, runtime);
 
         expect(await service.cancelTurn('chat-1')).toEqual(true);
     }
@@ -320,14 +320,14 @@ export class VmSessionTest {
         const runtime = {
             cancelTurn: async () => ({ cancelled: false, compensated: 0, toolCallIds: [] })
         } as any;
-        const service = new AgentConsoleSessionService(undefined, undefined, runtime);
+        const service = new SessionService(undefined, undefined, runtime);
 
         expect(await service.cancelTurn('chat-1')).toEqual(false);
     }
 
     @Test('session service cancelTurn reports false without a session')
     async sessionServiceCancelTurnWithoutSession() {
-        const service = new AgentConsoleSessionService(undefined, undefined, undefined);
+        const service = new SessionService(undefined, undefined, undefined);
 
         expect(await service.cancelTurn('')).toEqual(false);
     }
@@ -339,7 +339,7 @@ export class VmSessionTest {
             { id: 'snap-1', messageId: 'msg-1', label: 'first step', createdAt: 1 },
             { id: 'snap-2', messageId: 'msg-2', label: 'second step', createdAt: 2 }
         ];
-        const service = new AgentConsoleSessionService(appRpc as any, undefined, undefined);
+        const service = new SessionService(appRpc as any, undefined, undefined);
 
         const snapshots = await service.listGitStepSnapshots('chat-1');
 
@@ -354,7 +354,7 @@ export class VmSessionTest {
                 ? [{ id: 'snap-1', messageId: 'msg-1', label: 'step', createdAt: 1 }]
                 : []
         } as any;
-        const service = new AgentConsoleSessionService(undefined, undefined, runtime);
+        const service = new SessionService(undefined, undefined, runtime);
 
         expect(await service.listGitStepSnapshots('chat-1')).toHaveLength(1);
         expect(await service.listGitStepSnapshots('chat-2')).toEqual([]);
@@ -362,7 +362,7 @@ export class VmSessionTest {
 
     @Test('session service returns no git step snapshots without a session')
     async sessionServiceReturnsNoGitStepSnapshotsWithoutSession() {
-        const service = new AgentConsoleSessionService(undefined, undefined, undefined);
+        const service = new SessionService(undefined, undefined, undefined);
 
         expect(await service.listGitStepSnapshots('')).toEqual([]);
     }
@@ -379,7 +379,7 @@ export class VmSessionTest {
                 return { items: [{ id: 'task-2' }], hasMore: false };
             }
         };
-        const service = new AgentConsoleSessionService(appRpc as any, undefined, undefined);
+        const service = new SessionService(appRpc as any, undefined, undefined);
 
         const tasks = await service.listAllBackgroundTasks({ delegationRoot: 'chat-1' });
 
@@ -398,7 +398,7 @@ export class VmSessionTest {
             files: [{ filePath: 'src/a.ts', status: 'modified' }],
             rawPatch: 'diff --git a/src/a.ts b/src/a.ts\n+new line'
         });
-        const service = new AgentConsoleSessionService(appRpc as any, undefined, undefined);
+        const service = new SessionService(appRpc as any, undefined, undefined);
 
         const diff = await service.diffGitStepSnapshot('chat-1', 'msg-1');
 
@@ -409,7 +409,7 @@ export class VmSessionTest {
     @Test('session service returns null when a git step snapshot diff is missing')
     async sessionServiceReturnsNullWhenGitStepSnapshotDiffMissing() {
         const appRpc = new AppRpcStub();
-        const service = new AgentConsoleSessionService(appRpc as any, undefined, undefined);
+        const service = new SessionService(appRpc as any, undefined, undefined);
 
         expect(await service.diffGitStepSnapshot('chat-1', 'missing-ref')).toBeNull();
     }
@@ -417,7 +417,7 @@ export class VmSessionTest {
     @Test('session service returns null for a git snapshot diff without a ref')
     async sessionServiceReturnsNullForGitSnapshotDiffWithoutRef() {
         const appRpc = new AppRpcStub();
-        const service = new AgentConsoleSessionService(appRpc as any, undefined, undefined);
+        const service = new SessionService(appRpc as any, undefined, undefined);
 
         expect(await service.diffGitStepSnapshot('chat-1', '')).toBeNull();
         expect(appRpc.calls.some(call => call.method === 'session.git_snapshot.diff')).toEqual(false);
@@ -426,7 +426,7 @@ export class VmSessionTest {
     @Test('session service reverts a git step snapshot through app rpc')
     async sessionServiceRevertsGitStepSnapshotThroughAppRpc() {
         const appRpc = new AppRpcStub();
-        const service = new AgentConsoleSessionService(appRpc as any, undefined, undefined);
+        const service = new SessionService(appRpc as any, undefined, undefined);
 
         const result = await service.revertGitStepSnapshot('chat-1', 'msg-1');
 
@@ -437,7 +437,7 @@ export class VmSessionTest {
     @Test('session service unreverts a git step snapshot through app rpc')
     async sessionServiceUnrevertsGitStepSnapshotThroughAppRpc() {
         const appRpc = new AppRpcStub();
-        const service = new AgentConsoleSessionService(appRpc as any, undefined, undefined);
+        const service = new SessionService(appRpc as any, undefined, undefined);
 
         const result = await service.unrevertGitStepSnapshot('chat-1');
 
@@ -451,7 +451,7 @@ export class VmSessionTest {
             revertGitStepSnapshot: async (sessionId: string, messageId: string) => ({ reverted: true, messageId }),
             unrevertGitStepSnapshot: async () => ({ reverted: true })
         } as any;
-        const service = new AgentConsoleSessionService(undefined, undefined, runtime);
+        const service = new SessionService(undefined, undefined, runtime);
 
         expect((await service.revertGitStepSnapshot('chat-1', 'msg-1')).reverted).toEqual(true);
         expect((await service.unrevertGitStepSnapshot('chat-1')).reverted).toEqual(true);
@@ -460,7 +460,7 @@ export class VmSessionTest {
     @Test('session service reports a failed revert without a message id')
     async sessionServiceReportsFailedRevertWithoutMessageId() {
         const appRpc = new AppRpcStub();
-        const service = new AgentConsoleSessionService(appRpc as any, undefined, undefined);
+        const service = new SessionService(appRpc as any, undefined, undefined);
 
         const result = await service.revertGitStepSnapshot('chat-1', '');
 
@@ -470,7 +470,7 @@ export class VmSessionTest {
 
     @Test('session service reports a failed unrevert without a session')
     async sessionServiceReportsFailedUnrevertWithoutSession() {
-        const service = new AgentConsoleSessionService(undefined, undefined, undefined);
+        const service = new SessionService(undefined, undefined, undefined);
 
         expect((await service.unrevertGitStepSnapshot('')).reverted).toEqual(false);
     }
@@ -502,7 +502,7 @@ export class VmSessionTest {
             workspace: '/tmp/project-c'
         });
 
-        const service = new AgentConsoleSessionService(undefined, store as any, undefined);
+        const service = new SessionService(undefined, store as any, undefined);
         const projects = await service.listProjectSessions('chat-b');
 
         expect(projects.map(project => project.projectKey)).toEqual(['project:exam-system', 'workspace:/tmp/project-c']);
@@ -532,7 +532,7 @@ export class VmSessionTest {
             focusSummary: 'Investigate flaky worker startup'
         });
 
-        const service = new AgentConsoleSessionService(undefined, store as any, undefined);
+        const service = new SessionService(undefined, store as any, undefined);
         const projects = await service.listProjectSessions('chat-b');
 
         expect(projects.map(project => project.projectKey)).toEqual(['session:chat-a', 'session:chat-b']);
@@ -592,7 +592,7 @@ export class VmSessionTest {
             primaryThreadId: 'thread-1'
         });
 
-        const service = new AgentConsoleSessionService(undefined, store as any, undefined);
+        const service = new SessionService(undefined, store as any, undefined);
         const projects = await service.listProjectSessions('chat-b');
 
         expect(projects.map(project => project.projectKey)).toEqual(['thread:thread-1']);
@@ -625,7 +625,7 @@ export class VmSessionTest {
             rootRequest: 'Latest request'
         });
 
-        const service = new AgentConsoleSessionService(undefined, store as any, undefined);
+        const service = new SessionService(undefined, store as any, undefined);
         const projects = await service.listProjectSessions('chat-a');
 
         expect(projects[0].projectKey).toEqual('project:exam-system');
@@ -655,7 +655,7 @@ export class VmSessionTest {
             sessionRole: 'review'
         });
 
-        const service = new AgentConsoleSessionService(undefined, store as any, undefined);
+        const service = new SessionService(undefined, store as any, undefined);
         const projects = await service.listProjectSessions('chat-a');
 
         expect(projects[0].projectKey).toEqual('thread:thread-1');

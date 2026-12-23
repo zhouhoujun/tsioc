@@ -1,14 +1,14 @@
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
-import { applyMissingSessionNotice, openSession } from '../src/AgentConsoleSessionOpen';
+import { AgentSessionState } from '../src';
+import { applyMissingSessionNotice, openSession } from '../src/SessionOpen';
 
-function makeState(): AgentConsoleSessionState {
-    return new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function makeState(): AgentSessionState {
+    return new AgentSessionState(new InMemoryCommandExecutionControl());
 }
 
-function buildHost(state: AgentConsoleSessionState, exists: boolean) {
+function buildHost(state: AgentSessionState, exists: boolean) {
     return {
         sessionService: {
             appRpc: {

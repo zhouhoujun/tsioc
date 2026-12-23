@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { ModelFailure } from '@tsdi/agent';
-import { isModelUnavailableFailure } from '../src/AgentConsoleModelAvailability';
+import { isModelUnavailableFailure } from '../src/ModelAvailability';
 
 function failure(overrides: Partial<ModelFailure> = {}): ModelFailure {
     return {

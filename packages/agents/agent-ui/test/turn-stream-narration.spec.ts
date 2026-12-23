@@ -2,15 +2,15 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import type { AgentMessage } from '@tsdi/agent';
 import {
-    AgentConsoleTurnStreamHost,
-    AgentConsoleTurnStreamState,
+    TurnStreamHost,
+    TurnStreamState,
     consumeStreamChunkView,
     consumeStreamEventChunkView,
     forceStreamingAssistantMessageFlush,
     runTurnStreamView
-} from '../src/AgentConsoleTurnStreamController';
-import { presentAgentConsoleSessionContent, projectAgentConsoleExecutionMainline } from '../src/AgentConsoleSessionContentPresenter';
-import { clearStreamingMessageState } from '../src/AgentConsoleTurnBackground';
+} from '../src/TurnStreamController';
+import { presentSessionContent, projectExecutionMainline } from '../src/SessionContentPresenter';
+import { clearStreamingMessageState } from '../src/TurnBackground';
 
 /**
  * Regression coverage for the narration/final-answer fusion defect.
@@ -20,7 +20,7 @@ import { clearStreamingMessageState } from '../src/AgentConsoleTurnBackground';
  * interim narrations fused into the final answer without a separator
  * (`...what exists.` + `domain.ts was summarized...` -> `exists.domain.ts`).
  */
-function createFakeHost(): AgentConsoleTurnStreamHost {
+function createFakeHost(): TurnStreamHost {
     const messages: AgentMessage[] = [];
     const eventRows = new Map<string, number>();
 
@@ -52,7 +52,7 @@ function createFakeHost(): AgentConsoleTurnStreamHost {
         pushActivity: () => undefined,
         summarize: (value: string) => String(value || '').slice(0, 40),
         qualifyUiEventKey: (key: string) => key,
-        // Mirrors AgentConsoleSessionState: both ui-event writers append at the tail.
+        // Mirrors AgentSessionState: both ui-event writers append at the tail.
         appendUiEventMessage: (content: string, options: any = {}) => {
             const text = String(content || '').trim();
             if (!text) {
@@ -91,24 +91,24 @@ function createFakeHost(): AgentConsoleTurnStreamHost {
         appRpc: null,
         runtime: {} as any,
         executeTurn: async () => undefined
-    } as unknown as AgentConsoleTurnStreamHost;
+    } as unknown as TurnStreamHost;
 }
 
-function newStreamState(): AgentConsoleTurnStreamState {
+function newStreamState(): TurnStreamState {
     // Built as a variable (not a fresh literal) so this spec compiles against the
     // pre-fix shape as well, which keeps the regression red rather than a type error.
     const state = { streamMessageText: '', sealedNarrationCount: 0 };
-    return state as AgentConsoleTurnStreamState;
+    return state as TurnStreamState;
 }
 
 /** Rows produced by streamed model text (tool/event rows carry metadata.uiKind). */
-function textRows(host: AgentConsoleTurnStreamHost): string[] {
+function textRows(host: TurnStreamHost): string[] {
     return host.state.messages
         .filter(item => item.role === 'assistant' && !item.metadata?.uiKind)
         .map(item => String(item.content || ''));
 }
 
-function toolRows(host: AgentConsoleTurnStreamHost): AgentMessage[] {
+function toolRows(host: TurnStreamHost): AgentMessage[] {
     return host.state.messages.filter(item => item.metadata?.uiKind === 'event');
 }
 
@@ -116,8 +116,8 @@ function toolCall(toolCallId: string, content: string): any {
     return { type: 'tool_call', toolCallId, toolName: 'inspect_directory', content };
 }
 
-/** Mirrors AgentConsoleTurnInputController: one assistant row per turn. */
-function startTurn(host: AgentConsoleTurnStreamHost): AgentMessage {
+/** Mirrors AgentTurnInputController: one assistant row per turn. */
+function startTurn(host: TurnStreamHost): AgentMessage {
     const assistantMessage: AgentMessage = {
         id: 'assistant-1',
         role: 'assistant',
@@ -309,7 +309,7 @@ export class TurnStreamNarrationTest {
         expect(String(thoughts[0].content)).not.toContain('Reasoning about implementation');
 
         // The main execution line shows the same real thought, not the constant.
-        const mainline = projectAgentConsoleExecutionMainline(host.state.messages);
+        const mainline = projectExecutionMainline(host.state.messages);
         const thought = mainline.find(item => item.metadata?.uiEventType === 'reasoning');
         expect(String(thought?.content)).toEqual('I should inspect the project layout first.');
     }
@@ -400,10 +400,10 @@ export class TurnStreamNarrationTest {
 
         // The row keeps the full turn reasoning; the Thought template is what
         // collapses it to one scannable line in the transcript.
-        const projected = projectAgentConsoleExecutionMainline(host.state.messages);
+        const projected = projectExecutionMainline(host.state.messages);
         const projectedThought = projected.find(item => item.metadata?.uiEventType === 'reasoning')!;
         expect(String(projectedThought.content)).toContain('detail detail');
         expect(String(projectedThought.content)).toContain('Now summarising');
-        expect(presentAgentConsoleSessionContent(projectedThought).summary).toContain('Inspecting the parser.');
+        expect(presentSessionContent(projectedThought).summary).toContain('Inspecting the parser.');
     }
 }

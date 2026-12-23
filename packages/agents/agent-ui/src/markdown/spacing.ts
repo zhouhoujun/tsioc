@@ -1,4 +1,4 @@
-import type { AgentConsoleMarkdownLine } from './model';
+import type { MarkdownLine } from './model';
 
 /** Zero-width marker: reserves a blank transcript row without visible glyphs. */
 const BLOCK_BLANK_MARKER = '\u200b';
@@ -10,15 +10,15 @@ const SPACED_KINDS = new Set<MarkdownBlockKind>(['heading', 'table', 'code', 'ru
 const SPACED_BEFORE = new Set<MarkdownBlockKind>(['heading', 'table', 'code', 'rule', 'quote', 'list']);
 
 /** Plain text of one rendered line: list/quote prefix plus every token. */
-export function flattenAgentConsoleMarkdownLine(line?: AgentConsoleMarkdownLine | null): string {
+export function flattenMarkdownLine(line?: MarkdownLine | null): string {
     if (!line) {
         return '';
     }
     return `${line.prefix || ''}${line.tokens.map(token => token.text).join('')}`;
 }
 
-function classifyBlock(line: AgentConsoleMarkdownLine): MarkdownBlockKind {
-    const text = flattenAgentConsoleMarkdownLine(line);
+function classifyBlock(line: MarkdownLine): MarkdownBlockKind {
+    const text = flattenMarkdownLine(line);
     if (!text.replace(/\u200b/g, '').trim()) {
         return 'blank';
     }
@@ -52,8 +52,8 @@ function classifyBlock(line: AgentConsoleMarkdownLine): MarkdownBlockKind {
  * Only non-compact (message) parses call this; timeline event rows stay compact,
  * so the timeline itself never gains or loses rows here.
  */
-export function applyMarkdownBlockSpacing(lines: AgentConsoleMarkdownLine[]): AgentConsoleMarkdownLine[] {
-    const spaced: AgentConsoleMarkdownLine[] = [];
+export function applyMarkdownBlockSpacing(lines: MarkdownLine[]): MarkdownLine[] {
+    const spaced: MarkdownLine[] = [];
     lines.forEach((line, index) => {
         const kind = classifyBlock(line);
         const previous = index > 0 ? lines[index - 1] : undefined;
@@ -88,32 +88,32 @@ export function applyMarkdownBlockSpacing(lines: AgentConsoleMarkdownLine[]): Ag
 
 
 /** Collapse authored blank lines and trim the leading/trailing ones (timeline rows). */
-export function compactMarkdownLines(lines: AgentConsoleMarkdownLine[]): AgentConsoleMarkdownLine[] {
-    const normalized: AgentConsoleMarkdownLine[] = [];
+export function compactMarkdownLines(lines: MarkdownLine[]): MarkdownLine[] {
+    const normalized: MarkdownLine[] = [];
     lines.forEach(line => {
-        const text = flattenAgentConsoleMarkdownLine(line).trim();
+        const text = flattenMarkdownLine(line).trim();
         if (/^(?:\d+\.|[-*+]|[•◦▪])$/.test(text)) {
             return;
         }
-        if (!text && (!normalized.length || !flattenAgentConsoleMarkdownLine(normalized[normalized.length - 1]).trim())) {
+        if (!text && (!normalized.length || !flattenMarkdownLine(normalized[normalized.length - 1]).trim())) {
             return;
         }
         normalized.push(line);
     });
-    while (normalized.length && !flattenAgentConsoleMarkdownLine(normalized[0]).trim()) {
+    while (normalized.length && !flattenMarkdownLine(normalized[0]).trim()) {
         normalized.shift();
     }
-    while (normalized.length && !flattenAgentConsoleMarkdownLine(normalized[normalized.length - 1]).trim()) {
+    while (normalized.length && !flattenMarkdownLine(normalized[normalized.length - 1]).trim()) {
         normalized.pop();
     }
     return normalized;
 }
 
 /** Plain-text rows (raw mode / user / plan): no Markdown parsing, optional compaction. */
-export function renderAgentConsolePlainTextLines(
+export function renderPlainTextLines(
     content: string,
     options: { compactBlankLines?: boolean } = {}
-): AgentConsoleMarkdownLine[] {
+): MarkdownLine[] {
     const lines = String(content || '')
         .replace(/\r/g, '')
         .split('\n')
@@ -124,18 +124,18 @@ export function renderAgentConsolePlainTextLines(
     if (!options.compactBlankLines) {
         return lines;
     }
-    const normalized: AgentConsoleMarkdownLine[] = [];
+    const normalized: MarkdownLine[] = [];
     lines.forEach(line => {
-        const text = flattenAgentConsoleMarkdownLine(line).trim();
-        if (!text && (!normalized.length || !flattenAgentConsoleMarkdownLine(normalized[normalized.length - 1]).trim())) {
+        const text = flattenMarkdownLine(line).trim();
+        if (!text && (!normalized.length || !flattenMarkdownLine(normalized[normalized.length - 1]).trim())) {
             return;
         }
         normalized.push(line);
     });
-    while (normalized.length && !flattenAgentConsoleMarkdownLine(normalized[0]).trim()) {
+    while (normalized.length && !flattenMarkdownLine(normalized[0]).trim()) {
         normalized.shift();
     }
-    while (normalized.length && !flattenAgentConsoleMarkdownLine(normalized[normalized.length - 1]).trim()) {
+    while (normalized.length && !flattenMarkdownLine(normalized[normalized.length - 1]).trim()) {
         normalized.pop();
     }
     return normalized;

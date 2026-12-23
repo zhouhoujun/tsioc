@@ -1,8 +1,8 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { resolveMessageRowOffset } from '../src/AgentConsoleTranscriptLayout';
-import { DefaultAgentConsoleTranscriptNavigationController } from '../src/AgentConsoleTranscriptNavigation';
-import { AgentConsoleSessionState } from '../src';
+import { resolveMessageRowOffset } from '../src/TranscriptLayout';
+import { DefaultTranscriptNavigationController } from '../src/TranscriptNavigation';
+import { AgentSessionState } from '../src';
 
 /**
  * Moving the message selection must bring the highlighted message into view.
@@ -27,12 +27,12 @@ export class TranscriptRowOffsetTest {
     @Test('selecting a message asks the host to reveal it')
     async selectReveals() {
         const revealed: string[] = [];
-        const state = new AgentConsoleSessionState();
+        const state = new AgentSessionState();
         state.setMessages([
             { id: 'm1', role: 'user', content: '1', createdAt: 1 } as any,
             { id: 'm2', role: 'assistant', content: '2', createdAt: 2 } as any
         ]);
-        const navigation = new DefaultAgentConsoleTranscriptNavigationController(state, (id) => { revealed.push(id); return true; });
+        const navigation = new DefaultTranscriptNavigationController(state, (id) => { revealed.push(id); return true; });
         navigation.selectLast();
         expect(revealed).toEqual(['m2']);
     }

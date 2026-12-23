@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { runSnapshotsCommand } from '../src/AgentConsoleSnapshotCommands';
+import { runSnapshotsCommand } from '../src/SnapshotCommands';
 
 interface Calls { restore: string[]; delete: string[]; open: string[]; selects: number; notices: string[]; }
 

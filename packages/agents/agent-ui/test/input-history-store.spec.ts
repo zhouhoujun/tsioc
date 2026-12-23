@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleInputHistoryStore } from '../src/AgentConsoleInputHistoryStore';
+import { InputHistoryStore } from '../src/InputHistoryStore';
 
 const KEY = 'agent-ui.console.input-history';
 
@@ -34,7 +34,7 @@ export class InputHistoryStoreTest {
     @Test('saving from two sessions of one workspace keeps a single merged record')
     async oneRecordPerWorkspace() {
         const memory = new FakeMemoryStore();
-        const store = new AgentConsoleInputHistoryStore(null, memory as any);
+        const store = new InputHistoryStore(null, memory as any);
         await store.save(['alpha'], '/work/app', 's1');
         await store.save(['beta'], '/work/app', 's2');
 
@@ -55,7 +55,7 @@ export class InputHistoryStoreTest {
             createdAt: 1,
             updatedAt: 2
         });
-        const store = new AgentConsoleInputHistoryStore(null, memory as any);
+        const store = new InputHistoryStore(null, memory as any);
         await store.save(['fresh'], '/work/app', 's1');
 
         expect(memory.history().length).toEqual(1);

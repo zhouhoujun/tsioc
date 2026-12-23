@@ -40,10 +40,10 @@ import { AGENT_OPTIONS, AgentModule, COMMAND_EXECUTION_CONTROL, CommandExecution
 
 import {
     AGENT_CONSOLE_APP_RPC,
-    AgentConsoleComponent,
-    AgentConsoleMessagesPanelComponent,
-    AgentConsoleRemoteEventBridge,
-    AgentConsoleSessionState,
+    AgentComponent,
+    MessagesPanelComponent,
+    RemoteEventBridge,
+    AgentSessionState,
     AgentUiModule,
     HttpAgentConsoleAppRpc,
     RpcCommandOutputStore
@@ -69,7 +69,7 @@ function rpcCount(gateway: FakeAgentGateway, method: string): number {
     return gateway.metadata.rpcCalls.filter(call => call.method === method).length;
 }
 
-function projectedToolRows(state: AgentConsoleSessionState, toolCallId: string) {
+function projectedToolRows(state: AgentSessionState, toolCallId: string) {
     return state.messages.filter(message => message.metadata?.timeline?.toolCallId === toolCallId);
 }
 
@@ -123,7 +123,7 @@ async function runScenario(scenario: GatewayScenario): Promise<ScenarioRunResult
     let postSettleStartedAt: number | null = null;
 
     const gateway = new FakeAgentGateway(scenario.buildGatewayOptions());
-    const rawState = new AgentConsoleSessionState();
+    const rawState = new AgentSessionState();
     if (scenario.expect.messagesVisibleItems) {
         rawState.setConsoleOptions({ messagesVisibleItems: scenario.expect.messagesVisibleItems });
     }
@@ -135,11 +135,11 @@ async function runScenario(scenario: GatewayScenario): Promise<ScenarioRunResult
     let ctx: ApplicationContext | null = null;
     let disposal: Promise<(() => void) | undefined> | undefined;
     try {
-        ctx = await Application.run(AgentConsoleComponent, {
+        ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, ConsoleTemplateModule, ComponentsModule],
             providers: [
                 { provide: AGENT_CONSOLE_APP_RPC, useValue: rpc },
-                { provide: AgentConsoleSessionState, useValue: rawState },
+                { provide: AgentSessionState, useValue: rawState },
                 {
                     provide: AGENT_OPTIONS,
                     useValue: {
@@ -165,7 +165,7 @@ async function runScenario(scenario: GatewayScenario): Promise<ScenarioRunResult
             ]
         });
 
-        const ref = ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const ref = ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
         const state = ref.instance.sessionState;
 
         // Mirror web-console.ts wiring for an externally supplied state:
@@ -180,7 +180,7 @@ async function runScenario(scenario: GatewayScenario): Promise<ScenarioRunResult
             workspace: ''
         });
 
-        const bridge = new AgentConsoleRemoteEventBridge(state, {
+        const bridge = new RemoteEventBridge(state, {
             baseUrl: gateway.clientBaseUrl,
             rpc,
             fetchImpl: gateway.createFetchImpl(),
@@ -235,7 +235,7 @@ async function runScenario(scenario: GatewayScenario): Promise<ScenarioRunResult
         }
 
         const renderer = ctx.get(ConsoleRenderer);
-        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent> | undefined;
+        const messagesPanel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent> | undefined;
         const getLines = (): string[] => {
             if (!messagesPanel || !messagesPanel.hostView?.rootNodes?.[0]) {
                 return [];

@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { resolveTimelineMeta } from '../src/AgentConsoleTimelineMeta';
+import { resolveTimelineMeta } from '../src/TimelineMeta';
 
 function shellRow(status: string) {
     return {

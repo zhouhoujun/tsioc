@@ -1,14 +1,14 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { revealAgentConsoleMessage } from '../src/AgentConsoleTranscriptLayout';
+import { revealMessage } from '../src/TranscriptLayout';
 
 @Suite('agent console transcript reveal')
-export class AgentConsoleTranscriptRevealTest {
+export class TranscriptRevealTest {
     @Test('prefers a DOM message-id reveal when the surface provides one')
     prefersMessageReveal() {
         const revealed: string[] = [];
         let synced = 0;
-        const ok = revealAgentConsoleMessage(
+        const ok = revealMessage(
             { messageRowOffset: () => 3 },
             {
                 revealMessage: (messageId: string) => { revealed.push(messageId); return true; },
@@ -25,7 +25,7 @@ export class AgentConsoleTranscriptRevealTest {
     @Test('falls back to row scrolling for terminal surfaces')
     fallsBackToRowScroll() {
         const rows: number[] = [];
-        const ok = revealAgentConsoleMessage(
+        const ok = revealMessage(
             { messageRowOffset: (id: string) => (id === 'a1' ? 5 : undefined) },
             { scrollViewportToRow: (row: number) => { rows.push(row); return true; } },
             () => undefined,
@@ -38,7 +38,7 @@ export class AgentConsoleTranscriptRevealTest {
     @Test('a missing DOM target falls back instead of failing outright')
     domMissFallsBack() {
         const rows: number[] = [];
-        const ok = revealAgentConsoleMessage(
+        const ok = revealMessage(
             { messageRowOffset: () => 2 },
             {
                 revealMessage: () => false,

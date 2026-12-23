@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { activateModelProfile, fetchProviderCatalog, loadModelProfileOptions, openModelSwitcher } from '../src/AgentConsoleModelHandlers';
+import { activateModelProfile, fetchProviderCatalog, loadModelProfileOptions, openModelSwitcher } from '../src/ModelHandlers';
 
 function context() {
     return {

@@ -15,107 +15,108 @@ import { MarkdownModule } from '@tsdi/components/ui/markdown';
 import { AgentModule } from '@tsdi/agent';
 import { I18nModule, I18N_PROVIDERS, TranslatorService } from '@tsdi/i18n';
 import { getGlobalProcess } from './global-process';
-import { agentUiChinese, agentUiEnglish, formatAgentUiLabel } from './agent-ui.i18n';
-import { AgentConsoleEventBridge } from './AgentConsoleEventBridge';
-import { AgentConsolePathProvider } from './AgentConsolePathProvider';
+import { agentUiChinese, agentUiEnglish, formatUiLabel } from './agent-ui.i18n';
+import { RemoteEventBridge } from './RemoteEventBridge';
+import { PathProvider } from './PathProvider';
 
 function resolveDefaultLocale(): string {
     const env = getGlobalProcess()?.env || {};
     const lang = String(env.LANG || env.LC_ALL || '').toLowerCase();
     return /^zh|_cn/i.test(lang) ? 'zh-CN' : 'en';
 }
-import { AgentConsoleInputHistoryStore } from './AgentConsoleInputHistoryStore';
-import { AgentConsoleWorkspaceMentionsProvider } from './AgentConsoleWorkspaceMentions';
-import { AgentConsoleKeymap, AgentConsoleKeymapStore } from './AgentConsoleKeymap';
-import { AgentConsoleRawModeStore } from './AgentConsoleRawMode';
-import { AgentConsoleSettingsStore } from './AgentConsoleSettingsStore';
-import { AgentConsoleStashStore } from './AgentConsoleStash';
-import { AgentConsoleThemeStore } from './AgentConsoleTheme';
-import { AgentConsoleSessionState } from './AgentConsoleSessionState';
-import { AgentConsoleSessionService } from './AgentConsoleSessionService';
-import { AgentConsoleSessionTabsSource } from './AgentConsoleSessionTabsSource';
-import { AgentConsoleTranscriptLayoutResolver, DefaultAgentConsoleTranscriptLayoutResolver } from './AgentConsoleTranscriptLayout';
+import { InputHistoryStore } from './InputHistoryStore';
+import { WorkspaceMentionsProvider } from './WorkspaceMentions';
+import { Keymap, KeymapStore } from './Keymap';
+import { RawModeStore } from './RawMode';
+import { SettingsStore } from './SettingsStore';
+import { StashStore } from './Stash';
+import { ThemeStore } from './Theme';
+import { AgentSessionState } from './AgentSessionState';
+import { SessionService } from './SessionService';
+import { SessionTabsSource } from './SessionTabsSource';
+import { TranscriptLayoutResolver, DefaultTranscriptLayoutResolver } from './TranscriptLayout';
 import {
     AGENT_CONSOLE_MESSAGE_RENDERER_ROUTES,
-    AgentConsoleAnswerRenderer,
-    AgentConsoleApprovalMessageRenderer,
-    AgentConsoleAttachmentRenderer,
-    AgentConsoleArtifactMessageRenderer,
-    AgentConsoleCommandMessageRenderer,
-    AgentConsolePreambleRenderer,
-    AgentConsolePartialRenderer,
-    AgentConsoleDecisionMessageRenderer,
-    AgentConsoleDiagnosticMessageRenderer,
-    AgentConsoleErrorMessageRenderer,
-    AgentConsoleFilesMessageRenderer,
-    AgentConsoleMessageRendererRegistry,
-    AgentConsolePlanMessageRenderer,
-    AgentConsoleQuestionMessageRenderer,
-    AgentConsoleThoughtMessageRenderer,
-    AgentConsoleToolMessageRenderer,
-    AgentConsoleActivityMessageRenderer
-    , AgentConsoleUserRenderer
-} from './AgentConsoleMessageRenderers';
-import { AgentConsoleComponent } from './AgentConsoleComponent';
-import { AgentWorkbenchComponent } from './AgentWorkbenchComponent';
-import { AgentWorkbenchTabBarComponent } from './AgentWorkbenchTabBarComponent';
-import { AgentReviewToolbarComponent } from './AgentReviewToolbarComponent';
-import { AgentTeamsComponent } from './AgentTeamsComponent';
-import { AgentAutomationsComponent } from './AgentAutomationsComponent';
-import { AgentCommandPaletteComponent } from './AgentCommandPaletteComponent';
-import { AgentHomeComponent } from './AgentHomeComponent';
-import { AgentDirectoryPickerComponent } from './AgentDirectoryPickerComponent';
-import { AgentProjectMenuComponent } from './AgentProjectMenuComponent';
-import { AgentWorkspaceFilesComponent } from './AgentWorkspaceFilesComponent';
-import { AgentWorkspaceFileEditorViewComponent, AgentWorkspaceFilePreviewViewComponent } from './AgentWorkspaceFileViews';
-import { AgentConsoleWorkbenchHostComponent } from './AgentConsoleWorkbenchHostComponent';
+    AnswerRenderer,
+    ApprovalMessageRenderer,
+    AttachmentRenderer,
+    ArtifactMessageRenderer,
+    CommandMessageRenderer,
+    PreambleRenderer,
+    PartialRenderer,
+    DecisionMessageRenderer,
+    DiagnosticMessageRenderer,
+    ErrorMessageRenderer,
+    FilesMessageRenderer,
+    MessageRendererRegistry,
+    PlanMessageRenderer,
+    QuestionMessageRenderer,
+    ThoughtMessageRenderer,
+    ToolMessageRenderer,
+    ActivityMessageRenderer
+    , UserRenderer
+} from './MessageRenderers';
+import { AgentComponent } from './Component';
+import { AgentWorkbench } from './Workbench';
+import { WorkbenchTabBarComponent } from './WorkbenchTabBarComponent';
+import { ReviewToolbarComponent } from './ReviewToolbarComponent';
+import { TeamsComponent } from './TeamsComponent';
+import { AutomationsComponent } from './AutomationsComponent';
+import { CommandPaletteComponent } from './CommandPaletteComponent';
+import { HomeComponent } from './HomeComponent';
+import { DirectoryPickerComponent } from './DirectoryPickerComponent';
+import { ProjectMenuComponent } from './ProjectMenuComponent';
+import { WorkspaceFilesComponent } from './WorkspaceFilesComponent';
+import { WorkspaceFileEditorViewComponent, WorkspaceFilePreviewViewComponent } from './WorkspaceFileViews';
+import { WorkbenchHostComponent } from './WorkbenchHostComponent';
+import { WorkbenchComponent } from './WorkbenchComponent';
 import { CssVariablesDirective } from '@tsdi/components/ui/common';
 import { MessageRowModule } from '@tsdi/components/ui/message-row';
 import { InputModule } from '@tsdi/components/ui/input';
 import {
-    AgentConsoleActivityPanelComponent,
-    AgentConsoleBrandPanelComponent,
-    AgentConsoleCommandOutputsPanelComponent,
-    AgentConsoleInputPanelComponent,
-    AgentConsoleAssistantMessageItemComponent,
-    AgentConsoleApprovalsPanelComponent,
-    AgentConsoleMessagePanelComponent,
-    AgentConsoleMessageLineComponent,
-    AgentConsoleMessagesPanelComponent,
-    AgentConsoleErrorMessageItemComponent,
-    AgentConsoleSelectPanelComponent,
-    AgentConsoleCommandDialogPanelComponent,
-    AgentConsoleWhichKeyPanelComponent,
-    AgentConsoleHealthPopoverComponent,
-    AgentConsolePendingQuestionPanelComponent,
-    AgentConsoleSettingsCenterPanelComponent,
-    AgentConsoleProjectSettingsPanelComponent,
-    AgentConsoleSessionsPanelComponent,
-    AgentConsoleStatusPanelComponent,
-    AgentConsoleTasksPanelComponent,
-    AgentConsoleJobsPanelComponent,
-    AgentConsoleSystemMessageItemComponent,
-    AgentConsoleTextOverlayPanelComponent,
-    AgentConsoleToolRunsPanelComponent,
-    AgentConsoleToolsPanelComponent,
-    AgentConsoleToolMessageItemComponent,
-    AgentConsoleUserMessageItemComponent,
-    AgentConsoleWorkingPanelComponent
-} from './AgentConsolePanels';
-import { AgentConsoleComposerMetaComponent } from './AgentConsoleComposerMeta';
+    ActivityPanelComponent,
+    BrandPanelComponent,
+    CommandOutputsPanelComponent,
+    InputPanelComponent,
+    AssistantMessageItemComponent,
+    ApprovalsPanelComponent,
+    MessagePanelComponent,
+    MessageLineComponent,
+    MessagesPanelComponent,
+    ErrorMessageItemComponent,
+    SelectPanelComponent,
+    CommandDialogPanelComponent,
+    WhichKeyPanelComponent,
+    HealthPopoverComponent,
+    PendingQuestionPanelComponent,
+    SettingsCenterPanelComponent,
+    ProjectSettingsPanelComponent,
+    SessionsPanelComponent,
+    StatusPanelComponent,
+    TasksPanelComponent,
+    JobsPanelComponent,
+    SystemMessageItemComponent,
+    TextOverlayPanelComponent,
+    ToolRunsPanelComponent,
+    ToolsPanelComponent,
+    ToolMessageItemComponent,
+    UserMessageItemComponent,
+    WorkingPanelComponent
+} from './Panels';
+import { ComposerMetaComponent } from './ComposerMeta';
 import {
-    AgentConsoleTimelineEventPanelComponent,
-    AgentConsoleReviewPanelComponent,
-    AgentConsoleGitSnapshotPanelComponent
-} from './AgentConsoleDetailPanels';
+    TimelineEventPanelComponent,
+    ReviewPanelComponent,
+    GitSnapshotPanelComponent
+} from './DetailPanels';
 import {
-    AgentConsoleApprovalTemplate, AgentConsoleCommandTemplate, AgentConsoleErrorTemplate,
-    AgentConsoleFilesTemplate, AgentConsolePlanTemplate, AgentConsoleQuestionTemplate,
-    AgentConsoleMarkdownComponent, AgentConsoleSystemTemplate, AgentConsoleThoughtTemplate,
-    AgentConsoleToolTemplate, AgentConsoleUserTemplate, AgentConsoleRoutedLineComponent,
-    AgentConsoleRoutedTokensComponent
-} from './AgentConsoleMessageTemplates';
-import { AGENT_CONSOLE_MARKDOWN_COMPONENT } from './AgentConsoleMessageComponents';
+    ApprovalTemplate, CommandTemplate, ErrorTemplate,
+    FilesTemplate, PlanTemplate, QuestionTemplate,
+    MarkdownComponent, SystemTemplate, ThoughtTemplate,
+    ToolTemplate, UserTemplate, RoutedLineComponent,
+    RoutedTokensComponent
+} from './MessageTemplates';
+import { AGENT_CONSOLE_MARKDOWN_COMPONENT } from './MessageComponents';
 
 /**
  * `AgentModule` is the real Node module; the browser build aliases
@@ -145,69 +146,70 @@ import { AGENT_CONSOLE_MARKDOWN_COMPONENT } from './AgentConsoleMessageComponent
         }, resolveDefaultLocale())
     ],
     bootstrap: [
-        AgentConsoleComponent
+        AgentComponent
     ],
     declarations: [
-        AgentConsoleComponent,
-        AgentWorkbenchComponent,
-        AgentWorkbenchTabBarComponent,
-        AgentReviewToolbarComponent,
-        AgentTeamsComponent,
-        AgentAutomationsComponent,
-        AgentCommandPaletteComponent,
-        AgentHomeComponent,
-        AgentDirectoryPickerComponent,
-        AgentProjectMenuComponent,
-        AgentWorkspaceFilesComponent,
-        AgentWorkspaceFileEditorViewComponent,
-        AgentWorkspaceFilePreviewViewComponent,
-        AgentConsoleWorkbenchHostComponent,
+        AgentComponent,
+        AgentWorkbench,
+        WorkbenchTabBarComponent,
+        ReviewToolbarComponent,
+        TeamsComponent,
+        AutomationsComponent,
+        CommandPaletteComponent,
+        HomeComponent,
+        DirectoryPickerComponent,
+        ProjectMenuComponent,
+        WorkspaceFilesComponent,
+        WorkspaceFileEditorViewComponent,
+        WorkspaceFilePreviewViewComponent,
+        WorkbenchHostComponent,
+        WorkbenchComponent,
         CssVariablesDirective,
-        AgentConsoleBrandPanelComponent,
-        AgentConsoleCommandOutputsPanelComponent,
-        AgentConsoleStatusPanelComponent,
-        AgentConsoleComposerMetaComponent,
-        AgentConsoleInputPanelComponent,
-        AgentConsoleWorkingPanelComponent,
-        AgentConsoleSessionsPanelComponent,
-        AgentConsoleTasksPanelComponent,
-        AgentConsoleJobsPanelComponent,
-        AgentConsoleApprovalsPanelComponent,
-        AgentConsoleToolsPanelComponent,
-        AgentConsoleToolRunsPanelComponent,
-        AgentConsoleTextOverlayPanelComponent,
-        AgentConsolePendingQuestionPanelComponent,
-        AgentConsoleSettingsCenterPanelComponent,
-        AgentConsoleProjectSettingsPanelComponent,
-            AgentConsoleMessageLineComponent,
-        AgentConsoleRoutedTokensComponent,
-        AgentConsoleRoutedLineComponent,
-        AgentConsoleUserTemplate,
-        AgentConsoleMarkdownComponent,
-        AgentConsoleThoughtTemplate,
-        AgentConsoleToolTemplate,
-        AgentConsoleCommandTemplate,
-        AgentConsolePlanTemplate,
-        AgentConsoleFilesTemplate,
-        AgentConsoleQuestionTemplate,
-        AgentConsoleApprovalTemplate,
-        AgentConsoleErrorTemplate,
-        AgentConsoleSystemTemplate,
-        AgentConsoleUserMessageItemComponent,
-        AgentConsoleAssistantMessageItemComponent,
-        AgentConsoleToolMessageItemComponent,
-        AgentConsoleErrorMessageItemComponent,
-            AgentConsoleSystemMessageItemComponent,
-        AgentConsoleMessagesPanelComponent,
-        AgentConsoleMessagePanelComponent,
-        AgentConsoleTimelineEventPanelComponent,
-        AgentConsoleReviewPanelComponent,
-        AgentConsoleGitSnapshotPanelComponent,
-        AgentConsoleActivityPanelComponent,
-        AgentConsoleSelectPanelComponent,
-        AgentConsoleCommandDialogPanelComponent,
-        AgentConsoleWhichKeyPanelComponent,
-        AgentConsoleHealthPopoverComponent
+        BrandPanelComponent,
+        CommandOutputsPanelComponent,
+        StatusPanelComponent,
+        ComposerMetaComponent,
+        InputPanelComponent,
+        WorkingPanelComponent,
+        SessionsPanelComponent,
+        TasksPanelComponent,
+        JobsPanelComponent,
+        ApprovalsPanelComponent,
+        ToolsPanelComponent,
+        ToolRunsPanelComponent,
+        TextOverlayPanelComponent,
+        PendingQuestionPanelComponent,
+        SettingsCenterPanelComponent,
+        ProjectSettingsPanelComponent,
+            MessageLineComponent,
+        RoutedTokensComponent,
+        RoutedLineComponent,
+        UserTemplate,
+        MarkdownComponent,
+        ThoughtTemplate,
+        ToolTemplate,
+        CommandTemplate,
+        PlanTemplate,
+        FilesTemplate,
+        QuestionTemplate,
+        ApprovalTemplate,
+        ErrorTemplate,
+        SystemTemplate,
+        UserMessageItemComponent,
+        AssistantMessageItemComponent,
+        ToolMessageItemComponent,
+        ErrorMessageItemComponent,
+            SystemMessageItemComponent,
+        MessagesPanelComponent,
+        MessagePanelComponent,
+        TimelineEventPanelComponent,
+        ReviewPanelComponent,
+        GitSnapshotPanelComponent,
+        ActivityPanelComponent,
+        SelectPanelComponent,
+        CommandDialogPanelComponent,
+        WhichKeyPanelComponent,
+        HealthPopoverComponent
     ],
     providers: [
         ...I18N_PROVIDERS,
@@ -215,141 +217,142 @@ import { AGENT_CONSOLE_MARKDOWN_COMPONENT } from './AgentConsoleMessageComponent
             provide: UI_I18N,
             useFactory: (translator: TranslatorService) => ({
                 translate: (key: string, params?: Record<string, any>) =>
-                    formatAgentUiLabel(translator, key, key, params)
+                    formatUiLabel(translator, key, key, params)
             }),
             deps: [TranslatorService]
         },
-        AgentConsoleSessionState,
-        AgentConsoleSessionService,
-        AgentConsoleSessionTabsSource,
-        { provide: TAB_BAR_SOURCE, useClass: AgentConsoleSessionTabsSource },
+        AgentSessionState,
+        SessionService,
+        SessionTabsSource,
+        { provide: TAB_BAR_SOURCE, useClass: SessionTabsSource },
         ToastService,
-        { provide: AgentConsoleTranscriptLayoutResolver, useClass: DefaultAgentConsoleTranscriptLayoutResolver },
-        AgentConsoleMessageRendererRegistry,
-        { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: AgentConsoleMarkdownComponent },
-        AgentConsoleUserRenderer,
-        AgentConsoleAnswerRenderer,
-        AgentConsolePartialRenderer,
-        AgentConsolePreambleRenderer,
-        AgentConsoleDecisionMessageRenderer,
-        AgentConsoleArtifactMessageRenderer,
-        AgentConsoleAttachmentRenderer,
-        AgentConsoleDiagnosticMessageRenderer,
-        AgentConsoleThoughtMessageRenderer,
-        AgentConsoleToolMessageRenderer,
-        AgentConsoleActivityMessageRenderer,
-        AgentConsoleCommandMessageRenderer,
-        AgentConsolePlanMessageRenderer,
-        AgentConsoleFilesMessageRenderer,
-        AgentConsoleQuestionMessageRenderer,
-        AgentConsoleApprovalMessageRenderer,
-        AgentConsoleErrorMessageRenderer,
+        { provide: TranscriptLayoutResolver, useClass: DefaultTranscriptLayoutResolver },
+        MessageRendererRegistry,
+        { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: MarkdownComponent },
+        UserRenderer,
+        AnswerRenderer,
+        PartialRenderer,
+        PreambleRenderer,
+        DecisionMessageRenderer,
+        ArtifactMessageRenderer,
+        AttachmentRenderer,
+        DiagnosticMessageRenderer,
+        ThoughtMessageRenderer,
+        ToolMessageRenderer,
+        ActivityMessageRenderer,
+        CommandMessageRenderer,
+        PlanMessageRenderer,
+        FilesMessageRenderer,
+        QuestionMessageRenderer,
+        ApprovalMessageRenderer,
+        ErrorMessageRenderer,
         {
             provide: AGENT_CONSOLE_MESSAGE_RENDERER_ROUTES,
             useValue: {
-                user: AgentConsoleUserRenderer,
-                'assistant-final': AgentConsoleAnswerRenderer,
-                'assistant-partial': AgentConsolePartialRenderer,
-                'assistant-preamble': AgentConsolePreambleRenderer,
-                thought: AgentConsoleThoughtMessageRenderer,
-                tool: AgentConsoleToolMessageRenderer,
-                activity: AgentConsoleActivityMessageRenderer,
-                command: AgentConsoleCommandMessageRenderer,
-                event: AgentConsoleDiagnosticMessageRenderer,
-                question: AgentConsoleQuestionMessageRenderer,
-                approval: AgentConsoleApprovalMessageRenderer,
-                plan: AgentConsolePlanMessageRenderer,
-                'file-change': AgentConsoleFilesMessageRenderer,
-                attachment: AgentConsoleAttachmentRenderer,
-                error: AgentConsoleErrorMessageRenderer,
-                warning: AgentConsoleDiagnosticMessageRenderer,
-                cancelled: AgentConsoleDiagnosticMessageRenderer,
-                system: AgentConsoleDiagnosticMessageRenderer
+                user: UserRenderer,
+                'assistant-final': AnswerRenderer,
+                'assistant-partial': PartialRenderer,
+                'assistant-preamble': PreambleRenderer,
+                thought: ThoughtMessageRenderer,
+                tool: ToolMessageRenderer,
+                activity: ActivityMessageRenderer,
+                command: CommandMessageRenderer,
+                event: DiagnosticMessageRenderer,
+                question: QuestionMessageRenderer,
+                approval: ApprovalMessageRenderer,
+                plan: PlanMessageRenderer,
+                'file-change': FilesMessageRenderer,
+                attachment: AttachmentRenderer,
+                error: ErrorMessageRenderer,
+                warning: DiagnosticMessageRenderer,
+                cancelled: DiagnosticMessageRenderer,
+                system: DiagnosticMessageRenderer
             }
         },
-        AgentConsoleEventBridge,
-        AgentConsolePathProvider,
-        AgentConsoleInputHistoryStore,
-        AgentConsoleWorkspaceMentionsProvider,
-        AgentConsoleKeymap,
-        AgentConsoleKeymapStore,
-        AgentConsoleRawModeStore,
-        AgentConsoleSettingsStore,
-        AgentConsoleStashStore,
-        AgentConsoleThemeStore
+        RemoteEventBridge,
+        PathProvider,
+        InputHistoryStore,
+        WorkspaceMentionsProvider,
+        Keymap,
+        KeymapStore,
+        RawModeStore,
+        SettingsStore,
+        StashStore,
+        ThemeStore
     ],
     exports: [
-        AgentConsoleComponent,
-        AgentWorkbenchComponent,
-        AgentWorkbenchTabBarComponent,
-        AgentReviewToolbarComponent,
-        AgentTeamsComponent,
-        AgentAutomationsComponent,
-        AgentCommandPaletteComponent,
-        AgentHomeComponent,
-        AgentDirectoryPickerComponent,
-        AgentProjectMenuComponent,
-        AgentWorkspaceFilesComponent,
-        AgentWorkspaceFileEditorViewComponent,
-        AgentWorkspaceFilePreviewViewComponent,
-        AgentConsoleWorkbenchHostComponent,
+        AgentComponent,
+        AgentWorkbench,
+        WorkbenchTabBarComponent,
+        ReviewToolbarComponent,
+        TeamsComponent,
+        AutomationsComponent,
+        CommandPaletteComponent,
+        HomeComponent,
+        DirectoryPickerComponent,
+        ProjectMenuComponent,
+        WorkspaceFilesComponent,
+        WorkspaceFileEditorViewComponent,
+        WorkspaceFilePreviewViewComponent,
+        WorkbenchHostComponent,
+        WorkbenchComponent,
         CssVariablesDirective,
-        AgentConsoleBrandPanelComponent,
-        AgentConsoleCommandOutputsPanelComponent,
-        AgentConsoleStatusPanelComponent,
-        AgentConsoleComposerMetaComponent,
-        AgentConsoleInputPanelComponent,
-        AgentConsoleWorkingPanelComponent,
-        AgentConsoleSessionsPanelComponent,
-        AgentConsoleTasksPanelComponent,
-        AgentConsoleJobsPanelComponent,
-        AgentConsoleApprovalsPanelComponent,
-        AgentConsoleToolsPanelComponent,
-        AgentConsoleToolRunsPanelComponent,
-        AgentConsoleTextOverlayPanelComponent,
-        AgentConsolePendingQuestionPanelComponent,
-        AgentConsoleSettingsCenterPanelComponent,
-        AgentConsoleProjectSettingsPanelComponent,
-            AgentConsoleMessageLineComponent,
-        AgentConsoleRoutedTokensComponent,
-        AgentConsoleRoutedLineComponent,
-        AgentConsoleUserTemplate,
-        AgentConsoleMarkdownComponent,
-        AgentConsoleThoughtTemplate,
-        AgentConsoleToolTemplate,
-        AgentConsoleCommandTemplate,
-        AgentConsolePlanTemplate,
-        AgentConsoleFilesTemplate,
-        AgentConsoleQuestionTemplate,
-        AgentConsoleApprovalTemplate,
-        AgentConsoleErrorTemplate,
-        AgentConsoleSystemTemplate,
-        AgentConsoleUserMessageItemComponent,
-        AgentConsoleAssistantMessageItemComponent,
-        AgentConsoleToolMessageItemComponent,
-        AgentConsoleErrorMessageItemComponent,
-            AgentConsoleSystemMessageItemComponent,
-        AgentConsoleMessagesPanelComponent,
-        AgentConsoleMessagePanelComponent,
-        AgentConsoleTimelineEventPanelComponent,
-        AgentConsoleReviewPanelComponent,
-        AgentConsoleGitSnapshotPanelComponent,
-        AgentConsoleActivityPanelComponent,
-        AgentConsoleSelectPanelComponent,
-        AgentConsoleCommandDialogPanelComponent,
-        AgentConsoleWhichKeyPanelComponent,
-        AgentConsoleHealthPopoverComponent,
-        AgentConsoleSessionState,
-        AgentConsoleSessionService,
-        AgentConsoleMessageRendererRegistry,
-        AgentConsoleEventBridge,
-        AgentConsoleInputHistoryStore,
-        AgentConsoleWorkspaceMentionsProvider,
-        AgentConsoleKeymap,
-        AgentConsoleKeymapStore,
-        AgentConsoleSettingsStore,
-        AgentConsoleStashStore,
-        AgentConsoleThemeStore
+        BrandPanelComponent,
+        CommandOutputsPanelComponent,
+        StatusPanelComponent,
+        ComposerMetaComponent,
+        InputPanelComponent,
+        WorkingPanelComponent,
+        SessionsPanelComponent,
+        TasksPanelComponent,
+        JobsPanelComponent,
+        ApprovalsPanelComponent,
+        ToolsPanelComponent,
+        ToolRunsPanelComponent,
+        TextOverlayPanelComponent,
+        PendingQuestionPanelComponent,
+        SettingsCenterPanelComponent,
+        ProjectSettingsPanelComponent,
+            MessageLineComponent,
+        RoutedTokensComponent,
+        RoutedLineComponent,
+        UserTemplate,
+        MarkdownComponent,
+        ThoughtTemplate,
+        ToolTemplate,
+        CommandTemplate,
+        PlanTemplate,
+        FilesTemplate,
+        QuestionTemplate,
+        ApprovalTemplate,
+        ErrorTemplate,
+        SystemTemplate,
+        UserMessageItemComponent,
+        AssistantMessageItemComponent,
+        ToolMessageItemComponent,
+        ErrorMessageItemComponent,
+            SystemMessageItemComponent,
+        MessagesPanelComponent,
+        MessagePanelComponent,
+        TimelineEventPanelComponent,
+        ReviewPanelComponent,
+        GitSnapshotPanelComponent,
+        ActivityPanelComponent,
+        SelectPanelComponent,
+        CommandDialogPanelComponent,
+        WhichKeyPanelComponent,
+        HealthPopoverComponent,
+        AgentSessionState,
+        SessionService,
+        MessageRendererRegistry,
+        RemoteEventBridge,
+        InputHistoryStore,
+        WorkspaceMentionsProvider,
+        Keymap,
+        KeymapStore,
+        SettingsStore,
+        StashStore,
+        ThemeStore
     ]
 })
 export class AgentUiModule {

@@ -1,31 +1,31 @@
 import { InMemoryCommandExecutionControl } from "@tsdi/agent";
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { AgentConsoleSessionState } from '../src';
-import { AgentConsoleRemoteEventBridge } from '../src';
-import { seedAgentConsoleApprovals } from '../src/AgentConsoleApprovalSeed';
-import { seedAgentConsoleQuestions } from '../src/AgentConsoleQuestionSeed';
+import { AgentSessionState } from '../src';
+import { RemoteEventBridge } from '../src';
+import { seedApprovals } from '../src/ApprovalSeed';
+import { seedQuestions } from '../src/QuestionSeed';
 
-class ExposedBridge extends AgentConsoleRemoteEventBridge {
+class ExposedBridge extends RemoteEventBridge {
     public async runSeed(): Promise<void> {
         this.sessionId = this.state.sessionId;
-        await seedAgentConsoleQuestions((this as any).rpc, this.state, this.sessionId);
+        await seedQuestions((this as any).rpc, this.state, this.sessionId);
     }
     public async runApprovalSeed(): Promise<void> {
         this.sessionId = this.state.sessionId;
-        await seedAgentConsoleApprovals((this as any).rpc, this.state, this.sessionId);
+        await seedApprovals((this as any).rpc, this.state, this.sessionId);
     }
 }
 
-function makeState(): AgentConsoleSessionState {
-    return new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+function makeState(): AgentSessionState {
+    return new AgentSessionState(new InMemoryCommandExecutionControl());
 }
 
 @Suite('pending question lifecycle (P234)')
 export class PendingQuestionLifecycleTest {
     @Test('submits a selected answer once and clears only after success')
     async submitsAnswerAndPreventsDuplicateSubmission() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const calls: any[] = [];
         state.questionAction = async input => { calls.push(input); };
         state.setPendingQuestion({ questionId: 'q1', sessionId: state.sessionId, question: 'Pick', options: ['one'], severity: 'medium', createdAt: 1, updatedAt: 1, status: 'pending' });
@@ -36,7 +36,7 @@ export class PendingQuestionLifecycleTest {
 
     @Test('keeps the question and draft when submission is rejected')
     async retainsDraftOnSubmissionFailure() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.questionAction = async () => { throw new Error('offline'); };
         state.setPendingQuestion({ questionId: 'q1', sessionId: state.sessionId, question: 'Pick', options: ['one'], severity: 'medium', createdAt: 1, updatedAt: 1, status: 'pending' });
         await state.choosePendingQuestion();
@@ -47,7 +47,7 @@ export class PendingQuestionLifecycleTest {
 
     @Test('advances to the next queued question after answering the active one')
     async advancesQueueAfterAnswer() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.questionAction = async () => {};
         state.setPendingQuestion({ questionId: 'q1', sessionId: state.sessionId, question: 'First', options: ['a'], severity: 'medium', createdAt: 1, updatedAt: 1, status: 'pending' });
         state.setPendingQuestion({ questionId: 'q2', sessionId: state.sessionId, question: 'Second', options: ['b'], severity: 'medium', createdAt: 2, updatedAt: 2, status: 'pending' });
@@ -60,7 +60,7 @@ export class PendingQuestionLifecycleTest {
 
     @Test('replaces a pending question with the same questionId instead of duplicating')
     async dedupsSameQuestionId() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setPendingQuestion({ questionId: 'q1', sessionId: state.sessionId, question: 'First', options: ['a'], severity: 'medium', createdAt: 1, updatedAt: 1, status: 'pending' });
         state.setPendingQuestion({ questionId: 'q1', sessionId: state.sessionId, question: 'First revised', options: ['a', 'b'], severity: 'medium', createdAt: 1, updatedAt: 2, status: 'pending' });
         expect(state.pendingQuestionTotal).toEqual(1);
@@ -70,7 +70,7 @@ export class PendingQuestionLifecycleTest {
 
     @Test('rejects an outdated update for an already-answered question')
     async ignoresStaleUpdateForAnswered() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setPendingQuestion({ questionId: 'q1', sessionId: state.sessionId, question: 'First', options: ['a'], severity: 'medium', createdAt: 1, updatedAt: 2, status: 'pending' });
         state.markPendingQuestionExpired('q1');
         state.finishPendingQuestion();
@@ -79,7 +79,7 @@ export class PendingQuestionLifecycleTest {
 
     @Test('clears the whole queue when setPendingQuestion(null) is called')
     async clearsQueueOnNull() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setPendingQuestion({ questionId: 'q1', sessionId: state.sessionId, question: 'First', options: ['a'], severity: 'medium', createdAt: 1, updatedAt: 1, status: 'pending' });
         state.setPendingQuestion({ questionId: 'q2', sessionId: state.sessionId, question: 'Second', options: ['b'], severity: 'medium', createdAt: 2, updatedAt: 2, status: 'pending' });
         state.setPendingQuestion(null);
@@ -89,7 +89,7 @@ export class PendingQuestionLifecycleTest {
 
     @Test('advances the queue when the RPC rejects an expired answer')
     async advancesQueueOnExpiredAnswerRejection() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.questionAction = async () => { throw new Error('Question expired'); };
         state.setPendingQuestion({ questionId: 'q1', sessionId: state.sessionId, question: 'First', options: ['a'], severity: 'medium', createdAt: 1, updatedAt: 1, status: 'pending' });
         state.setPendingQuestion({ questionId: 'q2', sessionId: state.sessionId, question: 'Second', options: ['b'], severity: 'medium', createdAt: 2, updatedAt: 2, status: 'pending' });
@@ -120,7 +120,7 @@ export class PendingQuestionLifecycleTest {
 
     @Test('resumes the agent with the answer once no question remains queued')
     async resumesAgentAfterAnswer() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const rpcCalls: any[] = [];
         let submits = 0;
         state.questionAction = async (input: any) => { rpcCalls.push(input); };
@@ -136,7 +136,7 @@ export class PendingQuestionLifecycleTest {
 
     @Test('does not resume while another question is still queued')
     async doesNotResumeWithQueuedQuestion() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         let submits = 0;
         state.questionAction = async () => {};
         state.submitAction = async () => { submits++; };
@@ -151,7 +151,7 @@ export class PendingQuestionLifecycleTest {
 
     @Test('dismisses the active question through the server and advances the queue')
     async dismissPersistsAndAdvances() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const rpcCalls: any[] = [];
         state.questionAction = async (input: any) => { rpcCalls.push(input); };
         state.setPendingQuestion({ questionId: 'q1', sessionId: state.sessionId, question: 'First', options: ['a'], severity: 'medium', createdAt: 1, updatedAt: 1, status: 'pending' });
@@ -165,7 +165,7 @@ export class PendingQuestionLifecycleTest {
 
     @Test('keeps a local dismissal when the server rejects the dismiss call')
     async dismissKeepsLocalOnServerFailure() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.questionAction = async () => { throw new Error('offline'); };
         state.setPendingQuestion({ questionId: 'q1', sessionId: state.sessionId, question: 'Only', options: ['a'], severity: 'medium', createdAt: 1, updatedAt: 1, status: 'pending' });
 

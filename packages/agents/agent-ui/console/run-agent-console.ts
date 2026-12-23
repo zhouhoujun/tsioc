@@ -9,23 +9,23 @@ import { FileAdapter } from '@tsdi/common';
 import { ReactiveEffect } from '@tsdi/components';
 import { TuiConsoleModule, ConsoleTerminalSurfaceLifecycle, ConsoleTerminalSurfaceLifecycleService } from '@tsdi/components/console';
 import {
-    AgentConsoleComponent,
-    AgentConsoleSessionState,
-    AgentUiResolvedConfig,
+    AgentComponent,
+    AgentSessionState,
+    UiResolvedConfig,
     BoundedFileCommandOutputStore,
     HttpAgentConsoleAppRpc,
-    isAgentConsoleThemeName,
+    isThemeName,
     setHostConsoleNotice
 } from '@tsdi/agent-ui';
 import { runAgentTUI } from './run-agent-ui';
-import { installAgentConsoleTuiAttention } from './attention';
-import { AgentConsoleTabAttentionStream } from '../src/AgentConsoleTabAttentionStream';
-import { resolveTerminalColorScheme } from '../src/AgentConsoleSystemTheme';
+import { installAgentTuiAttention } from './attention';
+import { TabAttentionStream } from '../src/TabAttentionStream';
+import { resolveTerminalColorScheme } from '../src/SystemTheme';
 
 /**
  * Launch target for a console TUI application.
  */
-export interface AgentConsoleLaunchTarget {
+export interface AgentLaunchTarget {
     entry: any;
     consoleModule: any;
     providers?: any[];
@@ -35,12 +35,12 @@ export interface AgentConsoleLaunchTarget {
  * Console UI configuration subset relevant to TUI launch.
  * Mirrors the shape returned by AgentUiConfigService.resolve().
  */
-export type AgentConsoleResolvedConfig = AgentUiResolvedConfig;
+export type AgentResolvedConfig = UiResolvedConfig;
 
 /**
- * Options for runAgentConsole.
+ * Options for runAgent.
  */
-export interface AgentConsoleRunOptions {
+export interface AgentRunOptions {
     session?: string;
     gatewayUrl?: string;
     token?: string;
@@ -51,7 +51,7 @@ export interface AgentConsoleRunOptions {
  * Host-supplied extras that the console adapter cannot resolve on its own:
  * platform modules to import and whether to persist command output.
  */
-export interface AgentConsoleLaunchExtras {
+export interface AgentLaunchExtras {
     deps?: any[];
     persistCommandOutput?: boolean;
     /** `/restart` relaunch hook supplied by the host process (the CLI spawns a fresh TUI). */
@@ -63,9 +63,9 @@ export interface AgentConsoleLaunchExtras {
 /**
  * Create the default console UI target using TuiConsoleModule.
  */
-export function createDefaultConsoleUi(): AgentConsoleLaunchTarget {
+export function createDefaultConsoleUi(): AgentLaunchTarget {
     return {
-        entry: AgentConsoleComponent,
+        entry: AgentComponent,
         consoleModule: TuiConsoleModule,
         providers: []
     };
@@ -74,7 +74,7 @@ export function createDefaultConsoleUi(): AgentConsoleLaunchTarget {
 /**
  * Resolve explicit session ID from bootstrap turn or options.
  */
-export function resolveExplicitSessionId(options: AgentConsoleRunOptions = {}, agentOptions: any = {}): string | undefined {
+export function resolveExplicitSessionId(options: AgentRunOptions = {}, agentOptions: any = {}): string | undefined {
     const explicitSessionId = String(options.session || '').trim();
     if (explicitSessionId) {
         return explicitSessionId;
@@ -88,8 +88,8 @@ export function resolveExplicitSessionId(options: AgentConsoleRunOptions = {}, a
  * Build agent options for the console TUI from resolved config.
  */
 export function buildConsoleAgentOptions(
-    resolved: AgentConsoleResolvedConfig,
-    options: AgentConsoleRunOptions = {},
+    resolved: AgentResolvedConfig,
+    options: AgentRunOptions = {},
     agentOptions: any = {}
 ): any {
     const modelConfig = resolved.model;
@@ -129,7 +129,7 @@ export function buildConsoleAgentOptions(
         },
         ui: {
             ...(agentOptions?.ui || {}),
-            themeName: tui?.theme && isAgentConsoleThemeName(tui.theme) ? tui.theme : agentOptions?.ui?.themeName,
+            themeName: tui?.theme && isThemeName(tui.theme) ? tui.theme : agentOptions?.ui?.themeName,
             systemColorScheme: resolveTerminalColorScheme(terminalEnv?.COLORFGBG),
             keymap: tui?.keybinds ?? agentOptions?.ui?.keymap,
             terminalTitle: tui?.terminalTitle ?? agentOptions?.ui?.terminalTitle,
@@ -165,15 +165,15 @@ export function buildConsoleAgentOptions(
  * Owns the console-side orchestration: console agent options, remote-RPC wiring,
  * the TUI launch, and command-output persistence. Hosts (CLI, desktop, VS Code)
  * pass platform providers through `extraProviders` and platform modules through
- * `extras.deps`; they should not touch `AgentConsoleSessionState` themselves.
+ * `extras.deps`; they should not touch `AgentSessionState` themselves.
  */
-export async function runAgentConsole(
-    resolved: AgentConsoleResolvedConfig,
-    options: AgentConsoleRunOptions = {},
+export async function runAgent(
+    resolved: AgentResolvedConfig,
+    options: AgentRunOptions = {},
     agentOptions: any = {},
     extraProviders: any[] = [],
-    ui: AgentConsoleLaunchTarget = createDefaultConsoleUi(),
-    extras: AgentConsoleLaunchExtras = {}
+    ui: AgentLaunchTarget = createDefaultConsoleUi(),
+    extras: AgentLaunchExtras = {}
 ): Promise<any> {
     const runtimeAgentOptions = buildConsoleAgentOptions(resolved, options, agentOptions);
     const gatewayUrl = String(options.gatewayUrl || '').trim().replace(/\/+$/, '');
@@ -193,10 +193,10 @@ export async function runAgentConsole(
     });
 
     if (gatewayUrl) {
-        const state = resolveBootstrappedConsole(ctx)?.sessionState ?? ctx?.get?.(AgentConsoleSessionState);
+        const state = resolveBootstrappedConsole(ctx)?.sessionState ?? ctx?.get?.(AgentSessionState);
         const effect = ctx?.get?.(ReactiveEffect) as ReactiveEffect | undefined;
         if (state && effect) {
-            const stream = new AgentConsoleTabAttentionStream({ baseUrl: gatewayUrl, token: options.token }, state, () => state.sessionId);
+            const stream = new TabAttentionStream({ baseUrl: gatewayUrl, token: options.token }, state, () => state.sessionId);
             const scope = effect.createScope();
             scope.run(() => effect.run(() => stream.watch([state.sessionId, ...(state.openSessionIds || [])])));
             ctx.onDestroy(() => { scope.dispose(); stream.dispose(); });
@@ -206,7 +206,7 @@ export async function runAgentConsole(
     if (extras.pair) {
         try {
             const bootstrapped = resolveBootstrappedConsole(ctx)?.sessionState
-                ?? (ctx?.get ? ctx.get(AgentConsoleSessionState) : undefined);
+                ?? (ctx?.get ? ctx.get(AgentSessionState) : undefined);
             if (bootstrapped) {
                 bootstrapped.pairAction = extras.pair;
             }
@@ -218,7 +218,7 @@ export async function runAgentConsole(
     if (extras.restart) {
         try {
             const bootstrapped = resolveBootstrappedConsole(ctx)?.sessionState
-                ?? (ctx?.get ? ctx.get(AgentConsoleSessionState) : undefined);
+                ?? (ctx?.get ? ctx.get(AgentSessionState) : undefined);
             if (bootstrapped) {
                 bootstrapped.restartAction = extras.restart;
             }
@@ -235,12 +235,12 @@ export async function runAgentConsole(
         const notifications = tui?.attention?.notifications === true;
         const sound = tui?.attentionSound === true;
         const state = resolveBootstrappedConsole(ctx)?.sessionState
-            ?? (ctx?.get ? ctx.get(AgentConsoleSessionState) : undefined);
+            ?? (ctx?.get ? ctx.get(AgentSessionState) : undefined);
         if (state && (notifications || sound) && ctx?.get) {
             const effect = ctx.get(ReactiveEffect) as ReactiveEffect | undefined;
             const terminal = ctx.get(ConsoleTerminalSurfaceLifecycleService) as ConsoleTerminalSurfaceLifecycleService | undefined;
             if (effect) {
-                installAgentConsoleTuiAttention({
+                installAgentTuiAttention({
                     state,
                     effect,
                     notifications,
@@ -256,7 +256,7 @@ export async function runAgentConsole(
 
     try {
         const bootstrapped = resolveBootstrappedConsole(ctx)?.sessionState
-            ?? (ctx?.get ? ctx.get(AgentConsoleSessionState) : undefined);
+            ?? (ctx?.get ? ctx.get(AgentSessionState) : undefined);
         const runtime = ctx?.get ? ctx.get(AgentRuntime) : undefined;
         if (bootstrapped && runtime) {
             const manager = new WorktreeManager(bootstrapped.workspace);
@@ -287,7 +287,7 @@ export async function runAgentConsole(
     if (extras.persistCommandOutput) {
         try {
             const sessionState = resolveBootstrappedConsole(ctx)?.sessionState
-                ?? (ctx?.get ? ctx.get(AgentConsoleSessionState) : undefined);
+                ?? (ctx?.get ? ctx.get(AgentSessionState) : undefined);
             const fileAdapter = ctx?.get ? ctx.get(FileAdapter) : undefined;
             if (sessionState && fileAdapter) {
                 sessionState.setCommandOutputStore(new BoundedFileCommandOutputStore(
@@ -310,8 +310,8 @@ export async function runAgentConsole(
 /**
  * The bootstrapped console component instance.
  *
- * Components are created with their own injector, so `ctx.get(AgentConsoleComponent)`
- * and `ctx.get(AgentConsoleSessionState)` resolve **root** instances whose state is
+ * Components are created with their own injector, so `ctx.get(AgentComponent)`
+ * and `ctx.get(AgentSessionState)` resolve **root** instances whose state is
  * not the one the view renders (measured: `rootVsBoot=false`). Startup writes made
  * there are invisible — the approvals notice never appeared and command-output
  * history was never persisted. The runner exposes the bootstrapped instance as

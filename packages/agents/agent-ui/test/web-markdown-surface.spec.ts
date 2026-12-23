@@ -8,11 +8,11 @@ import { JSDOM } from 'jsdom';
 import { AgentModule } from '@tsdi/agent';
 import {
     AGENT_CONSOLE_MARKDOWN_COMPONENT,
-    AgentConsoleComponent,
-    AgentConsoleMessagesPanelComponent,
+    AgentComponent,
+    MessagesPanelComponent,
     AgentUiModule
 } from '../src';
-import { AgentConsoleWebMarkdownComponent } from '../web-console/AgentConsoleWebMarkdown';
+import { WebMarkdownComponent } from '../web-console/WebMarkdown';
 
 async function settle(): Promise<void> {
     for (let index = 0; index < 160; index++) await Promise.resolve();
@@ -45,15 +45,15 @@ export class WebMarkdownSurfaceTest {
     @Test('the host-provided Markdown component renders native tables and code')
     async injectedMarkdownSurface() {
         this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
             providers: [
                 { provide: DOCUMENT, useValue: this.dom.window.document },
-                { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: AgentConsoleWebMarkdownComponent }
+                { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: WebMarkdownComponent }
             ]
         });
         try {
-            const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+            const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
             ref.instance.sessionState.setMessages([
                 { id: 'u1', role: 'user', content: 'show a table', createdAt: 1 } as any,
                 {
@@ -62,7 +62,7 @@ export class WebMarkdownSurfaceTest {
                 } as any
             ]);
             await settle();
-            const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+            const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
             const root = panel.hostView.rootNodes[0] as any;
             expect(root.querySelector('.web-code-block code')?.textContent).toContain('const x = 1;');
             expect(root.querySelectorAll('.markdown-cell').length).toBeGreaterThanOrEqual(4);
@@ -125,15 +125,15 @@ export class WebMarkdownSurfaceTest {
     @Test('renders Markdown links and images as native DOM without unsafe schemes')
     async rendersNativeLinksAndImages() {
         this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
             providers: [
                 { provide: DOCUMENT, useValue: this.dom.window.document },
-                { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: AgentConsoleWebMarkdownComponent }
+                { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: WebMarkdownComponent }
             ]
         });
         try {
-            const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+            const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
             ref.instance.sessionState.setMessages([
                 { id: 'u1', role: 'user', content: 'show links', createdAt: 1 } as any,
                 {
@@ -150,7 +150,7 @@ export class WebMarkdownSurfaceTest {
                 } as any
             ]);
             await settle();
-            const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+            const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
             const root = panel.hostView.rootNodes[0] as any;
             const link = root.querySelector('.message-link') as any;
             expect(link?.getAttribute('href')).toEqual('https://example.com/docs');
@@ -174,12 +174,12 @@ export class WebMarkdownSurfaceTest {
     async copyFeedbackIsTruthful() {
         const clock = new FakeAnimationClock();
         this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
             providers: [
                 { provide: DOCUMENT, useValue: this.dom.window.document },
                 { provide: AnimationClock, useValue: clock },
-                { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: AgentConsoleWebMarkdownComponent }
+                { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: WebMarkdownComponent }
             ]
         });
         let written = '';
@@ -190,13 +190,13 @@ export class WebMarkdownSurfaceTest {
             }
         }, async () => {
             try {
-                const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+                const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
                 ref.instance.sessionState.setMessages([
                     { id: 'u1', role: 'user', content: 'show code', createdAt: 1 } as any,
                     { id: 'a1', role: 'assistant', createdAt: 2, content: '```ts\nconst x = 1;\n```' } as any
                 ]);
                 await settle();
-                const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+                const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
                 const root = panel.hostView.rootNodes[0] as any;
                 const button = root.querySelector('.web-code-actions button:last-child') as { textContent: string; click(): void };
                 expect(button.textContent).toEqual('Copy');
@@ -226,7 +226,7 @@ export class WebMarkdownSurfaceTest {
     @Test('a clipboard write that resolves after destroy does not revive the component')
     async copyAfterDestroy() {
         const clock = new FakeAnimationClock();
-        const component = new AgentConsoleWebMarkdownComponent(undefined, clock as any);
+        const component = new WebMarkdownComponent(undefined, clock as any);
         let release!: () => void;
         const pending = new Promise<void>(resolve => { release = resolve; });
         await withClipboard({
@@ -243,20 +243,20 @@ export class WebMarkdownSurfaceTest {
     @Test('code blocks toggle soft wrapping without touching the transcript model')
     async codeWrapToggle() {
         this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
             providers: [
                 { provide: DOCUMENT, useValue: this.dom.window.document },
-                { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: AgentConsoleWebMarkdownComponent }
+                { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: WebMarkdownComponent }
             ]
         });
         try {
-            const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+            const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
             ref.instance.sessionState.setMessages([
                 { id: 'a1', role: 'assistant', createdAt: 2, content: '```sh\necho a-very-long-command --with --many --flags\n```' } as any
             ]);
             await settle();
-            const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+            const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
             const root = panel.hostView.rootNodes[0] as any;
             const block = root.querySelector('.web-code-block') as { getAttribute(name: string): string | null };
             const wrap = root.querySelector('.web-code-actions button:first-child') as { textContent: string; getAttribute(name: string): string | null; click(): void };
@@ -281,23 +281,23 @@ export class WebMarkdownSurfaceTest {
     @Test('copy feedback never claims success when the clipboard is unavailable or rejects')
     async copyFeedbackFailure() {
         this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
-        this.ctx = await Application.run(AgentConsoleComponent, {
+        this.ctx = await Application.run(AgentComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
             providers: [
                 { provide: DOCUMENT, useValue: this.dom.window.document },
-                { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: AgentConsoleWebMarkdownComponent }
+                { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: WebMarkdownComponent }
             ]
         });
         await withClipboard({
             writeText() { return Promise.reject(new Error('denied')); }
         }, async () => {
             try {
-                const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+                const ref = this.ctx.runners.getRef(AgentComponent) as ComponentRef<AgentComponent>;
                 ref.instance.sessionState.setMessages([
                     { id: 'a1', role: 'assistant', createdAt: 2, content: '```sh\necho hi\n```' } as any
                 ]);
                 await settle();
-                const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+                const panel = ref.hostView.query(MessagesPanelComponent) as ComponentRef<MessagesPanelComponent>;
                 const root = panel.hostView.rootNodes[0] as any;
                 const button = root.querySelector('.web-code-actions button:last-child') as { textContent: string; click(): void };
                 button.click();

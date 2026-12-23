@@ -16,7 +16,7 @@ export abstract class ConsoleTerminalInputHandler {}
 export abstract class ConsoleTerminalSurfaceLifecycle {}
 
 /** Host-supplied pager HUD copy; `{index}`/`{total}` interpolate the find position. */
-export interface AgentConsolePagerStatusCopy {
+export interface PagerStatusCopy {
     plain: string;
     withMatches: string;
 }
@@ -56,7 +56,7 @@ export abstract class ConsoleTerminalSurfaceAccessor {
     /** Paint a previously rendered session frame immediately (tab hide/show). */
     paintCachedFrame?(lines: string[]): boolean;
     /** Open the base-layer transcript pager over the last full render; optional query is a find. */
-    openPagerFromLastRender?(query?: string, statusCopy?: AgentConsolePagerStatusCopy): boolean;
+    openPagerFromLastRender?(query?: string, statusCopy?: PagerStatusCopy): boolean;
     closePager?(): boolean;
     isPagerOpen?(): boolean;
     pagerHandleKey?(key: 'up' | 'down' | 'pageup' | 'pagedown' | 'home' | 'end'): boolean;

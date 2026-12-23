@@ -17,7 +17,7 @@ function specFiles(dir: string, root = dir, out: string[] = []): string[] {
 }
 
 @Suite('agent-ui test grouping')
-export class AgentUiTestGroupingTest {
+export class UiTestGroupingTest {
     private files(): string[] {
         // Paths are package-relative (`test/x.spec.ts`), matching unit.ts.
         return specFiles(join(__dirname), join(__dirname, '..')).sort();

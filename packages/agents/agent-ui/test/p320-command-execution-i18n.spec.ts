@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
-import { AgentConsoleSessionState } from '../src';
+import { AgentSessionState } from '../src';
 
 /**
  * P320: the projected command-execution row (`$ /x failed: …`) hardcoded its
@@ -20,7 +20,7 @@ export class CommandExecutionI18nTest {
 
     @Test('a failed command row renders the localized status word')
     async failedRowLocalized() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl(), this.translator as any);
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl(), this.translator as any);
         const requestId = state.commandExecutionController.begin('/zzz-unknown', '');
         state.commandExecutionController.fail(requestId, '未知命令', false);
         const row = (state as any).commandExecutionMessages.find((message: any) => (message.metadata as any)?.uiKind === 'command-execution');
@@ -31,7 +31,7 @@ export class CommandExecutionI18nTest {
 
     @Test('a successful slash-command echo stays out of the transcript')
     async successEchoIsNotAConversationRow() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.setMessages([
             { id: 'u1', role: 'user', content: 'hello', createdAt: 1 },
             { id: 'a-partial', role: 'assistant', content: 'working', createdAt: 2, metadata: { streaming: true } },
@@ -49,7 +49,7 @@ export class CommandExecutionI18nTest {
 
     @Test('a failed slash-command echo stays visible with its error')
     async failedEchoStaysVisible() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const requestId = state.commandExecutionController.begin('/zzz-unknown', '');
         state.commandExecutionController.fail(requestId, 'unknown command', false);
         const rows = state.displayMessages.filter(message => (message.metadata as any)?.uiKind === 'command-execution');
@@ -59,7 +59,7 @@ export class CommandExecutionI18nTest {
 
     @Test('a shell command execution stays in the turn narrative')
     async shellExecutionStaysVisible() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         state.projectThreadItem({
             kind: 'command', key: 'shell-1', sessionId: state.sessionId,
             content: 'npm test completed', status: 'success',
@@ -72,7 +72,7 @@ export class CommandExecutionI18nTest {
 
     @Test('without a translator the English status word is kept')
     async fallbackRow() {
-        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const state = new AgentSessionState(new InMemoryCommandExecutionControl());
         const requestId = state.commandExecutionController.begin('/zzz-unknown', '');
         state.commandExecutionController.fail(requestId, 'boom', false);
         const row = (state as any).commandExecutionMessages.find((message: any) => (message.metadata as any)?.uiKind === 'command-execution');
