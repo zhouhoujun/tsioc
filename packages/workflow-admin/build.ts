@@ -359,6 +359,10 @@ async function main(): Promise<void> {
         fs.unlinkSync(oldMap);
     }
     fs.writeFileSync(path.join(DESIGNER_DIR, 'bundle-meta.json'), JSON.stringify(result.metafile, null, 2));
+    const uiStylesSource = path.join(ROOT, 'packages', 'components', 'ui', 'styles.css');
+    if (fs.existsSync(uiStylesSource)) {
+        fs.copyFileSync(uiStylesSource, path.join(DESIGNER_DIR, 'ui-styles.css'));
+    }
     reportSizes(result.metafile);
     console.log(`designer bundle written to ${path.join(DESIGNER_DIR, 'main.js')}`);
 }

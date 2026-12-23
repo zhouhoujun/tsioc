@@ -638,19 +638,6 @@ export const WORKFLOW_DESIGNER_CANVAS_CSS = `/* Palette */
     stroke: #94a3b8;
 }
 
-.workflow-edge.is-selected {
-    stroke: #2563eb;
-    stroke-width: 3;
-}
-
-.workflow-edge-draft {
-    fill: none;
-    stroke: #8b5cf6;
-    stroke-width: 2;
-    stroke-dasharray: 5 5;
-    pointer-events: none;
-}
-
 .workflow-edge-label {
     fill: #475569;
     font-size: 11px;

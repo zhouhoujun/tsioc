@@ -32,6 +32,7 @@ import { WORKFLOW_ADMIN_WORKFLOW_PATH, WORKFLOW_ADMIN_WORKFLOWS_PATH } from '../
 })
 export class WorkflowAdminDesignerPageComponent implements AfterViewInit, OnDestroy {
     @ViewChild('designer', WorkflowDesignerComponent) designer?: WorkflowDesignerComponent;
+    private executionStreamClose?: () => void;
 
     constructor(
         private readonly http: HttpClient,
@@ -51,8 +52,37 @@ export class WorkflowAdminDesignerPageComponent implements AfterViewInit, OnDest
     }
 
     onDestroy(): void {
+        // Keep the raw EventSource behind a plain closure: this instance is a
+        // reactive proxy, and brand-checked DOM methods fail if called on it.
+        this.executionStreamClose?.();
+        this.executionStreamClose = undefined;
         if (typeof document !== 'undefined') {
             document.body.classList.remove('wa-designer-route');
+        }
+    }
+
+    /** Subscribe to server-side runs (webhooks, deployments, API) via SSE. */
+    private subscribeExecutionStream(designer: WorkflowDesignerComponent): void {
+        const EventSourceCtor = (globalThis as any).EventSource;
+        if (typeof EventSourceCtor !== 'function') {
+            return;
+        }
+        try {
+            const stream = new EventSourceCtor('/api/executions/stream') as any;
+            stream.addEventListener('execution', (message: any) => {
+                try {
+                    const frame = JSON.parse(String(message?.data || '{}'));
+                    const snapshot = frame?.snapshot;
+                    if (snapshot) {
+                        designer.applyExecutionSnapshot(snapshot);
+                    }
+                } catch {
+                    // Malformed frames must never break the designer.
+                }
+            });
+            this.executionStreamClose = () => stream.close();
+        } catch {
+            // Live updates are diagnostic; the designer still works without them.
         }
     }
 
@@ -192,6 +222,7 @@ export class WorkflowAdminDesignerPageComponent implements AfterViewInit, OnDest
             location.href = '/auth/logout';
         });
 
+        this.subscribeExecutionStream(designer);
         (window as any).workflowDesigner = designer;
         (window as any).setWorkflowLocale = applyLocale;
     }

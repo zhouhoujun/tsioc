@@ -10,7 +10,6 @@ import {
     WorkflowInspectorFieldView,
     WorkflowInspectorReferenceView,
     WorkflowCanvasGroupView,
-    WorkflowDebugItem,
     WorkflowInspectorModel,
     WorkflowNodeDefinition,
     WorkflowPaletteGroup,
@@ -29,6 +28,9 @@ import { decodeWorkflowTypedValue } from './workflow-typed-value';
 import { buildReferenceView, fieldResetValue, workflowSourceMode } from './workflow-config-nodes';
 import { workflowInspectorIssues } from './workflow-config-validation';
 import { workflowNodeAttrs } from './workflow-canvas-attrs';
+import { buildWorkflowEdgeFlow } from './workflow-flow-view';
+
+export { buildWorkflowDebugItems, buildWorkflowFlowItems } from './workflow-flow-view';
 import {
     WORKFLOW_NODE_WIDTH,
     WORKFLOW_PORT_SPACING,
@@ -129,6 +131,7 @@ type NodeViewInputs = {
 type EdgeViewInputs = {
     connection: any;
     status: string;
+    flow?: string;
     selected: boolean;
     sourcePort: WorkflowCanvasPortView | undefined;
     targetPort: WorkflowCanvasPortView | undefined;
@@ -283,14 +286,33 @@ export function buildWorkflowCanvasModel(
         const targetGeo = geometry.get(connection.targetNodeId);
         const sourcePort = sourceGeo?.outputs.find(port => port.id === connection.sourcePort) || sourceGeo?.outputs[0];
         const targetPort = targetGeo?.inputs.find(port => port.id === connection.targetPort) || targetGeo?.inputs[0];
-        const status = execution?.edgeStates?.[connection.id]?.status || 'idle';
+        const edgeState = execution?.edgeStates?.[connection.id];
+        const status = edgeState?.status || 'idle';
         const selected = selection?.connectionId === connection.id;
+        const label = connection.label || '';
+        const d = sourcePort && targetPort
+            ? edgePath(sourcePort, targetPort)
+            : 'M 0 0';
+        const midX = sourcePort && targetPort ? (sourcePort.x + targetPort.x) / 2 : 0;
+        const midY = sourcePort && targetPort ? (sourcePort.y + targetPort.y) / 2 : 0;
+        const flow = buildWorkflowEdgeFlow({
+            connection,
+            status,
+            count: Math.max(0, Number(edgeState?.count) || 0),
+            d,
+            midX,
+            midY,
+            result: execution?.nodeStates?.[connection.sourceNodeId]?.result,
+            locale,
+            translator
+        });
         const priorEdge = previousEdges?.get(connection.id);
         if (priorEdge) {
             const inputs = viewInputsOf<EdgeViewInputs>(priorEdge);
             if (inputs
                 && inputs.connection === connection
                 && inputs.status === status
+                && inputs.flow === flow.signature
                 && inputs.selected === selected
                 && inputs.sourcePort === sourcePort
                 && inputs.targetPort === targetPort
@@ -299,16 +321,10 @@ export function buildWorkflowCanvasModel(
                 return priorEdge;
             }
         }
-        const label = connection.label || '';
-        const d = sourcePort && targetPort
-            ? edgePath(sourcePort, targetPort)
-            : 'M 0 0';
-        const midX = sourcePort && targetPort ? (sourcePort.x + targetPort.x) / 2 : 0;
-        const midY = sourcePort && targetPort ? (sourcePort.y + targetPort.y) / 2 : 0;
         const signature = [
             connection.id, connection.sourceNodeId, connection.targetNodeId,
             connection.sourcePort, connection.targetPort, label,
-            d, status, selected ? 1 : 0, midX, midY
+            d, status, flow.signature, selected ? 1 : 0, midX, midY
         ].join('\u0001');
         if (priorEdge && viewSignature(priorEdge) === signature) {
             return priorEdge;
@@ -330,6 +346,11 @@ export function buildWorkflowCanvasModel(
             d,
             status,
             selected,
+            count: flow.count,
+            flowLabel: flow.flowLabel,
+            flowTitle: flow.flowTitle,
+            flowAttrs: flow.flowAttrs,
+            flowLabelAttrs: flow.flowLabelAttrs,
             attrs,
             hitAttrs: {
                 class: 'workflow-edge-hit',
@@ -346,6 +367,7 @@ export function buildWorkflowCanvasModel(
         markInputs(view, {
             connection,
             status,
+            flow: flow.signature,
             selected,
             sourcePort,
             targetPort,
@@ -669,52 +691,6 @@ export function buildWorkflowInspectorModel(
         resultText,
         errorText: execution?.error || ''
     };
-}
-
-/** Per-node outputs of the selected execution for the debug panel. */
-export function buildWorkflowDebugItems(
-    designer: WorkflowDesigner,
-    registry: WorkflowNodeRegistry,
-    locale: WorkflowLocale = 'zh-CN',
-    translator?: Translator
-): WorkflowDebugItem[] {
-    const states = designer.execution?.nodeStates;
-    if (!states) {
-        return [];
-    }
-    let runtimeStates: Record<string, Record<string, any>> = {};
-    try {
-        runtimeStates = designer.service?.getNodeRuntimeState(designer.definition.id) || {};
-    } catch {
-        runtimeStates = {};
-    }
-    return designer.nodes
-        .filter(node => {
-            const status = states[node.id]?.status;
-            return status === 'success' || status === 'failed' || status === 'cancelled';
-        })
-        .map(node => {
-            const state = states[node.id];
-            let resultText = '';
-            try {
-                resultText = JSON.stringify(state.result?.data ?? state.result ?? null, null, 2);
-            } catch {
-                resultText = String(state.result?.data ?? '');
-            }
-            return {
-                nodeId: node.id,
-                name: node.name,
-                typeLabel: registry.nodeLabel(node.type, locale, translator),
-                status: state.status,
-                statusLabel: nodeStatusLabel(state.status, locale, translator),
-                durationLabel: formatDuration(state.startedAt, state.finishedAt),
-                resultText,
-                errorText: state.error || '',
-                stateText: runtimeStates[node.id] && Object.keys(runtimeStates[node.id]).length
-                    ? JSON.stringify(runtimeStates[node.id], null, 2)
-                    : ''
-            };
-        });
 }
 
 export function buildWorkflowToolbarModel(

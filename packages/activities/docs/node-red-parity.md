@@ -14,6 +14,7 @@ in `src/visual/node-registry.ts` (definitions), `src/visual/workflow-runtime.ts`
 | Sequences | `msg.parts` streams a message per item | `split` returns the array; `map`/`filter`/`sort`/`join`/`batch` process it |
 | Replay | Not built in | Immutable execution plan + snapshots (`WorkflowExecutionSnapshot`) with deterministic replay/resume |
 | Status | `node.status({fill, shape, text})` pushed live | `ActivityResult.status = { text, level, key?, params?, shape?, fill? }`, snapshotted with the run and painted as a dot/ring |
+| Live flow | Animated wires and debug sidebar messages | Canvas wires animate traversed/active messages with compact payload badges; the bottom **Data flow** tab lists each wire's source → target, payload/topic, count and status; server runs stream live snapshots over SSE `/api/executions/stream` |
 | Context | `node`/`flow`/`global` stores (pluggable) | `flow`/`global`/`env` plus **node-local** `node` state (`node.get/set/has`, typed source `node`, expression scope `node`); persists per workflow + node in the service, cleared by `clearNodeRuntimeState` |
 | Credentials | Separate `flows_cred.json`; `node.credentials` | `{{credential:name}}` references resolved by the host; writes migrate inline values into the store |
 | Node definition | Definition + runtime + editor hooks in one file | Central registry (fields/ports/palette) + per-type runtime handlers (`registerWorkflowNodeHandler`) + plugin `execute` |
@@ -136,3 +137,6 @@ Legend: `+` is a superset of the Node-RED option set, `=` is equivalent,
   the editor can evaluate a draft against that data. Flow/env stay empty in the preview (service state is not in the snapshot);
   the service global context is included, and there is no live message to
   inspect before a run.
+- Data flow badges/list describe the last message carried per wire in the run
+  snapshot (source result payload); continuous multi-message streaming
+  (`msg.parts`) remains a non-goal as described above.

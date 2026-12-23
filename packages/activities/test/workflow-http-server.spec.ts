@@ -94,6 +94,65 @@ describe('Workflow HTTP microservice', () => {
         expect(text).toContain('workflow-app');
     });
 
+    it('streams live execution snapshots over SSE without polling', async () => {
+        const definition = {
+            id: 'http-stream',
+            name: 'HTTP stream',
+            nodes: [
+                { id: 'start_1', name: 'Start', type: 'start' as const, position: { x: 0, y: 0 } },
+                { id: 'end_1', name: 'End', type: 'end' as const, position: { x: 200, y: 0 } }
+            ],
+            connections: [{
+                id: 'c1',
+                sourceNodeId: 'start_1',
+                sourcePort: 'out',
+                targetNodeId: 'end_1',
+                targetPort: 'in'
+            }]
+        };
+        await request(`${base}/api/workflows/http-stream`, {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(definition)
+        });
+        const controller = new AbortController();
+        const streamResponse = await fetch(`${base}/api/executions/stream?workflowId=http-stream`, {
+            signal: controller.signal
+        });
+        expect(streamResponse.status).toBe(200);
+        expect(streamResponse.headers.get('content-type')).toContain('text/event-stream');
+        const reader = streamResponse.body!.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        const readUntil = async (needle: string) => {
+            while (!buffer.includes(needle)) {
+                const chunk = await reader.read();
+                if (chunk.done) {
+                    break;
+                }
+                buffer += decoder.decode(chunk.value, { stream: true });
+            }
+        };
+        try {
+            await readUntil('event: connected');
+            const run = await request(`${base}/api/workflows/http-stream/run`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ context: {} })
+            });
+            expect(run.status).toBe(200);
+            expect(run.body.success).toBe(true);
+            await readUntil('event: execution');
+            expect(buffer).toContain('"workflowId":"http-stream"');
+            expect(buffer).toContain('"nodeId":"end_1"');
+            expect(buffer).toContain('"edgeStates"');
+        } finally {
+            controller.abort();
+            await reader.cancel().catch(() => undefined);
+            await request(`${base}/api/workflows/http-stream`, { method: 'DELETE' });
+        }
+    });
+
     it('exposes workflows CRUD through the framework HTTP router', async () => {
         const definition = {
             id: 'http-demo',

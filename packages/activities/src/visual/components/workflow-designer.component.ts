@@ -9,7 +9,7 @@ import { ActivityContext } from '../../activities/Activity';
 import { WorkflowNodeRegistry } from '../node-registry';
 import { VisualWorkflowService } from '../VisualWorkflowService';
 import { createBlankWorkflowDefinition, createDefaultWorkflowDefinition, WorkflowDesigner } from '../workflow-designer';
-import { VisualWorkflowDefinition, WorkflowToolbarModel } from '../types';
+import { VisualWorkflowDefinition, WorkflowExecutionSnapshot, WorkflowToolbarModel } from '../types';
 import { diffWorkflowDefinitions, WorkflowDiffResult } from '../workflow-diff';
 import { ToastService } from '@tsdi/components/ui/toast';
 import { WorkflowDesignerToasts } from './workflow-designer-toasts';
@@ -1490,6 +1490,16 @@ export class WorkflowDesignerComponent implements OnDestroy {
             self.libraryError = (error as Error).message;
         }
     };
+
+    /** Apply a server-pushed execution snapshot to any open tab for that document. */
+    applyExecutionSnapshot(snapshot: WorkflowExecutionSnapshot): boolean {
+        const self = (this.selfRef || this) as WorkflowDesignerComponent;
+        const tab = self.workflowTabs.find(item => item.designer.definition.id === snapshot?.workflowId);
+        if (!tab) {
+            return false;
+        }
+        return tab.designer.applyExecutionSnapshot(snapshot);
+    }
 
     readonly loadWorkflow = async (id: string): Promise<void> => {
         const self = (this.selfRef || this) as WorkflowDesignerComponent;

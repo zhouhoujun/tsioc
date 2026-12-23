@@ -2,7 +2,10 @@ import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '../i18n';
-import { WorkflowDebugItem, WorkflowExecutionLogEntry } from '../types';
+import { WorkflowDebugItem, WorkflowExecutionLogEntry, WorkflowFlowItem } from '../types';
+import { WorkflowNodeRegistry, WorkflowLocale } from '../node-registry';
+import { buildWorkflowFlowItems } from '../workflow-flow-view';
+import type { WorkflowDesigner } from '../workflow-designer';
 
 /**
  * Execution inspector panel. Shows either the retained log entries or the
@@ -19,17 +22,19 @@ import { WorkflowDebugItem, WorkflowExecutionLogEntry } from '../types';
                 [class]="tabClass('logs')" @click="setMode('logs')">{{logsLabel}}</button>
             <button type="button" class="workflow-run-log-tab" data-mode="messages"
                 [class]="tabClass('messages')" @click="setMode('messages')">{{messagesLabel}}</button>
+            <button type="button" class="workflow-run-log-tab" data-mode="flow"
+                [class]="tabClass('flow')" @click="setMode('flow')">{{flowLabel}}</button>
             <span class="workflow-status-spacer"></span>
             <button class="workflow-btn workflow-debug-clear" type="button"
-                v-if="mode === 'messages'" @click="clearState">{{clearStateLabel}}</button>
+                v-if="mode === 'messages' || mode === 'flow'" @click="clearState">{{clearStateLabel}}</button>
             <button class="workflow-btn" @click="close">{{closeLabel}}</button>
         </div>
         <div class="workflow-debug-search-row">
-            <select class="workflow-debug-filter" v-if="mode === 'messages'"
+            <select class="workflow-debug-filter" v-if="mode === 'messages' || mode === 'flow'"
                 data-filter="node" aria-label="{{nodeFilterLabel}}"
                 [value]="nodeFilter" @change="nodeFilterInput">
                 <option value="">{{allNodesLabel}}</option>
-                <option v-for="option in nodeOptions" [value]="option.id">{{option.name}}</option>
+                <option v-for="option in nodeOptionsForMode" [value]="option.id">{{option.name}}</option>
             </select>
             <select class="workflow-debug-filter" v-else
                 data-filter="level" aria-label="{{levelFilterLabel}}"
@@ -48,7 +53,7 @@ import { WorkflowDebugItem, WorkflowExecutionLogEntry } from '../types';
                 <span class="workflow-run-log-message">{{item.message}}</span>
             </div>
         </div>
-        <div class="workflow-run-log-body" role="region" tabindex="0" aria-label="{{title}}" v-else>
+        <div class="workflow-run-log-body" role="region" tabindex="0" aria-label="{{title}}" v-else-if="mode === 'messages'">
             <div class="workflow-debug-empty" v-if="!filteredDebugItems.length">{{noMessagesLabel}}</div>
             <div class="workflow-debug-item" v-for="item in filteredDebugItems"
                 data-node-id="{{item.nodeId}}">
@@ -66,21 +71,42 @@ import { WorkflowDebugItem, WorkflowExecutionLogEntry } from '../types';
                 </div>
             </div>
         </div>
+        <div class="workflow-run-log-body" role="region" tabindex="0" aria-label="{{title}}" v-else>
+            <div class="workflow-debug-empty" v-if="!filteredFlowItems.length">{{noFlowLabel}}</div>
+            <div class="workflow-flow-item" v-for="item in filteredFlowItems"
+                data-connection-id="{{item.connectionId}}"
+                data-source-node-id="{{item.sourceNodeId}}"
+                data-target-node-id="{{item.targetNodeId}}"
+                data-status="{{item.status}}">
+                <button type="button" class="workflow-flow-summary" @click="selectFlowItem(item)">
+                    <span class="workflow-flow-time">{{item.timeLabel}}</span>
+                    <span class="workflow-flow-route">{{item.sourceName}} → {{item.targetName}}</span>
+                    <span class="workflow-flow-preview" v-if="item.payloadPreview">{{item.payloadPreview}}</span>
+                    <span class="workflow-flow-topic" v-if="item.topic">{{item.topic}}</span>
+                    <span class="workflow-flow-status" [class]="flowStatusClass(item)">{{item.statusLabel}}</span>
+                    <span class="workflow-flow-count" v-if="item.count > 1">×{{item.count}}</span>
+                </button>
+                <pre class="workflow-flow-payload" v-if="isFlowExpanded(item.connectionId) && item.payloadText">{{item.payloadText}}</pre>
+            </div>
+        </div>
     </div>`
 })
 export class WorkflowRunLogComponent {
     @Attribute() items: WorkflowExecutionLogEntry[] = [];
     @Attribute() debugItems: WorkflowDebugItem[] = [];
+    @Attribute() designer?: WorkflowDesigner;
+    @Attribute() registry?: WorkflowNodeRegistry;
     @Attribute() visible = false;
     @Attribute() locale = 'zh-CN';
     @Attribute() closeAction = new EventEmitter<void>();
     @Attribute() clearStateAction = new EventEmitter<void>();
 
-    mode: 'logs' | 'messages' = 'logs';
+    mode: 'logs' | 'messages' | 'flow' = 'logs';
     search = '';
     nodeFilter = '';
     levelFilter = '';
     expanded: Record<string, boolean> = {};
+    flowExpanded: Record<string, boolean> = {};
 
     constructor(@Optional() private translator?: Translator) { }
 
@@ -107,6 +133,40 @@ export class WorkflowRunLogComponent {
 
     get messagesLabel(): string {
         return this.t('messages', 'Messages');
+    }
+
+    get flowLabel(): string {
+        return this.t('flow', 'Data flow');
+    }
+
+    get noFlowLabel(): string {
+        return this.t('noFlow', 'No data flow in this run.');
+    }
+
+    get flowItems(): WorkflowFlowItem[] {
+        if (!this.designer) {
+            return [];
+        }
+        const locale: WorkflowLocale = String(this.locale || '').toLowerCase().startsWith('zh') ? 'zh-CN' : 'en';
+        return buildWorkflowFlowItems(this.designer, this.registry, locale, this.translator);
+    }
+
+    get filteredFlowItems(): WorkflowFlowItem[] {
+        const query = String(this.search || '').trim().toLowerCase();
+        return (this.flowItems || []).filter(item => {
+            if (this.nodeFilter
+                && item.sourceNodeId !== this.nodeFilter
+                && item.targetNodeId !== this.nodeFilter) {
+                return false;
+            }
+            if (!query) {
+                return true;
+            }
+            return [
+                item.sourceName, item.targetName, item.sourceTypeLabel, item.targetTypeLabel,
+                item.statusLabel, item.topic, item.payloadPreview, item.payloadText
+            ].some(value => String(value || '').toLowerCase().includes(query));
+        });
     }
 
     get searchPlaceholder(): string {
@@ -158,6 +218,20 @@ export class WorkflowRunLogComponent {
         return (this.debugItems || [])
             .filter(item => item?.nodeId && !seen.has(item.nodeId) && (seen.add(item.nodeId), true))
             .map(item => ({ id: item.nodeId, name: item.name || item.nodeId }))
+            .sort((left, right) => left.name.localeCompare(right.name));
+    }
+
+    get nodeOptionsForMode(): Array<{ id: string; name: string }> {
+        if (this.mode !== 'flow') {
+            return this.nodeOptions;
+        }
+        const nodes = new Map<string, string>();
+        (this.flowItems || []).forEach(item => {
+            nodes.set(item.sourceNodeId, item.sourceName || item.sourceNodeId);
+            nodes.set(item.targetNodeId, item.targetName || item.targetNodeId);
+        });
+        return Array.from(nodes.entries())
+            .map(([id, name]) => ({ id, name }))
             .sort((left, right) => left.name.localeCompare(right.name));
     }
 
@@ -237,7 +311,27 @@ export class WorkflowRunLogComponent {
     }
 
     setMode(mode: string): void {
-        this.mode = mode === 'messages' ? 'messages' : 'logs';
+        this.mode = mode === 'messages' ? 'messages' : mode === 'flow' ? 'flow' : 'logs';
+        this.nodeFilter = '';
+    }
+
+    flowStatusClass(item: WorkflowFlowItem): Record<string, boolean> {
+        return {
+            'workflow-flow-status': true,
+            [`is-${item.status}`]: true
+        };
+    }
+
+    isFlowExpanded(connectionId: string): boolean {
+        return this.flowExpanded[connectionId] === true;
+    }
+
+    selectFlowItem(item: WorkflowFlowItem): void {
+        this.designer?.selectConnection?.(item.connectionId);
+        this.flowExpanded = {
+            ...this.flowExpanded,
+            [item.connectionId]: !this.flowExpanded[item.connectionId]
+        };
     }
 
     searchInput(event: any): void {

@@ -1,6 +1,7 @@
 export * from './WorkflowHttpServer';
 export * from './SqliteWorkflowDefinitionStore';
 export * from './WorkflowExecutionStore';
+export * from './WorkflowExecutionHub';
 export * from './WorkflowVersionStore';
 export * from './WorkflowInboundRunner';
 export * from './WorkflowScheduleManager';

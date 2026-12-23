@@ -1449,6 +1449,23 @@ export class WorkflowDesigner {
         return true;
     }
 
+    /**
+     * Apply a live/server execution snapshot to the matching open document.
+     * Used by hosts that observe scheduled, webhook or API runs over SSE.
+     */
+    applyExecutionSnapshot(snapshot: WorkflowExecutionSnapshot): boolean {
+        if (!snapshot || snapshot.workflowId !== this.definition.id) {
+            return false;
+        }
+        this.execution = snapshot;
+        this.activeExecutionId = snapshot.executionId;
+        this.running = snapshot.status === 'running';
+        if (snapshot.status !== 'running' && snapshot.executionId) {
+            this.recordExecution(snapshot);
+        }
+        return true;
+    }
+
     /** Replace the run history, for example with snapshots loaded from a host. */
     setExecutionHistory(snapshots: WorkflowExecutionSnapshot[]): void {
         this.executionHistory = (snapshots || []).filter(item => !!item?.executionId).slice(0, 20);

@@ -86,6 +86,7 @@ import { EMPTY_LOGS, emptyStatusModel, emptyToolbarModel, sameModelKey } from '.
                 <workflow-run-history v-if="showRunHistory" :items="runHistory" :locale="locale"
                     @selectAction="selectRun" @clearAction="clearRunHistory"></workflow-run-history>
                 <workflow-run-log v-if="showRunLogs" :items="runLogs" :debugItems="debugItems"
+                    :designer="designer" :registry="registry"
                     :visible="showLogs" :locale="locale" @closeAction="closeLogs"
                     @clearStateAction="clearRuntimeState"></workflow-run-log>
             </workspace-bottom>

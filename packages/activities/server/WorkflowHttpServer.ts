@@ -49,6 +49,7 @@ import {
     validateVisualWorkflowDraft
 } from '../src/visual';
 import { toWorkflowExecutionSnapshot, VisualWorkflowService } from '../src/visual/VisualWorkflowService';
+import { WorkflowExecutionHub } from './WorkflowExecutionHub';
 import { WorkflowScheduleManager, workflowHasInboundTriggers, workflowHasScheduleTrigger } from './WorkflowScheduleManager';
 import { WorkflowModule } from '../src/workflow.module';
 import { WorkflowPluginCatalog } from '../src/plugins/catalog';
@@ -857,8 +858,27 @@ export class WorkflowHttpController {
 export class WorkflowExecutionController {
     constructor(
         private execution: VisualWorkflowService,
-        @Inject(WORKFLOW_EXECUTION_STORE) private history: WorkflowExecutionStore
+        @Inject(WORKFLOW_EXECUTION_STORE) private history: WorkflowExecutionStore,
+        private live: WorkflowExecutionHub
     ) { }
+
+    /** Server-Sent Events stream of live execution snapshots (no polling). */
+    @Get('/stream')
+    stream(
+        @RequestParam('workflowId', { nullable: true }) workflowId: string | undefined,
+        adapter: StatusMessageAdapter
+    ) {
+        adapter.setHeader('content-type', 'text/event-stream; charset=utf-8');
+        adapter.setHeader('cache-control', 'no-cache');
+        adapter.setHeader('connection', 'keep-alive');
+        adapter.setHeader('x-accel-buffering', 'no');
+        const opened = this.live.open(
+            ((adapter as any).request?.headers) || {},
+            workflowId || undefined
+        );
+        (adapter as any).response?.on?.('close', opened.close);
+        return opened.stream;
+    }
 
     @Get('/')
     async list(
@@ -1284,6 +1304,7 @@ export function createWorkflowHttpModule(options: WorkflowHttpServerOptions = {}
             { provide: WORKFLOW_VERSION_STORE, useValue: versionStore },
             ...(options.providers || []),
             WorkflowPluginCatalog,
+            WorkflowExecutionHub,
             WorkflowScheduleManager,
             WorkflowMqttTransport,
             WorkflowNetTransport,

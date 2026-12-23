@@ -979,9 +979,37 @@ export interface WorkflowCanvasEdgeView {
     d: string;
     status: EdgeExecutionStatus;
     selected: boolean;
+    /** Number of messages that crossed this wire in the current run. */
+    count?: number;
+    /** Compact payload preview painted along the wire. */
+    flowLabel?: string;
+    /** Full source → target payload tooltip for the wire badge. */
+    flowTitle?: string;
+    /** Animated message-flow overlay for the wire. */
+    flowAttrs?: Record<string, string>;
+    flowLabelAttrs?: Record<string, string>;
     attrs: Record<string, string>;
     hitAttrs: Record<string, string>;
     labelAttrs: Record<string, string>;
+}
+
+/** One traversed/skipped wire in the Node-RED style data flow panel. */
+export interface WorkflowFlowItem {
+    connectionId: string;
+    sourceNodeId: string;
+    targetNodeId: string;
+    sourceName: string;
+    targetName: string;
+    sourceTypeLabel: string;
+    targetTypeLabel: string;
+    status: EdgeExecutionStatus;
+    statusLabel: string;
+    count: number;
+    topic: string;
+    payloadText: string;
+    payloadPreview: string;
+    timeLabel: string;
+    timestamp: number;
 }
 
 /**

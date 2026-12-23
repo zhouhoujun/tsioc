@@ -42,6 +42,12 @@ const BASE_WORKFLOW_TRANSLATIONS: Record<string, TranslationBundle> = {
                     success: 'Done',
                     skipped: 'Skipped'
                 },
+                flow: {
+                    idle: 'Idle',
+                    active: 'Flowing',
+                    traversed: 'Passed',
+                    skipped: 'Skipped'
+                },
                 nodeStatus: {
                     route: 'Route {route}',
                     routes: 'Routes {routes}',
@@ -262,6 +268,8 @@ const BASE_WORKFLOW_TRANSLATIONS: Record<string, TranslationBundle> = {
                     removeItem: 'Remove',
                     logTitle: 'Execution log',
                     messages: 'Messages',
+                    flow: 'Data flow',
+                    noFlow: 'No data flow in this run.',
                     runtimeState: 'Runtime state',
                     clearRuntimeState: 'Clear state',
                     debugSearch: 'Filter messages',
@@ -572,6 +580,12 @@ const BASE_WORKFLOW_TRANSLATIONS: Record<string, TranslationBundle> = {
                     success: '成功',
                     skipped: '跳过'
                 },
+                flow: {
+                    idle: '空闲',
+                    active: '传输中',
+                    traversed: '已通过',
+                    skipped: '已跳过'
+                },
                 nodeStatus: {
                     route: '路由 {route}',
                     routes: '路由 {routes}',
@@ -792,6 +806,8 @@ const BASE_WORKFLOW_TRANSLATIONS: Record<string, TranslationBundle> = {
                     removeItem: '删除',
                     logTitle: '执行日志',
                     messages: '消息',
+                    flow: '数据流',
+                    noFlow: '本次运行没有数据流。',
                     runtimeState: '运行时状态',
                     clearRuntimeState: '清除状态',
                     debugSearch: '过滤消息',

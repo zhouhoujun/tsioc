@@ -105,6 +105,11 @@ const EMPTY_CANVAS: WorkflowCanvasModel = {
                     <marker id="wf-arrow-skipped" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" class="workflow-arrow-skipped"/></marker>
                 </defs>
                 <path v-for="edge in model.edges" v-bind="edge.attrs"></path>
+                <path v-for="edge in model.edges" v-if="edge.flowAttrs" v-bind="edge.flowAttrs"></path>
+                <g v-for="edge in model.edges" v-if="edge.flowLabel">
+                    <title>{{edge.flowTitle}}</title>
+                    <text v-bind="edge.flowLabelAttrs">{{edge.flowLabel}}</text>
+                </g>
                 <path v-for="edge in model.edges" v-bind="edge.hitAttrs"
                       @mousedown="edgeDown($event)"
                       @click="edgeClick($event, edge)"

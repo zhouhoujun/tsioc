@@ -687,7 +687,14 @@ Features:
   store implements `listExecutions` (for example `HttpWorkflowDefinitionStore`),
   opening a saved workflow also loads its persisted runs from the server,
 - execution panel with per-node start/end log entries plus a searchable
-  **Messages** tab that expands each node's structured output and errors,
+  **Messages** tab that expands each node's structured output and errors and a
+  **Data flow** tab listing each traversed/skipped wire with source → target,
+  message payload preview/topic, count and time; selecting an entry selects its
+  wire on the canvas,
+- Node-RED-style live data flow on the canvas: traversed/active wires animate
+  moving message dots and paint a compact payload badge (with the full payload
+  in the hover title); the bottom panel and wire badges update from live
+  execution snapshots,
 - workflow library: save, save-as-copy, open and delete definitions through
   `WorkflowDefinitionStore` (localStorage in browsers, in-memory in Node/TUI,
   HTTP/microservice via `HttpWorkflowDefinitionStore`),
@@ -710,7 +717,10 @@ Features:
 - `error` ports route failures into recovery branches instead of aborting,
 - reusable `WorkflowRetryInterceptor` / `WorkflowTimeoutInterceptor` core
   interceptors,
-- live execution path: node and edge states are painted from execution events,
+- live execution path: node and edge states are painted from execution events;
+  server-side runs (manual `/run`, webhooks, schedules and deployed inbound
+  listeners) also broadcast snapshots through SSE `GET /api/executions/stream`
+  so hosts such as `workflow-admin` can visualize them without polling,
 - node status lines: an activity may return `status: { text, level, key?, params? }`
   (the Node-RED `node.status()` equivalent). The value is snapshotted with the
   run, so replay shows the same line; `switch`/`router` report `Route 1` or
@@ -1151,10 +1161,16 @@ for the active workflow when the store exposes `listAudit`.
 The same server exposes execution inspection and cancellation:
 
 ```text
-GET  /api/executions[?workflowId=...]   # recent snapshots, newest first
-GET  /api/executions/:executionId       # one snapshot
+GET  /api/executions[?workflowId=...]     # recent snapshots, newest first
+GET  /api/executions/stream               # SSE live execution snapshots
+GET  /api/executions/:executionId         # one snapshot
 POST /api/executions/:executionId/cancel
 ```
+
+`GET /api/executions/stream` (optional `?workflowId=...`) is a Server-Sent
+Events stream (`event: execution`) carrying each live snapshot frame; it
+replays the latest snapshot per recent execution on connect and honors
+`Last-Event-ID` on reconnect. No polling is required.
 
 Snapshots use the same serializable shape the designer replays, so external
 dashboards can render node/edge state without loading the workflow definition.

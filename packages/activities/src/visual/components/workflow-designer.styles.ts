@@ -5,6 +5,7 @@ import { WORKFLOW_DESIGNER_PANELS_CSS } from './workflow-designer.styles.panels'
 import { WORKFLOW_DESIGNER_CANVAS_CSS } from './workflow-designer.styles.canvas';
 import { WORKFLOW_DESIGNER_INSPECTOR_CSS } from './workflow-designer.styles.inspector';
 import { WORKFLOW_DESIGNER_STATUS_CSS } from './workflow-designer.styles.status';
+import { WORKFLOW_DESIGNER_FLOW_CSS } from './workflow-designer.styles.flow';
 import { WORKFLOW_DESIGNER_THEME_CSS } from './workflow-designer.styles.theme';
 import { WORKFLOW_DESIGNER_INTERACTION_CSS } from './workflow-designer.styles.interaction';
 import { WORKFLOW_DESIGNER_NODE_EDITOR_CSS, WORKFLOW_DESIGNER_ENV_CSS } from './workflow-designer.styles.node-editor';
@@ -22,6 +23,7 @@ export const WORKFLOW_DESIGNER_CSS = [
     WORKFLOW_DESIGNER_CANVAS_CSS,
     WORKFLOW_DESIGNER_INSPECTOR_CSS,
     WORKFLOW_DESIGNER_STATUS_CSS,
+    WORKFLOW_DESIGNER_FLOW_CSS,
     WORKFLOW_DESIGNER_THEME_CSS,
     WORKFLOW_DESIGNER_INTERACTION_CSS,
     WORKFLOW_DESIGNER_NODE_EDITOR_CSS,

@@ -741,6 +741,73 @@ describe('Workflow Designer UI', () => {
         expect(root.querySelector('.workflow-statusbar').textContent).toContain('已完成');
     });
 
+    it('visualizes live wire data flow and lists per-wire messages', async () => {
+        const result = await ref.instance.designer.run({ context: { approved: true } });
+        expect(result.success).toBe(true);
+        await flush();
+
+        // Wires carry an animated flow overlay and a compact payload badge.
+        expect(root.querySelectorAll('.workflow-edge-flow[data-status="traversed"]').length)
+            .toBeGreaterThanOrEqual(4);
+        const label = root.querySelector('.workflow-edge-flow-label') as any;
+        expect(label).toBeTruthy();
+        expect(label.textContent.length).toBeGreaterThan(0);
+        const flowEdge = root.querySelector('.workflow-edge-flow[data-status="traversed"]') as any;
+        expect(flowEdge.getAttribute('data-edge-id')).toBeTruthy();
+        expect(flowEdge.getAttribute('d')).toContain('M');
+        // Stylesheet ships the moving-dash animation for active/traversed wires.
+        const css = doc.getElementById('tsdi-workflow-designer-styles').textContent;
+        expect(css).toContain('@keyframes workflow-edge-flow-move');
+        expect(css).toMatch(/\.workflow-edge-flow\[data-status="traversed"\][\s\S]*animation:\s*workflow-edge-flow-move/);
+
+        ref.instance.toolbarAction('toggle-logs');
+        await flush();
+        (root.querySelector('.workflow-run-log-tab[data-mode="flow"]') as any).click();
+        await flush();
+        const items = Array.from(root.querySelectorAll('.workflow-flow-item')) as any[];
+        expect(items.length).toBeGreaterThanOrEqual(5);
+        expect(items.some(item => item.getAttribute('data-status') === 'traversed')).toBe(true);
+        expect(items.some(item => item.getAttribute('data-status') === 'skipped')).toBe(true);
+        const first = items.find(item => item.getAttribute('data-status') === 'traversed')!;
+        const connectionId = first.getAttribute('data-connection-id');
+        const summary = first.querySelector('.workflow-flow-summary') as any;
+        expect(summary.textContent).toContain('→');
+        expect(first.querySelector('.workflow-flow-status').textContent).toContain('已通过');
+        summary.click();
+        await flush();
+        expect(ref.instance.designer.selection.connectionId).toBe(connectionId);
+        expect(first.querySelector('.workflow-flow-payload')).toBeTruthy();
+
+        // Filtering works by payload/route text and by node.
+        const search = root.querySelector('.workflow-debug-search') as any;
+        search.value = '读取输入';
+        search.dispatchEvent(new (doc.defaultView as any).Event('input', { bubbles: true }));
+        await flush();
+        const filteredItems = Array.from(root.querySelectorAll('.workflow-flow-item')) as any[];
+        expect(filteredItems.length).toBeGreaterThan(0);
+        expect(filteredItems.every(item => item.textContent.includes('读取输入'))).toBe(true);
+    });
+
+    it('applies server-pushed execution snapshots to the open document', async () => {
+        const result = await ref.instance.designer.run({ context: { approved: true } });
+        expect(result.success).toBe(true);
+        const live = JSON.parse(JSON.stringify(result.data?.executionState));
+        live.executionId = 'server_exec_live';
+        live.nodeStates.task_1.status = 'running';
+        live.edgeStates.conn_1 = { connectionId: 'conn_1', status: 'active', count: 1, traversedAt: Date.now() };
+        ref.instance.designer.execution = undefined;
+        await flush();
+
+        expect(ref.instance.applyExecutionSnapshot(live)).toBe(true);
+        await flush();
+        expect(root.querySelector('.workflow-node[data-node-id="task_1"]').getAttribute('data-status')).toBe('running');
+        expect(root.querySelector('.workflow-edge[data-edge-id="conn_1"]').getAttribute('data-status')).toBe('active');
+        expect(root.querySelector('.workflow-edge-flow[data-edge-id="conn_1"]').getAttribute('data-status')).toBe('active');
+        expect(ref.instance.designer.executionHistory.some(item => item.executionId === 'server_exec_live')).toBe(true);
+        // Snapshots for another workflow are ignored.
+        expect(ref.instance.applyExecutionSnapshot({ ...live, workflowId: 'other-flow' })).toBe(false);
+    });
+
     it('switches visible themes from the menu selection API', async () => {
         const designer = root.matches?.('.workflow-designer') ? root : root.querySelector('.workflow-designer');
         expect(designer.getAttribute('data-theme')).toBe('light');

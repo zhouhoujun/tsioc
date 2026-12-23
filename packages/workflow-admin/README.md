@@ -58,7 +58,7 @@ Pipeline:
    the build gates two payloads (`DESIGNER_JS_BUDGET` / `DESIGNER_GZIP_BUDGET`
    for the shell, `DESIGNER_ROUTE_JS_BUDGET` / `DESIGNER_ROUTE_GZIP_BUDGET` for
    the designer route) and prints the route composition by owner. The current
-   build is about 364 KiB shell (107 KiB gzip) plus 1486 KiB route (293 KiB
+   build is about 393 KiB shell (116 KiB gzip) plus 1481 KiB route (285 KiB
    gzip); login and the Plugins/Sessions/Audit pages never load the designer
    route. The route also carries the CSP-safe precompiled expressions and
    template IR for shared template constants (for example the dynamic form),
@@ -70,16 +70,39 @@ Use `SOURCE_MAP=1 npm run build` for linked source maps, or
 
 ## Run
 
+No deployment step is required for local use: `npm start` runs the browser
+bundle build and then starts the standalone HTTP server on `127.0.0.1:8765`.
+`npm run serve -- <port>` skips the build and serves the already-built assets
+(so run `npm run build` once first when serving fresh source). Serving this
+process is all that is needed to open `http://127.0.0.1:8765/`; publishing or
+creating a hosted deployment is only for server-side entry points (webhooks,
+schedules and inbound listeners).
+
 ```bash
 cd packages/workflow-admin
 npm start
-# custom port:
+# custom port without rebuilding:
 npm run serve -- 8765
 # open http://127.0.0.1:8765/
 
 # persistent SQLite database and preinstalled protocol plugins
 WORKFLOW_DB_FILE=/var/lib/tsdi/workflows.db WORKFLOW_PLUGINS=mqtt,redis npm start
 ```
+
+### Data flow visualization
+
+The designer paints Node-RED-style live execution state: node status dots/lines,
+wire status colors with animated message dots and compact payload badges, and
+the bottom **Data flow** tab listing every traversed/skipped wire (source →
+target, payload preview, topic, count, time). Clicking a flow row selects that
+wire on the canvas.
+
+Manual **Run** executes the draft in the browser designer. Server-side runs
+(API/webhook runs, schedules and deployed inbound workflows) are pushed over
+Server-Sent Events at `GET /api/executions/stream`; the admin shell subscribes to
+that stream and applies snapshots to matching open tabs, so deployed flows show
+live progress without polling. Use **Deployments** in the menu to start/stop
+hosted schedules/listeners.
 
 ## Authentication
 

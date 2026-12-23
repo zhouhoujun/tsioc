@@ -254,6 +254,13 @@ export class VisualWorkflowService {
     private readonly pathInterceptor = new VisualExecutionPathInterceptor();
     private readonly policyInterceptor = new WorkflowNodePolicyInterceptor();
     private readonly interceptors: InterceptorLike<VisualNodeExecutionInput, any>[] = [];
+    private readonly executionEventListeners = new Set<(event: WorkflowExecutionEvent) => void>();
+
+    /** Observe every execution (local, hook, scheduled or deployed) as it runs. */
+    onExecutionEvent(listener: (event: WorkflowExecutionEvent) => void): () => void {
+        this.executionEventListeners.add(listener);
+        return () => this.executionEventListeners.delete(listener);
+    }
 
     constructor(
         private injector: Injector,
@@ -1815,6 +1822,13 @@ export class VisualWorkflowService {
                 // A visual listener must never break workflow execution.
             }
         }
+        this.executionEventListeners.forEach(listener => {
+            try {
+                listener(event);
+            } catch {
+                // Observers must never break workflow execution.
+            }
+        });
     }
 
     private logLevelFor(

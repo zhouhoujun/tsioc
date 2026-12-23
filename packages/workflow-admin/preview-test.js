@@ -524,6 +524,26 @@ function startDesignerServer(port) {
             !document.querySelector('.workspace-layout-bottom')?.hasAttribute('hidden')
         );
 
+        // Node-RED style wire data flow: animated overlay, payload badge and
+        // the bottom Data flow tab listing traversed/skipped wires.
+        const wireFlow = await page.evaluate(() => ({
+            animated: document.querySelectorAll('.workflow-edge-flow[data-status="traversed"]').length,
+            labels: document.querySelectorAll('.workflow-edge-flow-label').length
+        }));
+        await page.locator('.workflow-run-log-tab[data-mode="flow"]').click();
+        await page.waitForSelector('.workflow-flow-item', { timeout: 5000 });
+        const flowPanel = await page.evaluate(() => ({
+            items: document.querySelectorAll('.workflow-flow-item').length,
+            traversed: document.querySelectorAll('.workflow-flow-item[data-status="traversed"]').length,
+            skipped: document.querySelectorAll('.workflow-flow-item[data-status="skipped"]').length,
+            hasPayload: !!document.querySelector('.workflow-flow-preview')?.textContent?.trim()
+        }));
+        await page.locator('.workflow-flow-item .workflow-flow-summary').first().click();
+        await page.waitForTimeout(120);
+        const flowSelected = await page.evaluate(() =>
+            !!document.querySelector('.workflow-edge.is-selected')
+        );
+
         const after = await page.evaluate(() => ({
             completed: document.querySelector('.workflow-statusbar')?.textContent,
             traversed: document.querySelectorAll('.workflow-edge[data-status="traversed"]').length,
@@ -532,7 +552,8 @@ function startDesignerServer(port) {
             statusbar: document.querySelector('.workflow-statusbar')?.textContent?.replace(/\s+/g, ' ').trim()
         }));
 
-        // Seed a server-side run so the metrics trend has real buckets.
+        // Seed a server-side run so the metrics trend has real buckets. The
+        // admin's SSE subscription must apply that live snapshot to the tab.
         const seededRun = await fetch(`${base}/api/workflows/${apiList[0].id}/run`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
@@ -542,6 +563,11 @@ function startDesignerServer(port) {
         if (!seededRun.ok) {
             errors.push(`server run for metrics failed: ${seededRun.status}`);
         }
+        const liveServerUpdate = await page.waitForFunction(
+            previous => document.querySelectorAll('.workflow-run-chip').length > previous,
+            after.history,
+            { timeout: 5000 }
+        ).then(() => true).catch(() => false);
 
         // Metrics render a windowed trend and refetch when the window changes.
         await page.locator('.workflow-management-menu .menu-bar-trigger').click();
@@ -832,7 +858,7 @@ function startDesignerServer(port) {
 
         await browser.close();
 
-        const result = { before, axeViolations, bottomExpanded, partialClean, enterNewline, tabAccepts, initialJsBytes, menuItemClick, paletteDrop, inspectorTheme, lazyEditorChunk, hintEnv, hintAction, lintStatus, lintMarker, lintLine, lintInvalid, lintCleared, jsHighlighted, cmSearch, semanticUndefined, semanticUnused, semanticConstant, jsonValidDefault, jsonValid, jsonHighlighted, jsonDuplicate, jsonInvalid, shortcutsOpened, shortcutsClosed, autosaveName, autosaveCode, autosaveState, wheelZoom, wheelPan, menuOpen, menuEntries, menuClosed, paletteFiltered, paletteRestored, deleteDisabledBefore, deleteEnabledAfter, localePreserved, credentialDialog, credentialSaved, credentialRowsAfterRemove, credentialClosed, metricsTrend, metricsWindowSwitch, metricsClosed, findOpened, findFiltered, findSelected, fitVisible, optionCount, compareHidden, compareVisible, compareHiddenAgain, actionPlaceholder, groupTitles, retrySet, retryReset, codeEditor, codeText: String(codeText || '').trim().slice(0, 40), codeApplied, formInvalid, formValid, resized, collapsed, restored, connection, edgeSelected, themeMenuItems, checkedTheme, solarizedTheme, lightThemeRestored, inlineThemeToggle, darkTheme, contextMenuTheme, layoutTheme, themeStored, themeAfterReload, pluginInstall, pluginNodeVisible, notFoundPage, notFoundCode, featurePages, tabCount, tabState, restoredTabCount, restoredTabLabel, newTabCount, newTabNodeCount, newTabEmptyHint, newTabState, closedTabCount, inspectorRendered, after, logs, libraryRows, apiWorkflows: apiList.length, errors };
+        const result = { before, axeViolations, bottomExpanded, partialClean, enterNewline, tabAccepts, initialJsBytes, menuItemClick, paletteDrop, inspectorTheme, lazyEditorChunk, hintEnv, hintAction, lintStatus, lintMarker, lintLine, lintInvalid, lintCleared, jsHighlighted, cmSearch, semanticUndefined, semanticUnused, semanticConstant, jsonValidDefault, jsonValid, jsonHighlighted, jsonDuplicate, jsonInvalid, shortcutsOpened, shortcutsClosed, autosaveName, autosaveCode, autosaveState, wheelZoom, wheelPan, menuOpen, menuEntries, menuClosed, paletteFiltered, paletteRestored, deleteDisabledBefore, deleteEnabledAfter, localePreserved, credentialDialog, credentialSaved, credentialRowsAfterRemove, credentialClosed, metricsTrend, metricsWindowSwitch, metricsClosed, findOpened, findFiltered, findSelected, fitVisible, optionCount, compareHidden, compareVisible, compareHiddenAgain, actionPlaceholder, groupTitles, retrySet, retryReset, codeEditor, codeText: String(codeText || '').trim().slice(0, 40), codeApplied, formInvalid, formValid, resized, collapsed, restored, connection, edgeSelected, themeMenuItems, checkedTheme, solarizedTheme, lightThemeRestored, inlineThemeToggle, darkTheme, contextMenuTheme, layoutTheme, themeStored, themeAfterReload, pluginInstall, pluginNodeVisible, notFoundPage, notFoundCode, featurePages, tabCount, tabState, restoredTabCount, restoredTabLabel, newTabCount, newTabNodeCount, newTabEmptyHint, newTabState, closedTabCount, inspectorRendered, wireFlow, flowPanel, flowSelected, liveServerUpdate, after, logs, libraryRows, apiWorkflows: apiList.length, errors };
         console.log(JSON.stringify(result, null, 2));
         const seriousAxe = (axeViolations || []).filter(item => item.impact === 'serious' || item.impact === 'critical');
         if (errors.length || seriousAxe.length || initialJsBytes > INITIAL_JS_BUDGET || !lazyEditorChunk || !hintEnv || !hintAction || !lintInvalid || lintMarker < 1 || lintLine < 1 || !lintCleared || !jsHighlighted || !cmSearch || !semanticUndefined || !semanticUnused || !semanticConstant || !jsonValidDefault || !jsonValid || !jsonHighlighted || !jsonDuplicate || !jsonInvalid || !shortcutsOpened || !shortcutsClosed
@@ -854,6 +880,9 @@ function startDesignerServer(port) {
             || actionPlaceholder !== 'actions.fetch' || !groupTitles.includes('Reliability')
             || !retrySet || !retryReset
             || !codeEditor || !codeApplied || !formInvalid || !formValid || !resized || !collapsed || !restored
+            || wireFlow.animated < 1 || wireFlow.labels < 1
+            || flowPanel.items < 4 || flowPanel.traversed < 3 || flowPanel.skipped < 1 || !flowPanel.hasPayload || !flowSelected
+            || !liveServerUpdate
             || connection.connections !== 7 || !edgeSelected
             || inlineThemeToggle !== 0
             || themeMenuItems !== 4 || !checkedTheme.includes('Solarized')
