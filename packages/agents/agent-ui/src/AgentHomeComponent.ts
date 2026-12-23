@@ -1,4 +1,5 @@
-import { Attribute, Component, OnInit } from '@tsdi/components';
+import { Attribute, Component, NoReactive, OnInit } from '@tsdi/components';
+import { isObservable, tap, type Observable } from 'rxjs';
 import { AgentWorkbenchComponent, type AgentWorkbenchGroupView, type AgentWorkbenchProjectView } from './AgentWorkbenchComponent';
 import { ContextMenuComponent, type ContextMenuItem } from '@tsdi/components/ui/context-menu';
 import { KbdComponent } from '@tsdi/components/ui/kbd';
@@ -6,7 +7,7 @@ import { DialogComponent } from '@tsdi/components/ui/dialog';
 import { AgentDirectoryPickerComponent } from './AgentDirectoryPickerComponent';
 import type { AgentConsoleProjectMetadata } from './AgentConsoleProjectMetadata';
 import { agentWorkbenchProjectWorkspace, agentWorkbenchProjectWorkspaces, filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects, summarizeAgentWorkbenchSessions, type AgentWorkbenchSessionGroup } from './AgentWorkbenchSessionProjection';
-import type { AgentHomeAdapter, AgentHomeProjectGitDetail, AgentHomeSession } from './AgentHomeAdapter';
+import type { AgentHomeAdapter, AgentHomeApprovalSummary, AgentHomeProjectGitDetail, AgentHomeSession, AgentHomeViewData } from './AgentHomeAdapter';
 
 type HomeSession = AgentHomeSession;
 
@@ -20,6 +21,13 @@ const HOME_TEXT: Record<string, string> = {
     helpSearch: 'Search all', helpCommands: 'Commands', helpMentions: 'Mentions', helpSend: 'Send', helpInterrupt: 'Interrupt',
     helpWorkbench: 'Home workbench', projectSettings: 'Project settings', lessThanMinute: '<1m', minutesAgo: '{count}m',
     hoursAgo: '{count}h', daysAgo: '{count}d'
+};
+
+const EMPTY_HOME_DATA: AgentHomeViewData = {
+    sessions: [],
+    approvals: { count: 0, sessionCounts: {} },
+    metadata: {},
+    details: {}
 };
 
 function projectLabel(projectId: string): string {
@@ -91,15 +99,12 @@ function projectLabel(projectId: string): string {
     `
 })
 export class AgentHomeComponent implements OnInit {
-    sessions: HomeSession[] = [];
+    homeData: AgentHomeViewData | Observable<AgentHomeViewData> = EMPTY_HOME_DATA;
+    @NoReactive() private latestHomeData: AgentHomeViewData = EMPTY_HOME_DATA;
     selectedProject = '';
     query = '';
     error = '';
     loading = false;
-    approvalCount = 0;
-    approvalSessionCounts: Record<string, number> = {};
-    projectMetadata: Record<string, AgentConsoleProjectMetadata> = {};
-    projectDetails: Record<string, AgentHomeProjectGitDetail> = {};
     helpOpen = false;
     manageOpen = false;
     addProjectOpen = false;
@@ -122,6 +127,17 @@ export class AgentHomeComponent implements OnInit {
     @Attribute() adapter!: AgentHomeAdapter;
 
     private busy = false;
+
+    private get currentHomeData(): AgentHomeViewData {
+        const value: any = this.homeData;
+        return value && !isObservable(value) ? value : (this.latestHomeData || EMPTY_HOME_DATA);
+    }
+
+    get sessions(): HomeSession[] { return this.currentHomeData.sessions || []; }
+    get approvalCount(): number { return Number(this.currentHomeData.approvals?.count) || 0; }
+    get approvalSessionCounts(): Record<string, number> { return this.currentHomeData.approvals?.sessionCounts || {}; }
+    get projectMetadata(): Record<string, AgentConsoleProjectMetadata> { return this.currentHomeData.metadata || {}; }
+    get projectDetails(): Record<string, AgentHomeProjectGitDetail> { return this.currentHomeData.details || {}; }
 
     text(key: string, params?: Record<string, unknown>): string {
         let value = this.labels[key] || HOME_TEXT[key] || key;
@@ -150,11 +166,41 @@ export class AgentHomeComponent implements OnInit {
     }
 
     async onInit(): Promise<void> {
+        if (typeof this.adapter?.observeHome === 'function') {
+            this.bindObservableHome();
+            return;
+        }
         await this.load();
     }
 
     async reload(): Promise<void> {
+        if (typeof this.adapter?.observeHome === 'function') {
+            this.bindObservableHome();
+            return;
+        }
         await this.load();
+    }
+
+    private bindObservableHome(): void {
+        const source = this.adapter.observeHome!();
+        this.loading = true;
+        this.error = '';
+        this.homeData = source.pipe(tap({
+            next: data => {
+                this.latestHomeData = {
+                    sessions: data?.sessions || [],
+                    approvals: data?.approvals || { count: 0, sessionCounts: {} },
+                    metadata: data?.metadata || {},
+                    details: data?.details || {}
+                };
+                this.loading = false;
+                this.error = '';
+            },
+            error: error => {
+                this.error = error instanceof Error ? error.message : String(error);
+                this.loading = false;
+            }
+        }));
     }
 
     get projects(): AgentWorkbenchProjectView[] {
@@ -242,12 +288,16 @@ export class AgentHomeComponent implements OnInit {
         try {
             const [sessions, approvals] = await Promise.all([
                 this.adapter.listSessions(),
-                this.adapter.pendingApprovals().catch(() => ({ count: 0, sessionCounts: {} }))
+                this.adapter.pendingApprovals().catch(() => ({ count: 0, sessionCounts: {} })) as Promise<AgentHomeApprovalSummary>
             ]);
-            await this.loadProjectMetadata(sessions);
-            this.sessions = sessions;
-            this.approvalSessionCounts = approvals?.sessionCounts || {};
-            this.approvalCount = Number(approvals?.count) || 0;
+            const overview = await this.adapter.loadProjectOverview(sessions).catch(() => ({ metadata: {}, details: {} }));
+            this.latestHomeData = {
+                sessions,
+                approvals: approvals || { count: 0, sessionCounts: {} },
+                metadata: overview?.metadata || {},
+                details: overview?.details || {}
+            };
+            this.homeData = this.latestHomeData;
         } catch (error) {
             this.error = error instanceof Error ? error.message : String(error);
         } finally {
@@ -255,13 +305,7 @@ export class AgentHomeComponent implements OnInit {
         }
     }
 
-    protected async loadProjectMetadata(sessions: readonly AgentHomeSession[]): Promise<void> {
-        const overview = await this.adapter.loadProjectOverview(sessions).catch(() => ({ metadata: {}, details: {} }));
-        this.projectMetadata = overview?.metadata || {};
-        this.projectDetails = overview?.details || {};
-    }
-
-    retryLoad(): void { void this.load(); }
+    retryLoad(): void { void this.reload(); }
     toggleHelp(): void { this.helpOpen = !this.helpOpen; }
     toggleAddProject(): void {
         this.addProjectOpen = !this.addProjectOpen;
@@ -303,7 +347,7 @@ export class AgentHomeComponent implements OnInit {
             await this.adapter.setTitle(session.id, title);
         }
         this.manageRenameId = '';
-        await Promise.all([this.load(), this.loadManaged()]);
+        await Promise.all([this.reload(), this.loadManaged()]);
     }
     async loadManaged(): Promise<void> {
         this.managedSessions = await this.adapter.listSessions({ includeArchived: this.manageShowArchived });
@@ -319,11 +363,11 @@ export class AgentHomeComponent implements OnInit {
     }
     async togglePinned(session: HomeSession): Promise<void> {
         await this.adapter.setPinned(session.id, !session.pinned);
-        await Promise.all([this.load(), this.loadManaged()]);
+        await Promise.all([this.reload(), this.loadManaged()]);
     }
     async archiveSession(session: HomeSession): Promise<void> {
         await this.adapter.setArchived(session.id, !session.archived);
-        await Promise.all([this.load(), this.loadManaged()]);
+        await Promise.all([this.reload(), this.loadManaged()]);
     }
     helpBackdrop(event: Event): void {
         if (event?.target === event?.currentTarget) {

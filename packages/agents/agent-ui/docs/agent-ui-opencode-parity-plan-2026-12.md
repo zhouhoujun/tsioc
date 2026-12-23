@@ -2760,3 +2760,19 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 定向 `web-project-menu`、`web-shell-tabs`、`web-shell-tab-projection`、`workbench-home-dom`、`workbench-session-projection`、`architecture-contract` 组合 **52 passing**；`npx tsc --noEmit -p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
   - `npm run build:web` 通过（初始 JS 376.8 KiB / gzip 112.2 KiB）；`npm run smoke:web:gate` 因本环境缺少 Chromium 运行库 `libatk-1.0.so.0` 无法启动浏览器（未执行页面断言）。
 - **边界**：项目切换/设置/详情行内容、路由 URL、catalog 会话排序与 metadata 加载请求语义不变；Web 仍负责路由与 RPC 适配；Web SSH/终端范围不变。
+
+### 12.181 RxJS Observable 数据源驱动响应式框架（2026-12-23）
+
+- **真实差距**：响应式代理仅识别 `subscribe(listener): cleanup` 形态的外部源，Web 数据服务（session catalog / workspace / project info / Home 概览）仍通过 Promise + 手工 `load()`/`refreshProjectInfo()` 把 RPC 结果复制进组件字段，模板绑定无法直接由 Observable 数据流驱动；需要让 Observable 成为一等状态源并打通 unary RPC → service → component binding 链路，同时保持既有 Promise API 与 `/rpc/stream` NDJSON 流式协议不变。
+- **已改进**：
+  - 响应式核心（`packages/components/src/reactive.ts`、`impl/effect.ts`、`effect.ts`）：绑定内读取 reactive 对象上的 Observable 属性时自动订阅并返回最新发射值，发射时重跑依赖绑定；Observable（`instanceof Observable` 快速判定，避免普通对象读取额外开销）视为原生不可代理对象；绑定外读取返回原始 Observable 且不订阅。普通 binding run 在 effect 从未读取 Observable 时不触碰 Observable 记账字段。`DefaultReactiveEffect` 按 source 共享订阅、按 `(target,key)` 记录 location/readers，支持重复读取去重、跨 key 同源去重、同步发射/完成缓存、错误不崩溃、source 替换与分支移除清理、scope 销毁/effect stop 退订；普通状态读写不分配 Observable 记录。`ReactiveEffect.readObservable` 默认原样返回，保持自定义/test mock 兼容；computed 依赖为 Observable 时不复用陈旧缓存。
+  - 传输层：`web-console/agent-web-client.ts` 新增冷数据源 `observeAgentWebRpc`（订阅即发请求、退订即 abort，保留 timeout/AbortSignal/RPC error 语义），`requestAgentWebRpc` Promise 契约保持不变；`HttpAgentConsoleAppRpc` 新增 `request$`（`AgentConsoleAppRpc` 接口可选字段），NDJSON `/rpc/stream` 的 `stream()` 保持独立不变。
+  - 数据服务：`AgentWebSessionCatalogService` 新增 `list$` / `pendingApprovals$`，`AgentWebWorkspaceService` 新增 `info$` / `projectMetadata$`，复用既有映射/净化逻辑。
+  - 消费端：Home 共享 `AgentHomeAdapter` 新增可选 `observeHome()`，`AgentHomeComponent` 将 `homeData` 绑定为 Observable 源并由 `currentHomeData` 投影 sessions/approvals/metadata/details，事件处理仍读取最新快照且无手工 `.subscribe`；`web/pages/home.page.ts` 通过 `combineLatest` 组合 `list$`、`pendingApprovals$` 与项目概览流并提供 `observeHome`，focus/visibility `reload()` 重新绑定冷数据源。Shell 的 `projectInfo` 改由 `workspace.info$`（无 `info$` 时回退 `loadAgentWebProjectInfo`）驱动，新增 `observeAgentWebProjectInfo` 共享投影，DOM 项目标签随发射更新并在销毁时退订。
+  - 测试与门禁：新增 `components/test/reactive-observable.spec.ts`（10）、`components/html/test/reactive-observable.spec.ts`（模板绑定 + 销毁退订）、`agent-ui/test/web-observable-data-source.spec.ts`（Home/Shell 真实 DOM 发射更新与退订）；补充 `agent-web-client` 冷 Observable/退订 abort、`web-routes` 服务 `$` 数据源、`architecture-contract` 无手工订阅约束；修复 `components/bench/index.ts` 的 display-width 迁移路径使组件性能门禁恢复运行。
+- **验证**：
+  - `components` 全量 **223 passing**；`components/html` 全量 **170 passing**；`components/ui` 全量 **596 passing**；`components/console` 全量 **203 passing**。
+  - `agent-ui` 全量 4 groups **2961 passing**（591 + 825 + 773 + 772，exit 0）；定向（`web-routes` / `agent-web-client` / `http-rpc-client` / `web-observable-data-source` / `architecture-contract` / `workbench-home-dom`）**52 passing**。
+  - `npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`packages/agents/agent` tsc、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
+  - `npm run bench:check` 通过（含 proxy reads / trigger / computed / v-for / view queries / render designer tree 等预算；修复 bench display-width 迁移路径后恢复）；`npm run build:web` 通过：初始 JS **415.1 KiB / gzip 122.9 KiB**（在已提交回归预算内，lazy chunks 79 个）。真实 Chromium `smoke:web:gate` 未运行（本环境缺少 `libatk-1.0.so.0`，无浏览器断言）。
+- **边界**：`/rpc/stream` 仍沿用现有 AsyncGenerator NDJSON 流，不混入 unary Observable；Promise 服务 API 全部保留；Home 管理会话列表（按 archived 过滤）仍走既有 adapter/list 契约，不改变管理弹窗、菜单、路由与焦点刷新语义；Web SSH/终端范围不变。

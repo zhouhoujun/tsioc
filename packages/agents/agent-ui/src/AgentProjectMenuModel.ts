@@ -1,3 +1,4 @@
+import { catchError, defer, from, of, type Observable } from 'rxjs';
 import { describeAgentConsoleProjectSummary, type AgentConsoleProjectSummary } from './AgentConsoleProjectSettings';
 import type { AgentConsoleProjectMetadata, AgentConsoleWorkspaceInfo } from './AgentConsoleProjectMetadata';
 import { agentWorkbenchProjectWorkspaces, type AgentWorkbenchProjectMetadataMap } from './AgentWorkbenchSessionProjection';
@@ -148,6 +149,16 @@ export async function loadAgentWebProjectInfo(
     } catch {
         return EMPTY_AGENT_WEB_PROJECT_INFO;
     }
+}
+
+/** Cold Observable projection of project details; failures render empty details. */
+export function observeAgentWebProjectInfo(
+    workspace: string | undefined,
+    load: (workspace?: string) => Promise<AgentProjectWorkspaceInfo>,
+    load$?: (workspace?: string) => Observable<AgentProjectWorkspaceInfo>
+): Observable<AgentProjectWorkspaceInfo> {
+    const source = load$ ? load$(workspace) : defer(() => from(loadAgentWebProjectInfo(load, workspace)));
+    return source.pipe(catchError(() => of(EMPTY_AGENT_WEB_PROJECT_INFO)));
 }
 
 /** Load persisted project metadata for every distinct project workspace once. */

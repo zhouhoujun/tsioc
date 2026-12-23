@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@tsdi/ioc';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
-import { requestAgentWebRpc, type AgentWebRequestOptions } from './agent-web-client';
+import { map, type Observable } from 'rxjs';
+import { observeAgentWebRpc, requestAgentWebRpc, type AgentWebRequestOptions } from './agent-web-client';
 import { sanitizeAgentConsoleProjectMetadata, type AgentConsoleWorkspaceInfo } from '../src/AgentConsoleProjectMetadata';
 
 export interface AgentWebWorkspaceEntry {
@@ -91,6 +92,18 @@ export function compareWorkspaceEntries(a: AgentWebWorkspaceEntry, b: AgentWebWo
         return ordered;
     }
     return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+}
+
+function normalizeAgentWebWorkspaceInfo(result: any): AgentWebWorkspaceInfo {
+    return {
+        workspace: String(result?.workspace || ''),
+        git: {
+            available: result?.git?.available === true,
+            branch: result?.git?.branch ? String(result.git.branch) : undefined,
+            modified: Number(result?.git?.modified || 0)
+        },
+        metadata: sanitizeAgentConsoleProjectMetadata(result?.metadata)
+    };
 }
 
 /** Browser workspace filesystem access through the gateway RPC. */
@@ -205,20 +218,23 @@ export class AgentWebWorkspaceService {
 
     async info(workspace?: string): Promise<AgentWebWorkspaceInfo> {
         const result = await this.rpc('workspace.info', workspace ? { workspace } : {});
-        return {
-            workspace: String(result?.workspace || ''),
-            git: {
-                available: result?.git?.available === true,
-                branch: result?.git?.branch ? String(result.git.branch) : undefined,
-                modified: Number(result?.git?.modified || 0)
-            },
-            metadata: sanitizeAgentConsoleProjectMetadata(result?.metadata)
-        };
+        return normalizeAgentWebWorkspaceInfo(result);
+    }
+
+    /** Cold Observable data source for reactive project-info bindings. */
+    info$(workspace?: string): Observable<AgentWebWorkspaceInfo> {
+        return this.observeRpc('workspace.info', workspace ? { workspace } : {})
+            .pipe(map(normalizeAgentWebWorkspaceInfo));
     }
 
     async projectMetadata(workspace?: string): Promise<AgentWebWorkspaceInfo['metadata']> {
         const result = await this.rpc('workspace.project.get', workspace ? { workspace } : {});
         return sanitizeAgentConsoleProjectMetadata(result);
+    }
+
+    projectMetadata$(workspace?: string): Observable<AgentWebWorkspaceInfo['metadata']> {
+        return this.observeRpc('workspace.project.get', workspace ? { workspace } : {})
+            .pipe(map(result => sanitizeAgentConsoleProjectMetadata(result)));
     }
 
     async saveProjectMetadata(metadata: AgentWebWorkspaceInfo['metadata'], workspace?: string): Promise<AgentWebWorkspaceInfo['metadata']> {
@@ -339,5 +355,9 @@ export class AgentWebWorkspaceService {
 
     protected rpc(method: string, params: Record<string, unknown>, options?: AgentWebRequestOptions): Promise<any> {
         return requestAgentWebRpc(this.config, method, params, options);
+    }
+
+    protected observeRpc(method: string, params: Record<string, unknown>, options?: AgentWebRequestOptions): Observable<any> {
+        return observeAgentWebRpc(this.config, method, params, options);
     }
 }

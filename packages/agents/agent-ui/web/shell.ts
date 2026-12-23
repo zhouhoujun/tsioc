@@ -1,4 +1,5 @@
 import { Component, NoReactive, OnDestroy, OnInit, ViewChild } from '@tsdi/components';
+import { isObservable, tap, type Observable } from 'rxjs';
 import { Inject, Module } from '@tsdi/ioc';
 import { Router, RouterModule, RouterOutlet } from '@tsdi/components/router';
 import { ComponentsModule } from '@tsdi/components';
@@ -30,7 +31,7 @@ import {
     loadAgentWebSessionTabsPrefs,
     saveAgentWebSessionTabsPrefs
 } from '../web-console/ui-prefs';
-import { buildAgentWebProjectMenu, loadAgentWebProjectMetadata, agentWebProjectLabel, agentWebProjectDetails, loadAgentWebProjectInfo, EMPTY_AGENT_WEB_PROJECT_INFO, type AgentWebProjectMenuItem } from '../src/AgentProjectMenuModel';
+import { buildAgentWebProjectMenu, loadAgentWebProjectMetadata, agentWebProjectLabel, agentWebProjectDetails, observeAgentWebProjectInfo, EMPTY_AGENT_WEB_PROJECT_INFO, type AgentWebProjectMenuItem } from '../src/AgentProjectMenuModel';
 import { agentWebProjectSettingsUrl, resolveAgentWebProjectWorkspace } from './project-menu';
 import { AgentProjectMenuComponent } from '../src/AgentProjectMenuComponent';
 import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslator } from './web-i18n';
@@ -152,7 +153,8 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     sessionMenuOpen = false;
     projectMenuOpen = false;
     projectMenu: AgentWebProjectMenuItem[] = [];
-    projectInfo: AgentWebWorkspaceInfo = EMPTY_AGENT_WEB_PROJECT_INFO;
+    projectInfo: AgentWebWorkspaceInfo | Observable<AgentWebWorkspaceInfo> = EMPTY_AGENT_WEB_PROJECT_INFO;
+    @NoReactive() private latestProjectInfo: AgentWebWorkspaceInfo = EMPTY_AGENT_WEB_PROJECT_INFO;
     toast = '';
     consoleState?: any; private unsubscribeState?: () => void;
     sessionTabAttention: Record<string, AgentConsoleTabAttention | undefined> = {};
@@ -378,8 +380,9 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         }
     }
 
-    get currentProjectLabel(): string { return agentWebProjectLabel(this.projectInfo.metadata.name, this.activeSession?.projectId || ''); }
-    get projectDetails() { return agentWebProjectDetails(this.projectInfo, this.currentProjectLabel, this.activeSession?.projectId || this.projectInfo.workspace, this.webTranslator); }
+    private get currentProjectInfo(): AgentWebWorkspaceInfo { const value: any = this.projectInfo; return value && !isObservable(value) ? value : (this.latestProjectInfo || EMPTY_AGENT_WEB_PROJECT_INFO); }
+    get currentProjectLabel(): string { return agentWebProjectLabel(this.currentProjectInfo.metadata.name, this.activeSession?.projectId || ''); }
+    get projectDetails() { return agentWebProjectDetails(this.currentProjectInfo, this.currentProjectLabel, this.activeSession?.projectId || this.currentProjectInfo.workspace, this.webTranslator); }
     get projectMenuLabels(): Record<string, string> { return { projectDetails: this.webText('projectDetails'), projectWorkspace: this.webText('projectWorkspace'), projectSettings: this.webText('projectSettings'), switchProject: this.webText('switchProject'), noTrustedProjects: this.webText('noTrustedProjects') }; }
 
     protected get activeSession(): AgentWebSessionSummary | undefined {
@@ -388,9 +391,10 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     }
 
     async refreshProjectInfo(): Promise<void> {
-        this.projectInfo = this.hasSessionRoute
-            ? await loadAgentWebProjectInfo(ws => this.workspace.info(ws), resolveAgentWebProjectWorkspace(this.activeSession?.workspace, this.currentPath) || undefined)
-            : EMPTY_AGENT_WEB_PROJECT_INFO;
+        if (!this.hasSessionRoute) { this.latestProjectInfo = this.projectInfo = EMPTY_AGENT_WEB_PROJECT_INFO; return; }
+        const workspace = resolveAgentWebProjectWorkspace(this.activeSession?.workspace, this.currentPath) || undefined; const service = this.workspace;
+        const source = observeAgentWebProjectInfo(workspace, ws => service.info(ws), typeof (service as any).info$ === 'function' ? ws => (service as any).info$(ws) : undefined);
+        this.projectInfo = source.pipe(tap(info => { this.latestProjectInfo = info; }));
     }
 
     async toggleProjectMenu(): Promise<void> {

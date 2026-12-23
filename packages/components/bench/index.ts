@@ -4,7 +4,7 @@ import { DefaultReactiveEffect } from '../src/impl/effect';
 import { XmlTemplateModule } from '../xml/src';
 import { HtmlTemplateModule } from '../html/src';
 import { DOCUMENT } from '@tsdi/common';
-import { getDisplayWidth, sliceByDisplayWidth } from '../ui/src/display-width';
+import { getDisplayWidth, sliceByDisplayWidth } from '../ui/common/display-width';
 import { AutoCompleteComponent } from '../ui/autocomplete/src/autocomplete';
 import { DynamicFormComponent } from '../ui/dynamic-form/src/dynamic-form';
 import { filterDataTableRows, sortDataTableRows } from '../ui/data-table/src/data-table.view';

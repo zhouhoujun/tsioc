@@ -1,6 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { requestAgentWebRpc } from '../web-console/agent-web-client';
+import { firstValueFrom } from 'rxjs';
+import { observeAgentWebRpc, requestAgentWebRpc } from '../web-console/agent-web-client';
 
 const connection = { baseUrl: 'http://127.0.0.1:3100///', token: 'fixture' };
 
@@ -40,6 +41,40 @@ export class AgentWebClientTest {
             await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
             await expect(requestAgentWebRpc(connection, 'workspace.search', {}, { timeoutMs: 5 }))
                 .rejects.toMatchObject({ name: 'TimeoutError' });
+        } finally {
+            globalThis.fetch = original;
+        }
+    }
+
+    @Test('observable RPC runs cold, maps results and aborts fetch on unsubscribe')
+    async observableRpc() {
+        const original = globalThis.fetch;
+        try {
+            let calls = 0;
+            globalThis.fetch = async () => {
+                calls += 1;
+                return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { ok: true } }), { status: 200 });
+            };
+            const source = observeAgentWebRpc(connection, 'session.list');
+            expect(calls).toBe(0);
+            expect(await firstValueFrom(source)).toEqual({ ok: true });
+            expect(calls).toBe(1);
+
+            globalThis.fetch = async () => new Response(JSON.stringify({ error: { message: 'Nope' } }), { status: 200 });
+            await expect(firstValueFrom(observeAgentWebRpc(connection, 'session.list'))).rejects.toThrow('Nope');
+
+            let aborted = false;
+            globalThis.fetch = async (_url, init) => {
+                return new Promise((_resolve, reject) => {
+                    init!.signal!.addEventListener('abort', () => {
+                        aborted = true;
+                        reject(init!.signal!.reason);
+                    }, { once: true });
+                });
+            };
+            const subscription = observeAgentWebRpc(connection, 'workspace.search').subscribe();
+            subscription.unsubscribe();
+            expect(aborted).toBe(true);
         } finally {
             globalThis.fetch = original;
         }

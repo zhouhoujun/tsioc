@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@tsdi/ioc';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
-import { requestAgentWebRpc, type AgentWebRequestOptions } from './agent-web-client';
+import { map, type Observable } from 'rxjs';
+import { observeAgentWebRpc, requestAgentWebRpc, type AgentWebRequestOptions } from './agent-web-client';
 import { resolveAgentWebSessionProjectId } from './session-project';
 
 export interface AgentWebSessionSummary {
@@ -31,6 +32,32 @@ export interface AgentWebSessionSearchMatch {
     title?: string;
 }
 
+function normalizeAgentWebSessions(sessions: any): AgentWebSessionSummary[] {
+    return (Array.isArray(sessions) ? sessions : [])
+        .map((item: any) => ({
+            id: String(item?.id || item?.sessionId || ''),
+            title: String(item?.title || item?.summary || item?.rootRequest || item?.focusSummary || ''),
+            projectId: resolveAgentWebSessionProjectId(item),
+            lastActiveAt: Number(item?.lastActiveAt || 0),
+            status: String(item?.threadStatus || item?.status || ''),
+            pinned: item?.pinned === true,
+            archived: item?.archived === true,
+            workspace: String(item?.workspace || '')
+        }))
+        .filter(item => item.id)
+        .sort((left, right) => right.lastActiveAt - left.lastActiveAt);
+}
+
+function normalizeAgentWebPendingApprovals(result: any): AgentWebPendingApproval[] {
+    const requests = Array.isArray(result?.requests) ? result.requests : [];
+    return requests.map((item: any) => ({
+        id: String(item?.id || ''),
+        sessionId: String(item?.sessionId || ''),
+        toolName: String(item?.toolName || ''),
+        summary: String(item?.summary || item?.inputSummary || '')
+    }));
+}
+
 /**
  * Shared browser data service for the session catalog.
  *
@@ -43,19 +70,13 @@ export class AgentWebSessionCatalogService {
 
     async list(options: { includeArchived?: boolean } = {}): Promise<AgentWebSessionSummary[]> {
         const sessions = await this.rpc('session.list', options.includeArchived ? { includeArchived: true } : {});
-        return (Array.isArray(sessions) ? sessions : [])
-            .map((item: any) => ({
-                id: String(item?.id || item?.sessionId || ''),
-                title: String(item?.title || item?.summary || item?.rootRequest || item?.focusSummary || ''),
-                projectId: resolveAgentWebSessionProjectId(item),
-                lastActiveAt: Number(item?.lastActiveAt || 0),
-                status: String(item?.threadStatus || item?.status || ''),
-                pinned: item?.pinned === true,
-                archived: item?.archived === true,
-                workspace: String(item?.workspace || '')
-            }))
-            .filter(item => item.id)
-            .sort((left, right) => right.lastActiveAt - left.lastActiveAt);
+        return normalizeAgentWebSessions(sessions);
+    }
+
+    /** Cold Observable data source for reactive session catalog bindings. */
+    list$(options: { includeArchived?: boolean } = {}): Observable<AgentWebSessionSummary[]> {
+        return this.observeRpc('session.list', options.includeArchived ? { includeArchived: true } : {})
+            .pipe(map(normalizeAgentWebSessions));
     }
 
     async setTitle(sessionId: string, title: string): Promise<void> {
@@ -83,13 +104,12 @@ export class AgentWebSessionCatalogService {
     /** Pending approvals across the workspace, used for Home attention cues. */
     async pendingApprovals(): Promise<AgentWebPendingApproval[]> {
         const result = await this.rpc('approval.list', {});
-        const requests = Array.isArray(result?.requests) ? result.requests : [];
-        return requests.map((item: any) => ({
-            id: String(item?.id || ''),
-            sessionId: String(item?.sessionId || ''),
-            toolName: String(item?.toolName || ''),
-            summary: String(item?.summary || item?.inputSummary || '')
-        }));
+        return normalizeAgentWebPendingApprovals(result);
+    }
+
+    /** Cold Observable data source for pending-approval attention bindings. */
+    pendingApprovals$(): Observable<AgentWebPendingApproval[]> {
+        return this.observeRpc('approval.list', {}).pipe(map(normalizeAgentWebPendingApprovals));
     }
 
     /** Count pending approvals across the workspace for the Home attention strip. */
@@ -161,5 +181,9 @@ export class AgentWebSessionCatalogService {
 
     protected rpc(method: string, params: Record<string, unknown>, options?: AgentWebRequestOptions): Promise<any> {
         return requestAgentWebRpc(this.config, method, params, options);
+    }
+
+    protected observeRpc(method: string, params: Record<string, unknown>, options?: AgentWebRequestOptions): Observable<any> {
+        return observeAgentWebRpc(this.config, method, params, options);
     }
 }

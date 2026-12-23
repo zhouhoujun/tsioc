@@ -21,6 +21,24 @@ const EFFECT_RUNNING = Symbol('__EFFECT_RUNNING');
 const EFFECT_DEPS = Symbol('__EFFECT_DEPS');
 const EFFECT_SCRATCH = Symbol('__EFFECT_SCRATCH');
 const EFFECT_SCOPE = Symbol('__EFFECT_SCOPE');
+const EFFECT_OBSERVABLE_DEPS = Symbol('__EFFECT_OBSERVABLE_DEPS');
+
+interface ObservableLocation {
+    target: object;
+    key: string | symbol;
+    source: ObservableSourceEntry;
+    readers: Set<Function>;
+}
+
+interface ObservableSourceEntry {
+    observable: any;
+    latest: any;
+    hasValue: boolean;
+    subscribing: boolean;
+    completed: boolean;
+    subscription?: { unsubscribe(): void };
+    locations: Set<ObservableLocation>;
+}
 
 export interface ReactiveEffectOptions {
     /** Custom runner used instead of the built-in synchronous pass. */
@@ -74,6 +92,13 @@ export class DefaultReactiveEffect implements ReactiveEffect {
     // the reader, so they must not be recorded into the inner view's scope.
     private currentEffectFn?: Function;
 
+    // Allocated lazily: ordinary state never pays for external Observable
+    // source bookkeeping. Values are latest emissions per source; locations
+    // tie a source to a (target, key) dependency so branch changes and source
+    // replacements can release readers and unsubscribe cleanly.
+    private observableSources?: Map<object, ObservableSourceEntry>;
+    private observableLocations?: Map<object, Map<string | symbol, ObservableLocation>>;
+
     [noReact] = true;
 
     constructor(options?: ReactiveEffectOptions) {
@@ -83,6 +108,196 @@ export class DefaultReactiveEffect implements ReactiveEffect {
 
     createScope(): ReactiveScope {
         return new DefaultReactiveScope(this);
+    }
+
+    /**
+     * Track an external Observable read by the active binding and return its
+     * latest emitted value. Reads outside a running binding return the source
+     * unchanged and never subscribe.
+     */
+    readObservable(target: object, key: string | symbol, observable: any): any {
+        const reader = this.currentEffectFn;
+        if (!reader || this.activeEffects.size === 0) {
+            return observable;
+        }
+        let locations = this.observableLocations;
+        if (!locations) {
+            locations = new Map();
+            this.observableLocations = locations;
+        }
+        let keys = locations.get(target);
+        let location = keys?.get(key);
+        if (location && location.source.observable !== observable) {
+            this.removeObservableLocation(location);
+            location = undefined;
+        }
+        if (location) {
+            location.readers.add(reader);
+            this.recordObservableDependency(reader, target, key);
+            return location.source.hasValue ? location.source.latest : undefined;
+        }
+        let sources = this.observableSources;
+        if (!sources) {
+            sources = new Map();
+            this.observableSources = sources;
+        }
+        let source = sources.get(observable);
+        let created = false;
+        if (!source) {
+            source = {
+                observable,
+                latest: undefined,
+                hasValue: false,
+                subscribing: false,
+                completed: false,
+                locations: new Set()
+            };
+            sources.set(observable, source);
+            created = true;
+        }
+        location = { target, key, source, readers: new Set() };
+        source.locations.add(location);
+        if (!keys) {
+            keys = new Map();
+            locations.set(target, keys);
+        }
+        keys.set(key, location);
+        location.readers.add(reader);
+        this.recordObservableDependency(reader, target, key);
+        if (created && !source.completed) {
+            source.subscribing = true;
+            try {
+                const subscription = observable.subscribe({
+                    next: (value: any) => this.onObservableValue(source!, value),
+                    error: () => this.completeObservableSource(source!),
+                    complete: () => this.completeObservableSource(source!)
+                });
+                if (source.completed || source.locations.size === 0) {
+                    subscription?.unsubscribe?.();
+                } else {
+                    source.subscription = subscription;
+                }
+            } catch {
+                source.subscription = undefined;
+                this.removeObservableLocation(location);
+            } finally {
+                source.subscribing = false;
+            }
+        }
+        return source.hasValue ? source.latest : undefined;
+    }
+
+    private onObservableValue(source: ObservableSourceEntry, value: any): void {
+        source.latest = value;
+        source.hasValue = true;
+        if (source.subscribing || source.locations.size === 0) {
+            return;
+        }
+        let readers: Set<Function> | undefined;
+        for (const location of source.locations) {
+            for (const reader of location.readers) {
+                if (!readers) {
+                    readers = new Set();
+                }
+                readers.add(reader);
+            }
+        }
+        if (readers) {
+            this.scheduleEffectDeps(readers);
+        }
+    }
+
+    private completeObservableSource(source: ObservableSourceEntry): void {
+        if (source.completed) {
+            return;
+        }
+        source.completed = true;
+        const subscription = source.subscription;
+        source.subscription = undefined;
+        if (!source.subscribing) {
+            subscription?.unsubscribe?.();
+        }
+    }
+
+    private recordObservableDependency(fn: Function, target: object, key: string | symbol): void {
+        let record = (fn as any)[EFFECT_OBSERVABLE_DEPS] as any[] | undefined;
+        if (!record) {
+            record = [];
+            (fn as any)[EFFECT_OBSERVABLE_DEPS] = record;
+        }
+        for (let i = 0; i < record.length; i += 2) {
+            if (record[i] === target && record[i + 1] === key) {
+                return;
+            }
+        }
+        record.push(target, key);
+    }
+
+    private removeObservableLocation(location: ObservableLocation): void {
+        const source = location.source;
+        source.locations.delete(location);
+        location.readers.clear();
+        const locations = this.observableLocations;
+        const keys = locations?.get(location.target);
+        if (keys?.get(location.key) === location) {
+            keys.delete(location.key);
+            if (keys.size === 0) {
+                locations!.delete(location.target);
+            }
+        }
+        if (source.locations.size === 0) {
+            this.observableSources?.delete(source.observable);
+            const subscription = source.subscription;
+            source.subscription = undefined;
+            subscription?.unsubscribe?.();
+        }
+    }
+
+    private releaseObservableReader(fn: Function, target: object, key: string | symbol): void {
+        const location = this.observableLocations?.get(target)?.get(key);
+        if (!location) {
+            return;
+        }
+        location.readers.delete(fn);
+        if (location.readers.size === 0) {
+            this.removeObservableLocation(location);
+        }
+    }
+
+    private appendObservableDeps(record: any[], extra: any[]): void {
+        for (let i = 0; i < extra.length; i += 2) {
+            const target = extra[i];
+            const key = extra[i + 1];
+            let present = false;
+            for (let j = 0; j < record.length; j += 2) {
+                if (record[j] === target && record[j + 1] === key) {
+                    present = true;
+                    break;
+                }
+            }
+            if (!present) {
+                record.push(target, key);
+            }
+        }
+    }
+
+    private reconcileObservableDeps(fn: Function, previous: any[], current: any[] | undefined): void {
+        for (let i = 0; i < previous.length; i += 2) {
+            const target = previous[i];
+            const key = previous[i + 1];
+            let retained = false;
+            if (current) {
+                for (let j = 0; j < current.length; j += 2) {
+                    if (current[j] === target && current[j + 1] === key) {
+                        retained = true;
+                        break;
+                    }
+                }
+            }
+            if (!retained) {
+                this.releaseObservableReader(fn, target, key);
+            }
+        }
     }
 
     track(target: any, key: string | symbol): void {
@@ -138,34 +353,38 @@ export class DefaultReactiveEffect implements ReactiveEffect {
 
         const deps = targetMap.get(key);
         if (deps) {
-            if (reactiveBatchDepth > 0 && !isLifecycleHook) {
-                deps.forEach(effectFn => this.pendingEffects.add(effectFn));
-                batchedEffects.add(this);
-                return;
-            }
-            if (this.schedule === 'microtask' && !isLifecycleHook) {
-                deps.forEach(effectFn => this.pendingEffects.add(effectFn));
-                this.scheduleMicrotaskFlush();
-                return;
-            }
-            // 如果是生命周期钩子变化，立即执行
-            // 必须经由 run() 执行，以便重跑期间 activeEffects 生效，
-            // 使重跑过程中首次读取的依赖也能被 track 收集。
-            if (!isLifecycleHook && this.scheduler) {
-                this.scheduler(() => this.runDependents(deps));
-                return;
-            }
-            if (deps.size === 1) {
-                const effectFn = deps.values().next().value as Function;
-                if (this.activeEffects.has(effectFn)) {
-                    this.pendingEffects.add(effectFn);
-                } else {
-                    this.run(effectFn);
-                }
-                return;
-            }
-            this.runDependents(deps);
+            this.scheduleEffectDeps(deps, isLifecycleHook);
         }
+    }
+
+    private scheduleEffectDeps(deps: Set<Function>, isLifecycleHook = false): void {
+        if (reactiveBatchDepth > 0 && !isLifecycleHook) {
+            deps.forEach(effectFn => this.pendingEffects.add(effectFn));
+            batchedEffects.add(this);
+            return;
+        }
+        if (this.schedule === 'microtask' && !isLifecycleHook) {
+            deps.forEach(effectFn => this.pendingEffects.add(effectFn));
+            this.scheduleMicrotaskFlush();
+            return;
+        }
+        // 如果是生命周期钩子变化，立即执行
+        // 必须经由 run() 执行，以便重跑期间 activeEffects 生效，
+        // 使重跑过程中首次读取的依赖也能被 track 收集。
+        if (!isLifecycleHook && this.scheduler) {
+            this.scheduler(() => this.runDependents(deps));
+            return;
+        }
+        if (deps.size === 1) {
+            const effectFn = deps.values().next().value as Function;
+            if (this.activeEffects.has(effectFn)) {
+                this.pendingEffects.add(effectFn);
+            } else {
+                this.run(effectFn);
+            }
+            return;
+        }
+        this.runDependents(deps);
     }
 
     private runDependents(deps: Set<Function>): void {
@@ -211,6 +430,7 @@ export class DefaultReactiveEffect implements ReactiveEffect {
         const owned = !state[EFFECT_RUNNING];
         let previousDeps: any[] | undefined;
         let runRecord: any[] | undefined;
+        let previousObservableDeps: any[] | undefined;
         if (owned) {
             previousDeps = state[EFFECT_DEPS];
             if (previousDeps?.length) {
@@ -223,6 +443,16 @@ export class DefaultReactiveEffect implements ReactiveEffect {
             record.length = 0;
             runRecord = record;
             state[EFFECT_DEPS] = record;
+            // Observable dependencies are reconciled after a successful run:
+            // releasing at run start would unsubscribe and resubscribe a cold
+            // source on every unrelated state change. New reads lazily create
+            // the next record, so plain bindings allocate nothing here.
+            if (this.observableLocations) {
+                previousObservableDeps = state[EFFECT_OBSERVABLE_DEPS];
+                if (previousObservableDeps) {
+                    state[EFFECT_OBSERVABLE_DEPS] = undefined;
+                }
+            }
             state[EFFECT_RUNNING] = true;
         }
 
@@ -248,10 +478,22 @@ export class DefaultReactiveEffect implements ReactiveEffect {
                     }
                     state[EFFECT_DEPS] = previousDeps ? previousDeps.concat(runRecord) : runRecord.slice();
                     state[EFFECT_SCRATCH] = previousDeps ?? runRecord;
+                    if (this.observableLocations) {
+                        const failedObservableDeps = state[EFFECT_OBSERVABLE_DEPS];
+                        if (previousObservableDeps) {
+                            if (failedObservableDeps) {
+                                this.appendObservableDeps(previousObservableDeps, failedObservableDeps);
+                            }
+                            state[EFFECT_OBSERVABLE_DEPS] = previousObservableDeps;
+                        }
+                    }
                 } else {
                     state[EFFECT_DEPS] = runRecord;
                     // Reuse the previous array as scratch on the next run.
                     state[EFFECT_SCRATCH] = previousDeps;
+                    if (previousObservableDeps) {
+                        this.reconcileObservableDeps(fn, previousObservableDeps, state[EFFECT_OBSERVABLE_DEPS]);
+                    }
                 }
                 state[EFFECT_RUNNING] = false;
             }
@@ -357,6 +599,7 @@ export class DefaultReactiveEffect implements ReactiveEffect {
      */
     removeDependency(target: object, key: string | symbol, fn: Function): void {
         delete (fn as any)[EFFECT_SCOPE];
+        this.releaseObservableReader(fn, target, key);
         const targetMap = this.depsMap.get(target);
         const deps = targetMap?.get(key);
         if (!deps) {
@@ -374,11 +617,35 @@ export class DefaultReactiveEffect implements ReactiveEffect {
     // 清理特定target的依赖
     cleanup(target: any) {
         this.depsMap.delete(target);
+        const keys = this.observableLocations?.get(target);
+        if (keys) {
+            for (const location of Array.from(keys.values())) {
+                this.removeObservableLocation(location);
+            }
+        }
     }
 
     // 清理所有依赖
     cleanupAll() {
         this.depsMap = new WeakMap();
+        this.disposeObservableSources();
+    }
+
+    private disposeObservableSources(): void {
+        const sources = this.observableSources;
+        if (!sources) {
+            return;
+        }
+        this.observableSources = undefined;
+        this.observableLocations = undefined;
+        for (const source of sources.values()) {
+            source.locations.forEach(location => location.readers.clear());
+            source.locations.clear();
+            const subscription = source.subscription;
+            source.subscription = undefined;
+            subscription?.unsubscribe?.();
+        }
+        sources.clear();
     }
 
     stop(): void {

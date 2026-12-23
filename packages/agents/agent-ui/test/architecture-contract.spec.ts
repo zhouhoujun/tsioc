@@ -256,4 +256,38 @@ export class ArchitectureContractTest {
         expect(/\b(?:subscribe|notify|batch)\s*\(/.test(state)).toEqual(false);
         expect(/\b(?:private|protected|public)\s+(?:readonly\s+)?listeners\b/.test(state)).toEqual(false);
     }
+
+    @Test('Observable data sources drive reactive bindings without manual subscriptions')
+    async observableDataSourcesDriveBindings() {
+        const client = fs.readFileSync(path.resolve(__dirname, '../web-console/agent-web-client.ts'), 'utf8');
+        expect(client).toContain('observeAgentWebRpc');
+        const catalog = fs.readFileSync(path.resolve(__dirname, '../web-console/session-catalog.ts'), 'utf8');
+        expect(catalog).toContain('list$(');
+        expect(catalog).toContain('pendingApprovals$(');
+        expect(catalog).toContain('observeRpc(');
+        const workspace = fs.readFileSync(path.resolve(__dirname, '../web-console/workspace-service.ts'), 'utf8');
+        expect(workspace).toContain('info$(');
+        expect(workspace).toContain('projectMetadata$(');
+        const adapter = fs.readFileSync(path.join(this.agentUiSrc, 'AgentHomeAdapter.ts'), 'utf8');
+        expect(adapter).toContain('observeHome?(): Observable<AgentHomeViewData>');
+        const home = fs.readFileSync(path.join(this.agentUiSrc, 'AgentHomeComponent.ts'), 'utf8');
+        expect(home).toContain('bindObservableHome(');
+        expect(home).toContain('isObservable');
+        expect(home.includes('.subscribe(')).toEqual(false);
+        const homePage = fs.readFileSync(path.resolve(__dirname, '../web/pages/home.page.ts'), 'utf8');
+        expect(homePage).toContain('observeHome:');
+        expect(homePage).toContain('list$');
+        expect(homePage).toContain('pendingApprovals$');
+        expect(homePage.includes('.subscribe(')).toEqual(false);
+        const shell = fs.readFileSync(path.resolve(__dirname, '../web/shell.ts'), 'utf8');
+        expect(shell).toContain('observeAgentWebProjectInfo');
+        expect(shell).toContain('isObservable');
+        const rpc = fs.readFileSync(path.resolve(__dirname, '../src/HttpAgentConsoleAppRpc.ts'), 'utf8');
+        expect(rpc).toContain('request$(');
+        const reactive = fs.readFileSync(path.join(this.componentsSrc, 'reactive.ts'), 'utf8');
+        expect(reactive).toContain('instanceof Observable');
+        expect(reactive).toContain('readObservable');
+        const effect = fs.readFileSync(path.join(this.componentsSrc, 'effect.ts'), 'utf8');
+        expect(effect).toContain('readObservable');
+    }
 }

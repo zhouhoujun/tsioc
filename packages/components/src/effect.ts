@@ -43,6 +43,15 @@ export abstract class ReactiveEffect<T = any> {
         return fn();
     }
 
+    /**
+     * Subscribe the current binding to an external Observable read through
+     * reactive state and return its latest emitted value. Effects without
+     * external-source support return the Observable unchanged.
+     */
+    readObservable(_target: object, _key: string | symbol, observable: any): any {
+        return observable;
+    }
+
     // 停止effect
     abstract stop(): void;
 

@@ -1,4 +1,5 @@
 import { AgentConsoleAppRpc, AgentRpcRequestMeta, AgentPolicyConfig, defaultAgentOptions } from '@tsdi/agent';
+import { Observable } from 'rxjs';
 import { formatAgentUiNotice } from './agent-ui.i18n';
 
 export interface HttpAgentConsoleAppRpcOptions {
@@ -194,6 +195,45 @@ export class HttpAgentConsoleAppRpc implements AgentConsoleAppRpc {
             timeoutCtl.cancel();
             merged.dispose();
         }
+    }
+
+    /**
+     * Cold Observable form of {@link request}. The fetch starts on subscribe and
+     * is aborted when the last subscriber unsubscribes.
+     */
+    request$(method: string, params?: any, context?: any): Observable<any> {
+        return new Observable<any>(subscriber => {
+            const controller = new AbortController();
+            const external = context?.signal as AbortSignal | undefined;
+            const forwardAbort = () => controller.abort(external?.reason);
+            if (external?.aborted) {
+                subscriber.error(external.reason ?? new DOMException('Request aborted', 'AbortError'));
+                return;
+            }
+            let active = true;
+            const cleanup = () => external?.removeEventListener?.('abort', forwardAbort);
+            external?.addEventListener?.('abort', forwardAbort, { once: true });
+            this.request(method, params, { ...(context || {}), signal: controller.signal }).then(result => {
+                if (!active) return;
+                active = false;
+                cleanup();
+                subscriber.next(result);
+                subscriber.complete();
+            }, error => {
+                if (!active) return;
+                active = false;
+                cleanup();
+                subscriber.error(error);
+            });
+            return () => {
+                if (!active) return;
+                active = false;
+                cleanup();
+                if (!controller.signal.aborted) {
+                    controller.abort(new DOMException('Request aborted', 'AbortError'));
+                }
+            };
+        });
     }
 
     async *stream(method: string, params?: any, context?: any): AsyncGenerator<any, void, void> {

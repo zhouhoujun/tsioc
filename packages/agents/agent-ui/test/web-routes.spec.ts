@@ -1,7 +1,9 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
+import { firstValueFrom } from 'rxjs';
 import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
 import { AgentWebTeamsService } from '../web-console/teams-data';
+import { AgentWebWorkspaceService } from '../web-console/workspace-service';
 import { AGENT_WEB_ROUTES } from '../web/routes';
 
 @Suite('web routes and shared session catalog')
@@ -193,6 +195,46 @@ export class WebRoutesTest {
             expect(messages).toEqual([
                 { messageId: 'm1', sessionId: 'chat-1', fromSessionId: 'chat-2', content: 'ping', createdAt: 1 }
             ]);
+        } finally {
+            globalThis.fetch = originalFetch;
+        }
+    }
+
+    @Test('exposes catalog and workspace RPC results as cold Observable data sources')
+    async observableServices() {
+        const originalFetch = globalThis.fetch;
+        const calls: string[] = [];
+        globalThis.fetch = (async (_url: string, init: any) => {
+            const body = JSON.parse(String(init?.body || '{}'));
+            calls.push(body.method);
+            const result = body.method === 'session.list'
+                ? [{ id: 's1', title: 'One', projectKey: 'workspace:/a', lastActiveAt: 1 }]
+                : body.method === 'approval.list'
+                    ? { requests: [{ id: 'a1', sessionId: 's1', toolName: 'terminal', summary: 'run' }] }
+                    : body.method === 'workspace.info'
+                        ? { workspace: '/a', git: { available: true, branch: 'main', modified: 2 }, metadata: { name: 'Acme' } }
+                        : { name: 'Acme', color: '#112233' };
+            return new Response(JSON.stringify({ jsonrpc: '2.0', id: body.id, result }), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' }
+            });
+        }) as any;
+        try {
+            const catalog = new AgentWebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
+            const list$ = catalog.list$();
+            const approvals$ = catalog.pendingApprovals$();
+            expect(calls).toEqual([]);
+            const sessions = await firstValueFrom(list$);
+            expect(sessions.map(item => item.id)).toEqual(['s1']);
+            const approvals = await firstValueFrom(approvals$);
+            expect(approvals).toEqual([{ id: 'a1', sessionId: 's1', toolName: 'terminal', summary: 'run' }]);
+
+            const workspace = new AgentWebWorkspaceService({ baseUrl: 'http://localhost:3100' });
+            const info = await firstValueFrom(workspace.info$('/a'));
+            expect(info).toEqual({ workspace: '/a', git: { available: true, branch: 'main', modified: 2 }, metadata: { name: 'Acme' } });
+            const metadata = await firstValueFrom(workspace.projectMetadata$('/a'));
+            expect(metadata).toEqual({ name: 'Acme', color: '#112233' });
+            expect(calls).toEqual(['session.list', 'approval.list', 'workspace.info', 'workspace.project.get']);
         } finally {
             globalThis.fetch = originalFetch;
         }

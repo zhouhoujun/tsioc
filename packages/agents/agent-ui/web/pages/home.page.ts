@@ -1,11 +1,12 @@
 import { Component, OnDestroy, OnInit, ViewChild } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
+import { catchError, combineLatest, defer, from, map, of, shareReplay, switchMap, type Observable } from 'rxjs';
 import { Router } from '@tsdi/components/router';
 import { AgentWebSessionCatalogService, AgentWebPendingApproval, AgentWebSessionSummary } from '../../web-console/session-catalog';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
 import { createAgentWebTranslator, setAgentWebDocumentTitle, type AgentWebTranslator } from '../web-i18n';
 import { AgentHomeComponent } from '../../src/AgentHomeComponent';
-import type { AgentHomeAdapter, AgentHomeApprovalSummary, AgentHomeProjectOverview, AgentHomeSession } from '../../src/AgentHomeAdapter';
+import type { AgentHomeAdapter, AgentHomeApprovalSummary, AgentHomeProjectOverview, AgentHomeSession, AgentHomeViewData } from '../../src/AgentHomeAdapter';
 import { AgentWebWorkspaceService } from '../../web-console/workspace-service';
 import { agentWebProjectSettingsUrl } from '../project-menu';
 import { loadAgentWebProjectMetadata, loadAgentWebProjectOverview } from '../../src/AgentProjectMenuModel';
@@ -48,8 +49,48 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
             setArchived: (sessionId, archived) => this.catalog.setArchived(sessionId, archived),
             route: (projectId, sessionId) => this.catalog.route(projectId, sessionId),
             navigate: (url) => { void this.router.navigateByUrl(url); },
-            openProjectSettings: (workspace) => { void this.router.navigateByUrl(agentWebProjectSettingsUrl(workspace)); }
+            openProjectSettings: (workspace) => { void this.router.navigateByUrl(agentWebProjectSettingsUrl(workspace)); },
+            observeHome: () => this.observeHomeData()
         };
+    }
+
+    private approvalSummary(pending: readonly AgentWebPendingApproval[]): AgentHomeApprovalSummary {
+        const sessionCounts: Record<string, number> = {};
+        for (const approval of pending) {
+            if (approval.sessionId) sessionCounts[approval.sessionId] = (sessionCounts[approval.sessionId] || 0) + 1;
+        }
+        return { count: pending.length, sessionCounts };
+    }
+
+    private observeApprovalSummary(): Observable<AgentHomeApprovalSummary> {
+        const catalog: any = this.catalog;
+        const empty: AgentHomeApprovalSummary = { count: 0, sessionCounts: {} };
+        const source = typeof catalog.pendingApprovals$ === 'function'
+            ? catalog.pendingApprovals$().pipe(map((pending: AgentWebPendingApproval[]) => this.approvalSummary(Array.isArray(pending) ? pending : [])))
+            : defer(() => from(this.loadApprovals()));
+        return source.pipe(catchError(() => of(empty)));
+    }
+
+    private observeHomeData(): Observable<AgentHomeViewData> {
+        const catalog: any = this.catalog;
+        const sessions$: Observable<AgentWebSessionSummary[]> = (typeof catalog.list$ === 'function'
+            ? catalog.list$()
+            : defer(() => from(this.catalog.list()))
+        ).pipe(shareReplay({ bufferSize: 1, refCount: true }));
+        const emptyOverview: AgentHomeProjectOverview = { metadata: {}, details: {} };
+        const approvals$ = this.observeApprovalSummary();
+        const overview$ = sessions$.pipe(
+            switchMap(sessions => defer(() => from(this.loadProjectOverview(sessions)))
+                .pipe(catchError(() => of(emptyOverview))))
+        );
+        return combineLatest([sessions$, approvals$, overview$]).pipe(
+            map(([sessions, approvals, overview]) => ({
+                sessions,
+                approvals,
+                metadata: overview?.metadata || {},
+                details: overview?.details || {}
+            }))
+        );
     }
 
     private async loadApprovals(): Promise<AgentHomeApprovalSummary> {
@@ -59,15 +100,10 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
             : typeof catalog.pendingApprovalCount === 'function'
                 ? await catalog.pendingApprovalCount().catch(() => 0)
                 : 0;
-        const pending = Array.isArray(result) ? result as AgentWebPendingApproval[] : [];
-        const sessionCounts: Record<string, number> = {};
-        for (const approval of pending) {
-            if (approval.sessionId) sessionCounts[approval.sessionId] = (sessionCounts[approval.sessionId] || 0) + 1;
+        if (Array.isArray(result)) {
+            return this.approvalSummary(result as AgentWebPendingApproval[]);
         }
-        return {
-            count: Array.isArray(result) ? pending.length : Number(result) || 0,
-            sessionCounts
-        };
+        return { count: Number(result) || 0, sessionCounts: {} };
     }
 
     private async loadProjectOverview(sessions: readonly AgentHomeSession[]): Promise<AgentHomeProjectOverview> {

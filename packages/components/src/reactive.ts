@@ -3,6 +3,7 @@ import { noReact, ReactiveEffect } from './effect';
 import { ComputedMetadata } from './decorators/computed';
 import { NoReactive } from './decorators/reactive-operation';
 import { EventEmitter } from './EventEmitter';
+import { Observable } from 'rxjs';
 // import { RNode } from './renderer/Node';
 
 const REACT_FlAG = Symbol('__REACT');
@@ -113,6 +114,7 @@ function isNative(target: any) {
         || target instanceof WeakMap
         || target instanceof WeakSet
         || target instanceof Promise
+        || target instanceof Observable
 }
 
 function isSubscribable(target: any): target is { subscribe(listener: () => void): () => void } {
@@ -207,6 +209,9 @@ export function reactive(target: any, effect: ReactiveEffect, computeds?: Comput
                 // can later validate the dependency without a version index.
                 if (!isFunction(res) && computedCollectors.length) {
                     recordComputedDependency(target, key, res);
+                }
+                if (!isFunction(res) && res instanceof Observable) {
+                    res = effect.readObservable(target, key, res);
                 }
             }
             if (isFunction(res)) {
@@ -330,7 +335,10 @@ function recordComputedDependency(target: object, key: string | symbol, value: a
 
 function depsAreCurrent(deps: ComputedDependency[]): boolean {
     for (const dep of deps) {
-        if (Reflect.get(dep.target, dep.key) !== dep.value) {
+        const current = Reflect.get(dep.target, dep.key);
+        // Observable-backed values are unwrapped per binding; never trust a
+        // cached computed result while a dependency is still a live source.
+        if (current !== dep.value || current instanceof Observable) {
             return false;
         }
     }

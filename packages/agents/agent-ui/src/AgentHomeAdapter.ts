@@ -1,3 +1,4 @@
+import type { Observable } from 'rxjs';
 import type { AgentConsoleProjectMetadata } from './AgentConsoleProjectMetadata';
 
 /** Session row shown on Home. */
@@ -28,6 +29,14 @@ export interface AgentHomeProjectOverview {
     details: Record<string, AgentHomeProjectGitDetail>;
 }
 
+/** Reactive snapshot rendered by Home; exposed as an Observable data source. */
+export interface AgentHomeViewData {
+    sessions: AgentHomeSession[];
+    approvals: AgentHomeApprovalSummary;
+    metadata: Record<string, AgentConsoleProjectMetadata>;
+    details: Record<string, AgentHomeProjectGitDetail>;
+}
+
 /**
  * Platform-neutral Home data/navigation adapter.
  * Web supplies the session catalog + workspace metadata RPC + router; console/TUI
@@ -44,4 +53,6 @@ export interface AgentHomeAdapter {
     route(projectId: string, sessionId: string): string;
     navigate(url: string): void;
     openProjectSettings(workspace?: string): void;
+    /** Optional cold Observable data source; when present Home binds directly to it. */
+    observeHome?(): Observable<AgentHomeViewData>;
 }
