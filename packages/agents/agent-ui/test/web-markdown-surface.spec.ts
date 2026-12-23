@@ -61,7 +61,6 @@ export class WebMarkdownSurfaceTest {
                     content: '# Result\n\n## Details\n\n1. ordered one\n2. ordered two\n   - nested one\n\n- one\n- two\n\n---\n\n```ts\nconst x = 1;\n```\n\n| Model | Latency |\n| --- | --- |\n| **fake** | `26ms` |'
                 } as any
             ]);
-            await ref.render();
             await settle();
             const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
             const root = panel.hostView.rootNodes[0] as any;
@@ -93,7 +92,6 @@ export class WebMarkdownSurfaceTest {
             // The browser host adds response actions; the base markdown scope
             // deliberately omits them, so the web surface must render its own.
             ref.instance.sessionState.webHost = true;
-            await ref.render();
             await settle();
             const webRoot = panel.hostView.rootNodes[0] as any;
             const actions = Array.from(webRoot.querySelectorAll('.message-markdown[data-template-kind="assistant"] .message-action')) as any[];

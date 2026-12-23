@@ -66,4 +66,33 @@ export class AgentConsoleMessageItemsProjectionTest {
             expect(after[index]).toBe(before[index]);
         }
     }
+    @Test('reused or newly appended items keep turn metadata after an empty render')
+    turnMetadataSurvivesProjectionReuse() {
+        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        state.configure({ sessionId: 'turn-session', workspace: '' });
+        state.transcriptFollowProvider = () => false;
+        state.transcriptFollowing = false;
+        const panel = new AgentConsoleMessagesPanelComponent(state);
+
+        // The initial empty bind caches an empty projection (the real mount path).
+        expect(panel.messageItems).toEqual([]);
+        state.setMessages([
+            message('u1', 'user', 'first', 1),
+            message('a1', 'assistant', 'one', 2)
+        ]);
+        const first = panel.messageItems;
+        expect(first.map(item => item.turnIndex)).toEqual([1, 1]);
+        expect(first.map(item => !!item.turnStart)).toEqual([true, false]);
+
+        state.setMessages([
+            message('u1', 'user', 'first', 1),
+            message('a1', 'assistant', 'one', 2),
+            message('u2', 'user', 'second', 3),
+            message('a2', 'assistant', 'two', 4)
+        ]);
+        const appended = panel.messageItems;
+        expect(appended.map(item => item.turnIndex)).toEqual([1, 1, 2, 2]);
+        expect(appended.map(item => !!item.turnStart)).toEqual([true, false, true, false]);
+    }
+
 }
