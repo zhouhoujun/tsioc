@@ -468,7 +468,7 @@ async function main(): Promise<void> {
         logLevel: 'info'
     };
 
-    const workerEntry = path.join(TSC_OUT, 'agents', 'agent-ui', 'src', 'AgentMarkdownWorker.js');
+    const workerEntry = path.join(TSC_OUT, 'agents', 'agent-ui', 'src', 'MarkdownWorker.js');
     const workerOutfile = path.join(distDir, 'agent-markdown-worker.js');
     if (fs.existsSync(workerEntry)) {
         await esbuild.build({
@@ -532,7 +532,7 @@ async function main(): Promise<void> {
     // P4 lazy feature chunk: `/voice` is loaded on demand as its own ESM module.
     const chunksDir = path.join(distDir, 'chunks');
     fs.mkdirSync(chunksDir, { recursive: true });
-    const voiceEntry = path.join(TSC_OUT, 'agents', 'agent-ui', 'src', 'AgentVoiceHandlers.js');
+    const voiceEntry = path.join(TSC_OUT, 'agents', 'agent-ui', 'src', 'VoiceHandlers.js');
     const voiceOutfile = path.join(chunksDir, 'agent-voice.js');
     if (fs.existsSync(voiceEntry)) {
         await esbuild.build({

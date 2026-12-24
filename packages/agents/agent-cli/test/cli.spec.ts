@@ -11,7 +11,7 @@ import { TuiConsoleModule } from '@tsdi/components/console';
 import { MemoryStore, SessionStore, AGENT_OPTIONS, AgentHookCommandExecutor, AgentRuntime, mergeAgentOptions, provideAgentOrmStorage } from '@tsdi/agent';
 import { AgentAppServerModule } from '@tsdi/agent-gateway';
 import { provideTools } from '@tsdi/agent-tools';
-import { AgentComponent, AgentSettingsStore, AgentUiConfigService } from '@tsdi/agent-ui';
+import { AgentComponent, SettingsStore, UiConfigService } from '@tsdi/agent-ui';
 import { runAgentTUI } from '@tsdi/agent-ui/console';
 import { ServerCommonModule } from '@tsdi/platform-server/common';
 import {
@@ -163,7 +163,7 @@ export class AgentCliTest {
                 model: options.model || 'echo',
                 ...(options.root ? { root: options.root } : {})
             };
-            const config = new AgentUiConfigService(new CliAgentUiConfigReader(), cliOptions);
+            const config = new UiConfigService(new CliAgentUiConfigReader(), cliOptions);
             const resolved = config.resolve(cliOptions);
             const modelConfig = resolved.model;
             const runtimeAgentOptions = mergeAgentOptions({
@@ -204,7 +204,7 @@ export class AgentCliTest {
                     resolveModelAdapter(config, cliOptions),
                     NodeAgentHookCommandExecutor,
                     { provide: AgentHookCommandExecutor, useExisting: NodeAgentHookCommandExecutor },
-                    { provide: AgentUiConfigService, useValue: config },
+                    { provide: UiConfigService, useValue: config },
                     { provide: AGENT_OPTIONS, useValue: runtimeAgentOptions }
                 ]
             });
@@ -271,7 +271,7 @@ export class AgentCliTest {
             // Real TUI finding: module-level store providers could not see the
             // host FileAdapter, so `@Optional()` left every store without one
             // and `/settings`, `/theme`, `/keymap` saves silently no-opped.
-            const store = booted.ctx.get(AgentSettingsStore);
+            const store = booted.ctx.get(SettingsStore);
             await store.save(workspace, { language: 'zh-CN' });
             const file = path.join(workspace, '.tsdi-agent', 'settings.json');
             expect(fs.existsSync(file)).toBe(true);

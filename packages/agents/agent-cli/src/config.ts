@@ -1,7 +1,7 @@
 import * as path from 'path';
 import * as fs from 'fs';
 import { AgentHooksOptions, AgentProviderRegistry, defaultAgentProviderRegistry, resolveAgentWorkspacePath, type AgentReference, type PermissionRule } from '@tsdi/agent';
-import { AgentTuiResolvedConfig, mergeAgentTuiConfig } from '@tsdi/agent-ui';
+import { TuiResolvedConfig, mergeTuiConfig } from '@tsdi/agent-ui';
 import { AGENT_CHANNEL_GROUPS, AgentChannelsOptions } from '@tsdi/agent-channels';
 import { AGENT_TOOL_GROUPS, AgentRootSettings, AgentToolsOptions, parseAgentSettingsList, resolveAgentReferences, resolveAgentToolDiscovery, loadEnvFiles } from '@tsdi/agent-tools';
 import { SshOptions } from '@tsdi/agent-ssh';
@@ -107,7 +107,7 @@ export interface AgentCliResolvedConfig {
     hooks?: AgentHooksOptions;
     harnessProfile?: string;
     policies: PermissionRule[]; references: Record<string, AgentReference>; ssh?: SshOptions;
-    tui?: AgentTuiResolvedConfig;
+    tui?: TuiResolvedConfig;
 }
 
 export const AGENT_HOOKS_FILE = 'hooks.json';
@@ -407,7 +407,7 @@ function parseEnvKeybinds(value?: string): Record<string, string | null> | undef
     }
 }
 
-export function resolveCliTuiConfig(options: AgentCliOptions, root?: string): AgentTuiResolvedConfig {
+export function resolveCliTuiConfig(options: AgentCliOptions, root?: string): TuiResolvedConfig {
     const file = resolveCliTuiConfigFile(root);
     const envKeybinds = parseEnvKeybinds(process.env.TSDI_AGENT_TUI_KEYBINDS);
     const envLayer: Record<string, any> = {};
@@ -424,7 +424,7 @@ export function resolveCliTuiConfig(options: AgentCliOptions, root?: string): Ag
     if (options.tuiScrollSpeed) cliLayer.scrollSpeed = parseInt(options.tuiScrollSpeed, 10);
     if (typeof options.tuiAttentionSound === 'boolean') cliLayer.attentionSound = options.tuiAttentionSound;
     if (options.tuiLeaderTimeout) cliLayer.leaderTimeout = parseInt(options.tuiLeaderTimeout, 10);
-    return mergeAgentTuiConfig(file, envLayer, cliLayer);
+    return mergeTuiConfig(file, envLayer, cliLayer);
 }
 
 export function resolveCliModelConfig(options: AgentCliOptions, root?: string): AgentCliProviderProfile {

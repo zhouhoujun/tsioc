@@ -1,5 +1,5 @@
 import { Injectable } from '@tsdi/ioc';
-import { AgentEditorBridge, AgentEditorResult } from '@tsdi/agent-ui';
+import { EditorBridge, EditorResult } from '@tsdi/agent-ui';
 import { loadSandboxSpawnModule } from '@tsdi/agent';
 import * as fs from 'fs';
 import { promises as fsPromises } from 'fs';
@@ -16,10 +16,10 @@ import * as path from 'path';
  * survive; the editor itself is spawned without a shell wrapper.
  */
 @Injectable()
-export class NodeAgentEditorBridge implements AgentEditorBridge {
+export class NodeAgentEditorBridge implements EditorBridge {
     readonly available = true;
 
-    async open(initial: string): Promise<AgentEditorResult> {
+    async open(initial: string): Promise<EditorResult> {
         const editor = this.resolveEditor();
         if (!editor) {
             return { cancelled: true, content: undefined };

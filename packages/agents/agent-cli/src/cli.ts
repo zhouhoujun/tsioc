@@ -17,7 +17,7 @@ import { registerEvalCli } from './eval-command';
 import { generateAgentCompletionScript, resolveCompletionShell } from './completion';
 import { runAgentUpdate } from './update';
 import { CliAgentUiConfigReader } from './agent-ui-config-reader';
-import { AgentUiConfigService } from '@tsdi/agent-ui';
+import { UiConfigService } from '@tsdi/agent-ui';
 import { SessionStore } from '@tsdi/agent';
 import { runAgentDesktop } from './desktop-command';
 import { runAgentCloudAction } from './cloud-command';
@@ -291,7 +291,7 @@ function createAgentCli(): Command {
         .option('--tools <items>', 'Comma-separated tool names.')
         .option('--no-default-tools', 'Disable defaults.')
         .action((options: any) => {
-            const resolved = new AgentUiConfigService(configReader, options).resolve();
+            const resolved = new UiConfigService(configReader, options).resolve();
             process.stdout.write(JSON.stringify({
                 root: resolved.root,
                 settingsPath: resolved.settingsPath,

@@ -1,7 +1,7 @@
 import { Application } from '@tsdi/core';
 import { AgentRuntime, AGENT_OPTIONS, AGENT_SANDBOX_RUNTIME, AGENT_WORKSPACE_TRUST, AgentHookCommandExecutor, AgentTurnMessageInput, ModelAdapter, RoutedModelAdapter, mergeAgentOptions, AgentModule, provideAgentOrmStorage, SessionStore } from '@tsdi/agent';
 import { createWorkspaceTrustResolver } from './workspace-trust';
-import { AgentUiConfigService, AgentUiResolvedConfig } from '@tsdi/agent-ui';
+import { UiConfigService, UiResolvedConfig } from '@tsdi/agent-ui';
 import { provideSkills, provideTools } from '@tsdi/agent-tools';
 import { AgentAppServerModule, AppRpcServer, StdioAppRpcServer } from '@tsdi/agent-gateway';
 import { ServerCommonModule } from '@tsdi/platform-server/common';
@@ -124,8 +124,8 @@ async function loadImagePart(filePath: string): Promise<NonNullable<AgentTurnMes
     };
 }
 
-function createConfigService(options: AgentCliOptions): AgentUiConfigService {
-    return new AgentUiConfigService(new CliAgentUiConfigReader(), options);
+function createConfigService(options: AgentCliOptions): UiConfigService {
+    return new UiConfigService(new CliAgentUiConfigReader(), options);
 }
 
 /** `--archived` keeps scripted/CI runs out of session lists after they finish. */
@@ -145,7 +145,7 @@ async function applyArchivedRunFlag(ctx: any, sessionId: string, options: AgentC
  * application boots. Config resolution stays side-effect free so `doctor` can
  * report a missing workspace directory.
  */
-export async function ensureAgentWorkspace(resolved: AgentUiResolvedConfig): Promise<void> {
+export async function ensureAgentWorkspace(resolved: UiResolvedConfig): Promise<void> {
     const directories = new Set<string>();
     if (resolved.workspace) {
         directories.add(resolved.workspace);
@@ -186,7 +186,7 @@ export function provideWorkspaceTrust(root: string): any {
     };
 }
 
-export function resolveModelAdapter(config: AgentUiConfigService, options: AgentCliOptions): any {
+export function resolveModelAdapter(config: UiConfigService, options: AgentCliOptions): any {
     const resolved = config.resolve(options);
     const modelConfig = resolved.model;
 
@@ -244,7 +244,7 @@ export async function runAgentApplication(options: AgentCliOptions, agentOptions
             resolveModelAdapter(config, options),
             NodeAgentHookCommandExecutor,
             { provide: AgentHookCommandExecutor, useExisting: NodeAgentHookCommandExecutor },
-            { provide: AgentUiConfigService, useValue: config },
+            { provide: UiConfigService, useValue: config },
             ...extraProviders,
             ...(agentOptions ? [{ provide: AGENT_OPTIONS, useValue: agentOptions }] : [])
         ]
@@ -266,7 +266,7 @@ export async function runAgentRpcApplication(options: AgentCliOptions, agentOpti
             resolveModelAdapter(config, options),
             NodeAgentHookCommandExecutor,
             { provide: AgentHookCommandExecutor, useExisting: NodeAgentHookCommandExecutor },
-            { provide: AgentUiConfigService, useValue: config },
+            { provide: UiConfigService, useValue: config },
             ...extraProviders,
             ...(agentOptions ? [{ provide: AGENT_OPTIONS, useValue: agentOptions }] : [])
         ]

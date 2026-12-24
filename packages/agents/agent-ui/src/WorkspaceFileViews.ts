@@ -32,7 +32,7 @@ interface PlatformViewInstance {
     template: `
     <textarea v-if="!component" class="agent-web-code-editor-fallback" [value]="value"
         @input="inputChanged($event)"></textarea>
-    <span v-else #anchor></span>`
+    <span #anchor></span>`
 })
 export class WorkspaceFileEditorViewComponent implements AfterViewInit, OnDestroy {
     @ViewChild('anchor', ViewContainerRef) private anchor?: ViewContainerRef;
@@ -151,7 +151,7 @@ export class WorkspaceFileEditorViewComponent implements AfterViewInit, OnDestro
     selector: 'agent-workspace-file-preview',
     template: `
     <div v-if="!component" class="agent-web-code-preview-body agent-workspace-code-preview-fallback"><pre>{{content}}</pre></div>
-    <span v-else #anchor></span>`
+    <span #anchor></span>`
 })
 export class WorkspaceFilePreviewViewComponent implements AfterViewInit, OnDestroy {
     @ViewChild('anchor', ViewContainerRef) private anchor?: ViewContainerRef;

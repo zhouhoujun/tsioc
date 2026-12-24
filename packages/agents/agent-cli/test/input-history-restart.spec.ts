@@ -9,7 +9,7 @@ import { TuiConsoleModule } from '@tsdi/components/console';
 import { AGENT_OPTIONS, AgentHookCommandExecutor, AgentRuntime, MemoryStore, mergeAgentOptions, provideAgentOrmStorage } from '@tsdi/agent';
 import { AgentAppServerModule } from '@tsdi/agent-gateway';
 import { provideTools } from '@tsdi/agent-tools';
-import { AgentComponent, AgentUiConfigService } from '@tsdi/agent-ui';
+import { AgentComponent, UiConfigService } from '@tsdi/agent-ui';
 import { runAgentTUI } from '@tsdi/agent-ui/console';
 import { ServerCommonModule } from '@tsdi/platform-server/common';
 import {
@@ -111,7 +111,7 @@ export class InputHistoryRestartRepro {
                 model: 'echo',
                 ...(options.root ? { root: options.root } : {})
             };
-            const config = new AgentUiConfigService(new CliAgentUiConfigReader(), cliOptions);
+            const config = new UiConfigService(new CliAgentUiConfigReader(), cliOptions);
             const resolved = config.resolve(cliOptions);
             const modelConfig = resolved.model;
             const runtimeAgentOptions = mergeAgentOptions({
@@ -152,7 +152,7 @@ export class InputHistoryRestartRepro {
                     resolveModelAdapter(config, cliOptions),
                     NodeAgentHookCommandExecutor,
                     { provide: AgentHookCommandExecutor, useExisting: NodeAgentHookCommandExecutor },
-                    { provide: AgentUiConfigService, useValue: config },
+                    { provide: UiConfigService, useValue: config },
                     { provide: AGENT_OPTIONS, useValue: runtimeAgentOptions }
                 ]
             });

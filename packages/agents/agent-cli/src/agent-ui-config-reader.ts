@@ -1,5 +1,5 @@
 import { Injectable } from '@tsdi/ioc';
-import { AgentTuiResolvedConfig, AgentUiConfigReader, AgentUiResolvedConfig } from '@tsdi/agent-ui';
+import { TuiResolvedConfig, UiConfigReader, UiResolvedConfig } from '@tsdi/agent-ui';
 import {
     AgentCliOptions,
     ensureAgentWorkspaceConfig,
@@ -13,8 +13,8 @@ import {
 import { resolveCliInstructionDocs } from './instruction-docs';
 
 @Injectable()
-export class CliAgentUiConfigReader extends AgentUiConfigReader {
-    override resolve(options: Record<string, any>): AgentUiResolvedConfig {
+export class CliAgentUiConfigReader extends UiConfigReader {
+    override resolve(options: Record<string, any>): UiResolvedConfig {
         const cliOptions = options as AgentCliOptions;
         const resolved = resolveCliConfig(cliOptions);
         const model = resolveCliModelConfig(cliOptions, resolved.root);
@@ -28,7 +28,7 @@ export class CliAgentUiConfigReader extends AgentUiConfigReader {
         };
     }
 
-    override resolveTuiConfig(options: Record<string, any>): AgentTuiResolvedConfig {
+    override resolveTuiConfig(options: Record<string, any>): TuiResolvedConfig {
         const cliOptions = options as AgentCliOptions;
         const resolved = resolveCliConfig(cliOptions);
         return resolveCliTuiConfig(cliOptions, resolved.root);

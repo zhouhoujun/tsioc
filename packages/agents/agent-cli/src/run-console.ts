@@ -6,9 +6,9 @@
  * @tsdi/agent-ui/console.
  */
 import {
-    AgentUiConfigService,
+    UiConfigService,
     AgentSessionState,
-    formatAgentUiNoticeFromContext
+    formatUiNoticeFromContext
 } from '@tsdi/agent-ui';
 import {
     runAgent as runConsoleTui,
@@ -100,7 +100,7 @@ export async function runAgent(
     extraProviders: any[] = [],
     ui: AgentLaunchTarget = createDefaultConsoleUi()
 ): Promise<void> {
-    const config = new AgentUiConfigService(new CliAgentUiConfigReader(), options);
+    const config = new UiConfigService(new CliAgentUiConfigReader(), options);
     const resolved = config.resolve(options);
     const context = await resolveRuntimeContextOptions(resolved);
     // An explicit id opens that session. A bare `--session` or no flag restores
@@ -227,7 +227,7 @@ export async function runAgent(
         // Write through the bootstrapped console state: `ctx.get(...)` resolves
         // root-injector instances whose state never renders.
         const notice = (key: string, params?: Record<string, any>) => {
-            const text = formatAgentUiNoticeFromContext(ctx, key, params);
+            const text = formatUiNoticeFromContext(ctx, key, params);
             if (!notifyConsoleHost(ctx, text)) {
                 ctx?.get?.(AgentSessionState)?.setNotice(text);
             }

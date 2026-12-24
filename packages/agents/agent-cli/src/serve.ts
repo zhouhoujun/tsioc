@@ -4,7 +4,7 @@ import * as path from 'path';
 import { Application } from '@tsdi/core';
 import { ServerCommonModule } from '@tsdi/platform-server/common';
 import { AGENT_OPTIONS, AgentModelConfigStore, AgentRuntime } from '@tsdi/agent';
-import { AgentUiConfigService } from '@tsdi/agent-ui';
+import { UiConfigService } from '@tsdi/agent-ui';
 import { buildConsoleAgentOptions } from '@tsdi/agent-ui/console';
 import { applyPersistedModelProfile, applyPersistedPreferences } from '@tsdi/agent-ui';
 import { AgentGatewayModule, GatewayConfig, GatewayServer, PairingStore, provideAgentGateway } from '@tsdi/agent-gateway';
@@ -111,7 +111,7 @@ function displayHost(host: string): string {
  * bearer token; a terminal can join with `tsdi-agent attach <url> --token`.
  */
 export async function runAgentServe(options: AgentServeOptions = {}): Promise<any> {
-    const config = new AgentUiConfigService(new CliAgentUiConfigReader(), options);
+    const config = new UiConfigService(new CliAgentUiConfigReader(), options);
     const resolved = config.resolve(options);
     const context = await resolveRuntimeContextOptions(resolved);
     await ensureAgentWorkspace(resolved);

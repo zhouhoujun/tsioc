@@ -1,6 +1,13 @@
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
+import { Application } from '@tsdi/core';
+import { ComponentsModule } from '@tsdi/components';
+import { HtmlTemplateModule } from '@tsdi/components/html';
+import { DOCUMENT } from '@tsdi/common';
 import { WebCodePreviewComponent } from '../web/workspace-code-preview';
+import { WorkspaceFilesComponent } from '../src/WorkspaceFilesComponent';
+import { WORKSPACE_FILES_ADAPTER } from '../src/WorkspaceFilesAdapter';
+import { createWebWorkspaceFilesAdapter } from '../web/workspace-files-adapter';
 
 const DOM_GLOBAL_KEYS = [
     'window', 'document', 'navigator', 'MutationObserver', 'requestAnimationFrame',
@@ -76,6 +83,50 @@ export class WebWorkspaceCodePreviewTest {
         host.appendChild(body);
         this.dom.window.document.body.appendChild(host);
         return { host, body };
+    }
+
+    @Test('workspace files shell mounts the platform preview and editor components')
+    async workspaceShell() {
+        let saved: any = { path: '/ws/a.ts', content: 'export const answer = 42;', binary: false, truncated: false, size: 26, updatedAt: 1 };
+        const adapter = createWebWorkspaceFilesAdapter({ workspace: '/ws', locale: 'en', localeState: { locale: 'en' } } as any, {
+            list: async () => [{ name: 'a.ts', kind: 'file' }],
+            read: async (path: string) => ({ ...saved, path }),
+            write: async (path: string, content: string) => {
+                saved = { ...saved, path, content };
+                return { ...saved, path };
+            }
+        } as any, { pendingFile: '', pendingFileLine: 0, filesOpen: false } as any);
+        const ctx = await Application.run(WorkspaceFilesComponent, {
+            deps: [ComponentsModule, HtmlTemplateModule],
+            providers: [
+                { provide: DOCUMENT, useValue: this.dom.window.document },
+                { provide: WORKSPACE_FILES_ADAPTER, useValue: adapter }
+            ]
+        });
+        try {
+            const ref = ctx.runners.getRef(WorkspaceFilesComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            this.dom.window.document.body.appendChild(root);
+            for (let index = 0; index < 30; index += 1) await Promise.resolve();
+            await new Promise(resolve => setTimeout(resolve, 10));
+            const row = root.querySelector('.agent-web-workspace-row[data-workspace-path="/ws/a.ts"]') as HTMLElement;
+            expect(!!row).toEqual(true);
+            row.click();
+            await waitFor(root, '.agent-web-workspace-content .cm-editor');
+            await waitFor(root, '.agent-web-workspace-content .cm-content');
+            expect((root.querySelector('.agent-web-workspace-content .cm-content')?.textContent || ''))
+                .toContain('export const answer = 42;');
+
+            ref.instance.startEdit();
+            await waitFor(root, '.agent-web-workspace-editor .cm-editor');
+            await waitFor(root, '.agent-web-workspace-editor .cm-content');
+            expect((root.querySelector('.agent-web-workspace-editor .cm-content')?.textContent || ''))
+                .toContain('export const answer = 42;');
+
+            root.remove();
+        } finally {
+            await ctx.close();
+        }
     }
 
     @Test('mounts a read-only syntax-highlighted CodeMirror preview and follows file changes')
