@@ -242,7 +242,7 @@ describe('Web console common token bridge', () => {
         expect(rail).toContain('margin-left: 0');
         expect(rail).toContain('margin-right: 0');
         expect(rail).not.toContain('calc(100% + 24px)');
-        expect(ruleBody('#agent-console .agent-web-session-view.is-workbench > .agent-web-console-host .agent-console'))
+        expect(ruleBody('.agent-web-session-view.is-workbench > .agent-web-console-host .agent-console'))
             .toContain('padding: 0 10px');
     });
 
