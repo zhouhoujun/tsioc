@@ -236,6 +236,43 @@ describe('Web console common token bridge', () => {
         expect(tool).toContain('padding: 0 11px');
     });
 
+    it('keeps the workbench composer inside the bordered session rail', () => {
+        const rail = ruleBody('#agent-console .agent-web-session-view.is-workbench > .agent-web-console-host .agent-console .console-input-panel .input-shell');
+        expect(rail).toContain('width: auto');
+        expect(rail).toContain('margin-left: 0');
+        expect(rail).toContain('margin-right: 0');
+        expect(rail).not.toContain('calc(100% + 24px)');
+        expect(ruleBody('#agent-console .agent-web-session-view.is-workbench > .agent-web-console-host .agent-console'))
+            .toContain('padding: 0 10px');
+    });
+
+    it('keeps build/model select popups opaque above the browser chrome reset', () => {
+        const html = readFileSync(join(__dirname, '../web/index.html'), 'utf8');
+        const indexCss = html.match(/<style>([\s\S]*?)<\/style>/)?.[1] || '';
+        const resetStart = indexCss.indexOf('#agent-console .console-panel:not(');
+        const reset = indexCss.slice(resetStart, indexCss.indexOf('}', resetStart) + 1);
+        expect(reset).toContain(':not(.select-list)');
+        const popupStart = css.indexOf('#agent-console agent-select-panel .console-panel.select-list,');
+        expect(popupStart).toBeGreaterThan(-1);
+        const popup = css.slice(popupStart, css.indexOf('}', popupStart) + 1);
+        expect(popup).toContain('background: var(--agent-web-panel) !important');
+        expect(popup).toContain('border: var(--agent-theme-dialog-shell-border');
+        expect(popup).toContain('box-shadow: 0 18px 48px');
+        const shadowStart = css.indexOf('#agent-console agent-select-panel .console-panel.select-list,', popupStart + 1);
+        expect(shadowStart).toBeGreaterThan(-1);
+        const shadow = css.slice(shadowStart, css.indexOf('}', shadowStart) + 1);
+        expect(shadow).toContain('box-shadow: var(--agent-web-shadow-pop)');
+        const dom = new JSDOM('<!DOCTYPE html><html><head></head><body><div id="agent-console"><agent-select-panel renderregion="menu"><div class="console-panel select-list"></div></agent-select-panel></div></body></html>');
+        const doc = dom.window.document;
+        const style = doc.createElement('style');
+        style.textContent = reset;
+        doc.head.appendChild(style);
+        const host = doc.getElementById('agent-console') as HTMLElement;
+        const panel = doc.querySelector('.console-panel.select-list') as HTMLElement;
+        host.appendChild(panel);
+        expect(dom.window.getComputedStyle(panel).borderTopStyle).not.toEqual('none');
+    });
+
     it('floats code actions over the card instead of reserving a header row', () => {
         const head = ruleBody('#agent-console .web-code-head');
         expect(head).toContain('position: absolute');

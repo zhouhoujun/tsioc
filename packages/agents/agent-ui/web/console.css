@@ -5213,6 +5213,22 @@ html[data-agent-theme] body {
     padding: 0 10px;
 }
 
+/* The desktop composer bleeds 12px past its reading column, but inside the
+   bordered workbench rail that bleed would cross the session card frame.
+   Keep the composer and its attached menus inside the rail padding. */
+@media (min-width: 900px) {
+    #agent-console .agent-web-session-view.is-workbench > .agent-web-console-host .agent-console .console-input-panel .input-shell {
+        width: auto;
+        margin-left: 0;
+        margin-right: 0;
+    }
+}
+
+#agent-console .agent-web-session-view.is-workbench > .agent-web-console-host .agent-console > [renderregion="menu"] {
+    left: 10px;
+    right: 10px;
+}
+
 /* ---------- VS Code-like workspace workbench ---------------------------- */
 .agent-web-workbench {
     flex: 1 1 auto;
